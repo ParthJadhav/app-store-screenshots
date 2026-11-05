@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
-  "appName": "Roamlu",
-  "themeId": "toybox-primary",
+  "appName": "Adhkar",
+  "themeId": "emerald-sanctuary",
   "fontId": "futura",
   "connectedCanvas": true,
   "locales": [
@@ -17,10 +17,10 @@
         "id": "s_pipeline_1",
         "layout": "device-bottom",
         "label": {
-          "en": "ROAMLU"
+          "en": "PRAYER TIMES"
         },
         "headline": {
-          "en": "Welcome to\nRoamlu"
+          "en": "Accurate Prayer Times\nFor Your Exact City"
         },
         "screenshot": "/screenshots/slide-1-ios.png"
       },
@@ -28,10 +28,10 @@
         "id": "s_pipeline_2",
         "layout": "device-top",
         "label": {
-          "en": "SECURE ACCESS"
+          "en": "PEACE OF MIND"
         },
         "headline": {
-          "en": "Seamless Sign-In &\nAccount Security"
+          "en": "Gentle Reminders\nThroughout Your Day"
         },
         "screenshot": "/screenshots/slide-2-ios.png"
       },
@@ -39,10 +39,10 @@
         "id": "s_pipeline_3",
         "layout": "device-bottom",
         "label": {
-          "en": "OVERVIEW"
+          "en": "DAILY DASHBOARD"
         },
         "headline": {
-          "en": "Live Activity &\nInstant Insights"
+          "en": "Live Prayer Countdown\n& Daily Wird"
         },
         "screenshot": "/screenshots/slide-3-ios.png"
       },
@@ -50,10 +50,10 @@
         "id": "s_pipeline_4",
         "layout": "device-top",
         "label": {
-          "en": "GLOBAL ESIM DATA"
+          "en": "AUTHENTIC ADHKAR"
         },
         "headline": {
-          "en": "Instant High-Speed Data\nIn 150+ Countries"
+          "en": "Morning & Evening\nSupplications with Audio"
         },
         "screenshot": "/screenshots/slide-4-ios.png"
       },
@@ -61,10 +61,10 @@
         "id": "s_pipeline_5",
         "layout": "device-bottom",
         "label": {
-          "en": "INTERNATIONAL CALLS"
+          "en": "HOLY QURAN"
         },
         "headline": {
-          "en": "Get Local Numbers\nWithout a SIM Swap"
+          "en": "Read & Recite the Quran\nWith Daily Wird"
         },
         "screenshot": "/screenshots/slide-5-ios.png"
       },
@@ -72,10 +72,10 @@
         "id": "s_pipeline_6",
         "layout": "device-top",
         "label": {
-          "en": "GLOBAL KEYPAD"
+          "en": "PRAYER SCHEDULE"
         },
         "headline": {
-          "en": "Crystal-Clear VoIP\n& Low-Cost Calls"
+          "en": "Complete Timetable\n& Precise Qibla Finder"
         },
         "screenshot": "/screenshots/slide-6-ios.png"
       },
@@ -83,10 +83,10 @@
         "id": "s_pipeline_8",
         "layout": "device-bottom",
         "label": {
-          "en": "ACCOUNT & SETTINGS"
+          "en": "DIGITAL TASBIH"
         },
         "headline": {
-          "en": "Manage eSIMs, Wallets\n& Roaming Controls"
+          "en": "Count Your Dhikr\nAnytime, Anywhere"
         },
         "screenshot": "/screenshots/slide-7-ios.png",
         "transforms": {
@@ -143,10 +143,10 @@
         "id": "s_pipeline_1",
         "layout": "hero",
         "label": {
-          "en": "ROAMLU"
+          "en": "PRAYER TIMES"
         },
         "headline": {
-          "en": "Welcome to\nRoamlu"
+          "en": "Accurate Prayer Times\nFor Your Exact City"
         },
         "screenshot": "/screenshots/slide-1-android.png",
         "transforms": {
@@ -172,10 +172,10 @@
         "id": "s_pipeline_2",
         "layout": "device-bottom",
         "label": {
-          "en": "SECURE ACCESS"
+          "en": "PEACE OF MIND"
         },
         "headline": {
-          "en": "Seamless Sign-In &\nAccount Security"
+          "en": "Gentle Reminders\nThroughout Your Day"
         },
         "screenshot": "/screenshots/slide-2-android.png",
         "transforms": {
@@ -201,10 +201,10 @@
         "id": "s_pipeline_3",
         "layout": "two-devices",
         "label": {
-          "en": "OVERVIEW"
+          "en": "DAILY DASHBOARD"
         },
         "headline": {
-          "en": "Live Activity &\nInstant Insights"
+          "en": "Live Prayer Countdown\n& Daily Wird"
         },
         "screenshot": "/screenshots/slide-3-android.png",
         "transforms": {
@@ -230,10 +230,10 @@
         "id": "s_pipeline_4",
         "layout": "two-devices",
         "label": {
-          "en": "GLOBAL ESIM DATA"
+          "en": "AUTHENTIC ADHKAR"
         },
         "headline": {
-          "en": "Instant High-Speed Data\nIn 150+ Countries"
+          "en": "Morning & Evening\nSupplications with Audio"
         },
         "screenshot": "/screenshots/slide-4-android.png",
         "transforms": {
@@ -259,10 +259,10 @@
         "id": "s_pipeline_5",
         "layout": "device-bottom",
         "label": {
-          "en": "INTERNATIONAL CALLS"
+          "en": "HOLY QURAN"
         },
         "headline": {
-          "en": "Get Local Numbers\nWithout a SIM Swap"
+          "en": "Read & Recite the Quran\nWith Daily Wird"
         },
         "screenshot": "/screenshots/slide-5-android.png",
         "transforms": {
@@ -288,10 +288,10 @@
         "id": "s_pipeline_6",
         "layout": "hero",
         "label": {
-          "en": "GLOBAL KEYPAD"
+          "en": "PRAYER SCHEDULE"
         },
         "headline": {
-          "en": "Crystal-Clear VoIP\n& Low-Cost Calls"
+          "en": "Complete Timetable\n& Precise Qibla Finder"
         },
         "screenshot": "/screenshots/slide-6-android.png",
         "transforms": {
@@ -317,10 +317,10 @@
         "id": "s_pipeline_7",
         "layout": "two-devices",
         "label": {
-          "en": "BUILT-IN VPN"
+          "en": "DIGITAL TASBIH"
         },
         "headline": {
-          "en": "Encrypted Privacy On\nAny Public Wi-Fi"
+          "en": "Count Your Dhikr\nAnytime, Anywhere"
         },
         "screenshot": "/screenshots/slide-7-android.png",
         "transforms": {
@@ -1047,17 +1047,5 @@
         "calloutBadge": null
       }
     }
-  ],
-  "scene": {
-    "backdrop": "dots",
-    "span": false,
-    "decoration": "sparkles",
-    "shadow": 57,
-    "glow": 14,
-    "tilt": -12,
-    "headlineWeight": 800,
-    "headlineCase": "as-typed",
-    "captionAlign": "center",
-    "headlineScale": 1.15
-  }
+  ]
 }

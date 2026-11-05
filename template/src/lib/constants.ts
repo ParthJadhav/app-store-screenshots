@@ -275,6 +275,17 @@ export const SCREENSHOT_FONTS: Record<ScreenshotFontId, { name: string; family: 
 };
 
 export const THEMES: Record<string, Theme> = {
+  "emerald-sanctuary": {
+    id: "emerald-sanctuary",
+    name: "Emerald Sanctuary",
+    bg: "#FBF8F2",
+    bgAlt: "#14503C",
+    fg: "#11261D",
+    fgAlt: "#FBF8F2",
+    accent: "#14503C",
+    accentAlt: "#C5A880",
+    muted: "#556B60",
+  },
   "clean-light": {
     id: "clean-light",
     name: "Clean Light",

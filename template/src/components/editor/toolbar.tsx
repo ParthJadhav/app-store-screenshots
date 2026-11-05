@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { AlertTriangle, Camera, Check, Cloud, Download, FlaskConical, Redo2, RotateCcw, Undo2, UnfoldHorizontal, Upload } from "lucide-react";
+import { AlertTriangle, Camera, Check, Cloud, Download, FlaskConical, Redo2, RotateCcw, Sparkles, Undo2, UnfoldHorizontal, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -100,6 +100,23 @@ export function Toolbar(props: Props) {
   const activeTheme = themeById(props.themeId);
 
   const fontImporter = React.useRef<FontImporterHandle>(null);
+  const [detectingTheme, setDetectingTheme] = React.useState(false);
+  const handleAutoTheme = React.useCallback(async () => {
+    if (detectingTheme) return;
+    setDetectingTheme(true);
+    try {
+      const res = await fetch("/api/auto-theme", { method: "POST" });
+      const data = await res.json();
+      if (res.ok && data.ok && data.themeId) {
+        props.setThemeId(data.themeId);
+        props.setScene(undefined);
+      }
+    } catch {}
+    finally {
+      setDetectingTheme(false);
+    }
+  }, [detectingTheme, props]);
+
   const [importingFont, setImportingFont] = React.useState(false);
   // "Imported font" is only a choice once a file has actually been imported.
   const fontIds = (Object.keys(SCREENSHOT_FONTS) as ScreenshotFontId[]).filter(
@@ -170,6 +187,17 @@ export function Toolbar(props: Props) {
           ))}
         </SelectContent>
       </Select>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        className="h-8 w-8 text-amber-500 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/30"
+        title="AI Auto-Match: Automatically extract theme & colors from app screenshots"
+        onClick={handleAutoTheme}
+        disabled={props.busy || detectingTheme}
+      >
+        <Sparkles className="h-4 w-4" />
+      </Button>
 
       <Select
         value={props.fontId}

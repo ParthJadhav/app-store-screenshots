@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "appName": "Adhkar",
-  "themeId": "clean-light",
+  "themeId": "emerald-sanctuary",
   "connectedCanvas": true,
   "locales": [
     "en"
@@ -16,10 +16,10 @@
         "id": "s_pipeline_1",
         "layout": "hero",
         "label": {
-          "en": "ADHKAR"
+          "en": "PRAYER TIMES"
         },
         "headline": {
-          "en": "Welcome to\nAdhkar"
+          "en": "Accurate Prayer Times\nFor Your Exact City"
         },
         "screenshot": "/screenshots/slide-1-ios.png",
         "transforms": {
@@ -45,10 +45,10 @@
         "id": "s_pipeline_2",
         "layout": "two-devices",
         "label": {
-          "en": "OVERVIEW"
+          "en": "PEACE OF MIND"
         },
         "headline": {
-          "en": "Live Activity &\nInstant Insights"
+          "en": "Gentle Reminders\nThroughout Your Day"
         },
         "screenshot": "/screenshots/slide-2-ios.png",
         "transforms": {
@@ -74,10 +74,10 @@
         "id": "s_pipeline_3",
         "layout": "two-devices",
         "label": {
-          "en": "FEATURE 3"
+          "en": "DAILY DASHBOARD"
         },
         "headline": {
-          "en": "Powerful Feature 3\nMade Effortless"
+          "en": "Live Prayer Countdown\n& Daily Wird"
         },
         "screenshot": "/screenshots/slide-3-ios.png",
         "transforms": {
@@ -103,10 +103,10 @@
         "id": "s_pipeline_4",
         "layout": "device-bottom",
         "label": {
-          "en": "FEATURE 4"
+          "en": "AUTHENTIC ADHKAR"
         },
         "headline": {
-          "en": "Powerful Feature 4\nMade Effortless"
+          "en": "Morning & Evening\nSupplications with Audio"
         },
         "screenshot": "/screenshots/slide-4-ios.png",
         "transforms": {
@@ -132,10 +132,10 @@
         "id": "s_pipeline_5",
         "layout": "two-devices",
         "label": {
-          "en": "FEATURE 5"
+          "en": "HOLY QURAN"
         },
         "headline": {
-          "en": "Powerful Feature 5\nMade Effortless"
+          "en": "Read & Recite the Quran\nWith Daily Wird"
         },
         "screenshot": "/screenshots/slide-5-ios.png",
         "transforms": {
@@ -161,10 +161,10 @@
         "id": "s_pipeline_6",
         "layout": "hero",
         "label": {
-          "en": "FEATURE 6"
+          "en": "PRAYER SCHEDULE"
         },
         "headline": {
-          "en": "Powerful Feature 6\nMade Effortless"
+          "en": "Complete Timetable\n& Precise Qibla Finder"
         },
         "screenshot": "/screenshots/slide-6-ios.png",
         "transforms": {
@@ -190,10 +190,10 @@
         "id": "s_pipeline_7",
         "layout": "device-bottom",
         "label": {
-          "en": "FEATURE 7"
+          "en": "DIGITAL TASBIH"
         },
         "headline": {
-          "en": "Powerful Feature 7\nMade Effortless"
+          "en": "Count Your Dhikr\nAnytime, Anywhere"
         },
         "screenshot": "/screenshots/slide-7-ios.png",
         "transforms": {
@@ -426,10 +426,10 @@
         "id": "s_pipeline_1",
         "layout": "hero",
         "label": {
-          "en": "ADHKAR"
+          "en": "PRAYER TIMES"
         },
         "headline": {
-          "en": "Welcome to\nAdhkar"
+          "en": "Accurate Prayer Times\nFor Your Exact City"
         },
         "screenshot": "/screenshots/slide-1-android.png",
         "transforms": {
@@ -455,10 +455,10 @@
         "id": "s_pipeline_2",
         "layout": "two-devices",
         "label": {
-          "en": "OVERVIEW"
+          "en": "PEACE OF MIND"
         },
         "headline": {
-          "en": "Live Activity &\nInstant Insights"
+          "en": "Gentle Reminders\nThroughout Your Day"
         },
         "screenshot": "/screenshots/slide-2-android.png",
         "transforms": {
@@ -484,10 +484,10 @@
         "id": "s_pipeline_3",
         "layout": "two-devices",
         "label": {
-          "en": "FEATURE 3"
+          "en": "DAILY DASHBOARD"
         },
         "headline": {
-          "en": "Powerful Feature 3\nMade Effortless"
+          "en": "Live Prayer Countdown\n& Daily Wird"
         },
         "screenshot": "/screenshots/slide-3-android.png",
         "transforms": {
@@ -513,10 +513,10 @@
         "id": "s_pipeline_4",
         "layout": "device-bottom",
         "label": {
-          "en": "FEATURE 4"
+          "en": "AUTHENTIC ADHKAR"
         },
         "headline": {
-          "en": "Powerful Feature 4\nMade Effortless"
+          "en": "Morning & Evening\nSupplications with Audio"
         },
         "screenshot": "/screenshots/slide-4-android.png",
         "transforms": {
@@ -542,10 +542,10 @@
         "id": "s_pipeline_5",
         "layout": "two-devices",
         "label": {
-          "en": "FEATURE 5"
+          "en": "HOLY QURAN"
         },
         "headline": {
-          "en": "Powerful Feature 5\nMade Effortless"
+          "en": "Read & Recite the Quran\nWith Daily Wird"
         },
         "screenshot": "/screenshots/slide-5-android.png",
         "transforms": {
@@ -571,10 +571,10 @@
         "id": "s_pipeline_6",
         "layout": "hero",
         "label": {
-          "en": "FEATURE 6"
+          "en": "PRAYER SCHEDULE"
         },
         "headline": {
-          "en": "Powerful Feature 6\nMade Effortless"
+          "en": "Complete Timetable\n& Precise Qibla Finder"
         },
         "screenshot": "/screenshots/slide-6-android.png",
         "transforms": {
@@ -600,10 +600,10 @@
         "id": "s_pipeline_7",
         "layout": "device-bottom",
         "label": {
-          "en": "FEATURE 7"
+          "en": "DIGITAL TASBIH"
         },
         "headline": {
-          "en": "Powerful Feature 7\nMade Effortless"
+          "en": "Count Your Dhikr\nAnytime, Anywhere"
         },
         "screenshot": "/screenshots/slide-7-android.png",
         "transforms": {
