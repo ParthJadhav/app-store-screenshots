@@ -18,7 +18,7 @@ export interface PipelineConfig {
       hints?: string;
     };
   };
-  captureMode: "auto-lifecycle" | "guided" | "custom";
+  captureMode: "auto-lifecycle" | "manual" | "guided" | "custom";
   captureGoals: Array<{
     target: string;
     instruction: string;
@@ -167,22 +167,26 @@ export async function promptPipelineConfig(
   // 4. Screen Capture Strategy
   console.log(`\n[3/5] Choose Screen Capture Mode:`);
   console.log(`      1) Full Auto Lifecycle (Launch -> Auto-Login if needed -> Home -> Dynamic Navigation)`);
-  console.log(`      2) Interactive Guided (Auto-login, then pause & capture each screen on command)`);
-  console.log(`      3) Custom Screen List (Specify custom screen names)`);
-  const modeAnswer = await rl.question(`      Select option (1, 2, or 3) [1]: `);
+  console.log(`      2) Manual Operator Mode (Browse app on your phone freely, press [+] to snap screens)`);
+  console.log(`      3) Interactive Guided (Auto-login, then pause & capture each screen on command)`);
+  console.log(`      4) Custom Screen List (Specify custom screen names)`);
+  const modeAnswer = await rl.question(`      Select option (1, 2, 3, or 4) [1]: `);
   const selectedMode = modeAnswer.trim();
 
   let captureMode: PipelineConfig["captureMode"] = "auto-lifecycle";
   let captureGoals: PipelineConfig["captureGoals"] = [];
 
   if (selectedMode === "2") {
+    captureMode = "manual";
+    captureGoals = [];
+  } else if (selectedMode === "3") {
     captureMode = "guided";
     captureGoals = [
       { target: "Splash Screen", instruction: "Initial launch screen" },
       ...(hasAuth ? [{ target: "Login Screen", instruction: "Authentication interface" }] : []),
       { target: "Home Screen", instruction: "Main overview screen" }
     ];
-  } else if (selectedMode === "3") {
+  } else if (selectedMode === "4") {
     const customList = await rl.question(`      Enter screen names (comma-separated): `);
     const names = customList.split(",").map(s => s.trim()).filter(Boolean);
     captureGoals = names.length > 0

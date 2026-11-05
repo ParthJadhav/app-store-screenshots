@@ -46,6 +46,7 @@ export function ScreenshotEditor() {
   const [activeSlideId, setActiveSlideId] = React.useState<string | null>(null);
   const [selectedElement, setSelectedElement] = React.useState<SelectedElement | null>(null);
   const [exporting, setExporting] = React.useState<string | null>(null);
+  const [snapping, setSnapping] = React.useState(false);
   const [ready, setReady] = React.useState(false);
   const framesLoaded = useFrameAssets();
   const [, refreshAssets] = React.useReducer((version: number) => version + 1, 0);
@@ -248,6 +249,49 @@ export function ScreenshotEditor() {
     },
     [setState],
   );
+  const handleSnapDevice = React.useCallback(async () => {
+    if (snapping) return;
+    setSnapping(true);
+    const toastId = toast.loading("Capturing screen from device...");
+    try {
+      const res = await fetch("/api/capture-device", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || "Device capture failed");
+      }
+
+      if (data.projectState) {
+        setState(data.projectState, { coalesce: false });
+      } else if (data.slide) {
+        setState((prev) => ({
+          ...prev,
+          slidesByDevice: {
+            ...prev.slidesByDevice,
+            [prev.device]: [...(prev.slidesByDevice[prev.device] || []), data.slide],
+          },
+        }), { coalesce: false });
+      }
+
+      if (data.slide?.id) {
+        setActiveSlideId(data.slide.id);
+      }
+
+      toast.success(`Screen ${data.slideIndex || ""} captured!`, {
+        id: toastId,
+        description: `Snapped from ${data.deviceName || "device"} with iOS and Android variants.`,
+        duration: 4500,
+      });
+    } catch (err: any) {
+      toast.error("Snap Failed", {
+        id: toastId,
+        description: err.message || "Ensure your Android device or emulator is connected with USB debugging.",
+        duration: 7000,
+      });
+    } finally {
+      setSnapping(false);
+    }
+  }, [snapping, setState]);
+
 
   const patchLocalized = React.useCallback(
     (slide: Slide, key: "label" | "headline", value: string) => {
@@ -852,6 +896,8 @@ export function ScreenshotEditor() {
         saveError={saveError}
         onRetrySave={retrySave}
         busy={busy}
+        onSnapDevice={handleSnapDevice}
+        snapping={snapping}
       />
 
       <div inert={busy} aria-busy={busy} className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
@@ -874,6 +920,8 @@ export function ScreenshotEditor() {
             onDelete={deleteSlide}
             onDuplicate={duplicateSlide}
             onAdd={addSlide}
+            onSnapDevice={handleSnapDevice}
+            snapping={snapping}
           />
         </aside>
 

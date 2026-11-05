@@ -8,6 +8,7 @@
     "pipeline": "tsx ./scripts/run-pipeline.ts",
     "pipeline:quick": "tsx ./scripts/run-pipeline.ts --quick",
     "pipeline:dry": "tsx ./scripts/run-pipeline.ts --no-server",
+    "capture:manual": "tsx ./scripts/manual-operator.ts",
     "mcp:build": "tsc -p tools/mobile-capture-mcp",
     "mcp:start": "node tools/mobile-capture-mcp/dist/index.js",
     "editor:dev": "cd template && npm run dev",

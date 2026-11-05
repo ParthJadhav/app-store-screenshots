@@ -15,7 +15,7 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { Plus } from "lucide-react";
+import { Camera, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Device, Orientation, Scene, Slide, Theme } from "@/lib/types";
 import { isCreative } from "@/lib/constants";
@@ -40,6 +40,8 @@ type Props = {
   onDelete: (id: string) => void;
   onDuplicate: (id: string) => void;
   onAdd: (slide: Slide) => void;
+  onSnapDevice?: () => void;
+  snapping?: boolean;
 };
 
 export function Sidebar({
@@ -60,6 +62,8 @@ export function Sidebar({
   onDelete,
   onDuplicate,
   onAdd,
+  onSnapDevice,
+  snapping,
 }: Props) {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -122,11 +126,24 @@ export function Sidebar({
         </DndContext>
       </div>
 
-      <div className="border-t bg-card p-3">
+      <div className="border-t bg-card p-3 space-y-2">
+        {onSnapDevice && (
+          <Button
+            type="button"
+            className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-medium shadow-sm"
+            variant="default"
+            onClick={onSnapDevice}
+            disabled={snapping || disabled}
+            title="Take a live screenshot directly from your connected phone or emulator"
+          >
+            <Camera className="h-4 w-4 mr-1.5" />
+            {snapping ? "Snapping Device..." : "Snap Screen (+)"}
+          </Button>
+        )}
         <Button
           type="button"
           className="w-full"
-          variant="default"
+          variant="outline"
           onClick={() =>
             onAdd(
               newSlide(

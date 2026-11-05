@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { AlertTriangle, Check, Cloud, Download, FlaskConical, Redo2, RotateCcw, Undo2, UnfoldHorizontal, Upload } from "lucide-react";
+import { AlertTriangle, Camera, Check, Cloud, Download, FlaskConical, Redo2, RotateCcw, Undo2, UnfoldHorizontal, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -71,6 +71,8 @@ type Props = {
   saveError: string | null;
   onRetrySave?: () => void;
   busy: boolean;
+  onSnapDevice?: () => void;
+  snapping?: boolean;
 };
 
 export function Toolbar(props: Props) {
@@ -316,6 +318,20 @@ export function Toolbar(props: Props) {
         >
           <RotateCcw className="h-4 w-4" />
         </Button>
+        {props.onSnapDevice && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-8 gap-1.5 border-emerald-500/40 text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700 dark:text-emerald-400 dark:hover:bg-emerald-950/30 font-medium"
+            onClick={props.onSnapDevice}
+            disabled={props.snapping || props.busy}
+            title="Snap the live screen on your connected phone or emulator"
+          >
+            <Camera className="h-4 w-4 text-emerald-500" />
+            {props.snapping ? "Snapping..." : "+ Snap Screen"}
+          </Button>
+        )}
         <Button
           onClick={props.onExport}
           disabled={!!props.exporting || importingFont}
