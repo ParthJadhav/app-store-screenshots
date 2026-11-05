@@ -10,6 +10,7 @@ import {
   ChevronUp,
   ImagePlus,
   Lightbulb,
+  MoveHorizontal,
   Plus,
   RotateCcw,
   RotateCw,
@@ -63,6 +64,7 @@ import {
 } from "@/lib/typography";
 import type {
   BuiltInElementId,
+  DualDeviceStyle,
   Device,
   ElementId,
   ElementTransform,
@@ -219,6 +221,102 @@ export function Inspector({
             </SelectContent>
           </Select>
         </div>
+        {!isFeatureGraphic && (
+          <div className="space-y-1.5 rounded-lg border border-border/70 bg-card p-2.5 shadow-sm">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold">Device Count</span>
+              <span className="text-[10px] text-muted-foreground font-medium">
+                {slide.layout === "two-devices" ? "Dual Devices active" : "1 Device"}
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-1.5 pt-1">
+              <Button
+                type="button"
+                size="sm"
+                variant={slide.layout !== "two-devices" ? "default" : "outline"}
+                className="h-8 text-xs font-medium gap-1.5"
+                onClick={() => {
+                  if (slide.layout === "two-devices") {
+                    onChange({
+                      layout: "device-bottom",
+                      screenshotSecondary: undefined,
+                    });
+                  }
+                }}
+              >
+                📱 1 Phone
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={slide.layout === "two-devices" ? "default" : "outline"}
+                className="h-8 text-xs font-medium gap-1.5"
+                onClick={() => {
+                  if (slide.layout !== "two-devices") {
+                    onChange({
+                      layout: "two-devices",
+                      screenshotSecondary: slide.screenshotSecondary || slide.screenshot,
+                    });
+                  }
+                }}
+              >
+                📱📱 2 Phones
+              </Button>
+            </div>
+            {slide.layout === "two-devices" && (
+              <div className="space-y-1.5 pt-2 border-t border-border/50">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold text-muted-foreground">Dual Device Style</span>
+                  <span className="text-[10px] text-primary font-medium capitalize">
+                    {(slide.dualDeviceStyle || "stagger-right").replace("-", " ")}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5 pt-0.5">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={(slide.dualDeviceStyle || "stagger-right") === "stagger-right" ? "default" : "outline"}
+                    className="h-7 text-[11px] justify-start px-2 font-medium"
+                    onClick={() => onChange({ dualDeviceStyle: "stagger-right", transforms: undefined })}
+                    title="Classic stagger: Front phone on right, back phone on left"
+                  >
+                    📱📱 Front Right
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={slide.dualDeviceStyle === "stagger-left" ? "default" : "outline"}
+                    className="h-7 text-[11px] justify-start px-2 font-medium"
+                    onClick={() => onChange({ dualDeviceStyle: "stagger-left", transforms: undefined })}
+                    title="Reverse stagger: Front phone on left, back phone on right"
+                  >
+                    📱📱 Front Left
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={slide.dualDeviceStyle === "side-by-side" ? "default" : "outline"}
+                    className="h-7 text-[11px] justify-start px-2 font-medium"
+                    onClick={() => onChange({ dualDeviceStyle: "side-by-side", transforms: undefined })}
+                    title="Side-by-side: Equal twins standing side by side"
+                  >
+                    📱↔️📱 Side-by-Side
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={slide.dualDeviceStyle === "stacked" ? "default" : "outline"}
+                    className="h-7 text-[11px] justify-start px-2 font-medium"
+                    onClick={() => onChange({ dualDeviceStyle: "stacked", transforms: undefined })}
+                    title="3D Stacked: Centered front phone overlapping back phone"
+                  >
+                    🗂️ 3D Stacked
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         {isCreative(device) && (
           <p className="rounded-md border border-green-600/30 bg-green-600/5 p-2 text-[11px] leading-relaxed text-muted-foreground">
@@ -462,6 +560,8 @@ function ElementTransformControls({
   onUpdate,
   onSelectElement,
   onDeleteDevice,
+  onCenterHorizontal,
+  onOpacityChange,
 }: {
   slide: Slide;
   defaultTextColor: string;
@@ -473,6 +573,8 @@ function ElementTransformControls({
   onUpdate: (update: (slide: Slide) => Partial<Slide>) => void;
   onSelectElement: (id: ElementId | null) => void;
   onDeleteDevice?: (id: "device" | "deviceSecondary") => void;
+  onCenterHorizontal?: (x: number) => void;
+  onOpacityChange?: (opacity: number) => void;
 }) {
   const isFeatureGraphic = device === "feature-graphic" || slide.layout === "feature-graphic";
   const present: ElementId[] = ["caption"];
@@ -772,6 +874,8 @@ function ElementTransformControls({
             if (activeImageElement) deleteImageElement(activeImageElement);
           }}
           onDeleteDevice={onDeleteDevice}
+          onCenterHorizontal={(x: number) => patchElement(activeId, { x })}
+          onOpacityChange={(opacity: number) => patchElement(activeId, { opacity })}
         />
       ) : (
         <div className="rounded border border-dashed bg-background/40 p-4 text-center text-[11px] text-muted-foreground">
@@ -799,6 +903,8 @@ function ActiveElementPanel({
   onImageSource,
   onDeleteImage,
   onDeleteDevice,
+  onCenterHorizontal,
+  onOpacityChange,
 }: {
   activeId: ElementId;
   transform: ElementTransform | undefined;
@@ -816,6 +922,8 @@ function ActiveElementPanel({
   onImageSource: (src: string) => void;
   onDeleteImage: () => void;
   onDeleteDevice?: (id: "device" | "deviceSecondary") => void;
+  onCenterHorizontal?: (x: number) => void;
+  onOpacityChange?: (opacity: number) => void;
 }) {
   const engaged = !!transform;
   const rotation = transform?.rotation ?? 0;
@@ -872,6 +980,34 @@ function ActiveElementPanel({
 
       {imageElement && (
         <ImageElementPanel element={imageElement} onPatch={onImagePatch} onSourceChange={onImageSource} />
+      )}
+
+      
+      {(activeId === "device" || activeId === "deviceSecondary" || activeId === "caption") && (
+        <div className="space-y-1.5 pt-1">
+          <div className="flex items-center justify-between">
+            <Label className="flex items-center gap-1 text-[11px] text-muted-foreground">
+              <MoveHorizontal className="h-3 w-3" /> Horizontal Alignment
+            </Label>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="w-full h-7 text-xs gap-1.5 font-medium"
+            onClick={() => {
+              const cur = transform;
+              if (cur) {
+                const centeredX = Math.round((canvas.cW - cur.width) / 2);
+                onCenterHorizontal?.(centeredX);
+              }
+            }}
+            title="Snap this element to the exact horizontal center"
+          >
+            <MoveHorizontal className="h-3 w-3" />
+            Auto-Center Horizontally
+          </Button>
+        </div>
       )}
 
       <div className="space-y-1">

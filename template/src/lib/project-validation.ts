@@ -9,7 +9,7 @@ const localized = (value: unknown) => value === undefined || typeof value === "s
 const transform = (value: unknown) => record(value) &&
   [value.x, value.y, value.width, value.height].every(finite) &&
   (value.width as number) > 0 && (value.height as number) > 0 &&
-  [value.rotation, value.zIndex].every(n => n === undefined || finite(n));
+  [value.rotation, value.zIndex, value.opacity].every(n => n === undefined || finite(n));
 
 /** Reject malformed generated/edited JSON before it can crash or overwrite a deck. */
 export function projectValidationError(value: unknown): string | null {
@@ -47,6 +47,7 @@ export function projectValidationError(value: unknown): string | null {
       }
       if (!localized(slide.label) || !localized(slide.headline)) return `${device}: copy must be text or a locale-to-text object`;
       if (slide.inverted !== undefined && typeof slide.inverted !== "boolean") return `${device}: inverted must be a boolean`;
+      if (slide.dualDeviceStyle !== undefined && typeof slide.dualDeviceStyle !== "string") return `${device}: dualDeviceStyle must be a string`;
       // Missing or out-of-range magnifier values are defaulted and clamped on load.
       if (slide.callout !== undefined && (!record(slide.callout) ||
         [slide.callout.focusX, slide.callout.focusY, slide.callout.zoom].some(n => n !== undefined && !finite(n)))) return `${device}: invalid callout`;

@@ -121,14 +121,14 @@ export async function detectAppPalette(screenshotsDir: string): Promise<Extracte
 
   if (topHue === "green" || topHue === "teal") {
     return {
-      brandColor: "#14503C",
-      accentColor: "#C5A880",
-      bgColor: "#FBF8F2",
+      brandColor: "#10B981",
+      accentColor: "#14503C",
+      bgColor: "#FBF9F4",
       bgAltColor: "#14503C",
-      fgColor: "#11261D",
-      mutedColor: "#556B60",
-      themeId: "emerald-sanctuary",
-      themeName: "Emerald Sanctuary",
+      fgColor: "#1F2937",
+      mutedColor: "#4B5563",
+      themeId: "app-yuka",
+      themeName: "Yuka (Organic Scanner)",
     };
   }
 

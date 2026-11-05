@@ -4,6 +4,7 @@ import { Rnd } from "react-rnd";
 import { RotateCw, Trash2 } from "lucide-react";
 import type {
   BuiltInElementId,
+  DualDeviceStyle,
   Device,
   ElementId,
   ElementTransform,
@@ -229,6 +230,7 @@ type DeckCanvasProps = {
   showGuides?: boolean;
   scene?: Scene;
   /** When `slides` is a slice of a longer deck: its first index and the deck length. */
+  lockHorizontal?: boolean;
   stripStart?: number;
   stripCount?: number;
 };
@@ -444,10 +446,8 @@ function getDefaultRects(
   frameAspect: number,
   fwFrac: number,
   fwSmallFrac: number,
-  // Phones and tablets are deliberately hung past the canvas edge so they bleed off
-  // it. When true (TV, watch, CarPlay, Mac), every device rect stays fully inside the
-  // canvas instead.
   contain = false,
+  dualStyle: DualDeviceStyle = "stagger-right",
 ): LayoutRects {
   const deviceW = fwFrac * cW;
   const deviceH = deviceW / frameAspect;
@@ -488,21 +488,85 @@ function getDefaultRects(
         },
       };
     case "two-devices": {
-      const duoSecW = smallW * 0.95;
+      const duoSecW = smallW * 0.88;
       const duoSecH = duoSecW / frameAspect;
-      const duoMainW = deviceW * 0.85;
+      const duoMainW = deviceW * 0.82;
       const duoMainH = duoMainW / frameAspect;
+
+      if (dualStyle === "stagger-left") {
+        return {
+          caption: { x: cW * 0.08, y: cH * 0.08, width: capW, height: capH, align: "center" },
+          device: {
+            x: cW * 0.05,
+            y: Math.max(cH * 0.30, cH - duoMainH + cH * 0.02),
+            width: duoMainW,
+            height: duoMainH,
+          },
+          deviceSecondary: {
+            x: cW - duoSecW - cW * 0.05,
+            y: Math.max(cH * 0.32, cH - duoSecH - cH * 0.03),
+            width: duoSecW,
+            height: duoSecH,
+          },
+        };
+      }
+
+      if (dualStyle === "side-by-side") {
+        const twinW = cW * 0.44;
+        const twinH = twinW / frameAspect;
+        const gap = cW * 0.04;
+        const leftX = (cW - (twinW * 2 + gap)) / 2;
+        return {
+          caption: { x: cW * 0.08, y: cH * 0.08, width: capW, height: capH, align: "center" },
+          deviceSecondary: {
+            x: leftX,
+            y: Math.max(cH * 0.31, cH - twinH - cH * 0.02),
+            width: twinW,
+            height: twinH,
+          },
+          device: {
+            x: leftX + twinW + gap,
+            y: Math.max(cH * 0.31, cH - twinH - cH * 0.02),
+            width: twinW,
+            height: twinH,
+          },
+        };
+      }
+
+      if (dualStyle === "stacked") {
+        const backW = deviceW * 0.78;
+        const backH = backW / frameAspect;
+        const frontW = deviceW * 0.86;
+        const frontH = frontW / frameAspect;
+        return {
+          caption: { x: cW * 0.08, y: cH * 0.08, width: capW, height: capH, align: "center" },
+          deviceSecondary: {
+            x: (cW - backW) / 2,
+            y: Math.max(cH * 0.28, cH * 0.28),
+            width: backW,
+            height: backH,
+          },
+          device: {
+            x: (cW - frontW) / 2,
+            y: Math.max(cH * 0.38, cH - frontH + cH * 0.02),
+            width: frontW,
+            height: frontH,
+          },
+        };
+      }
+
+      // Default: "stagger-right" and "tilted" base coordinates
       return {
         caption: { x: cW * 0.08, y: cH * 0.08, width: capW, height: capH, align: "center" },
         deviceSecondary: {
-          x: cW * 0.06,
-          y: Math.max(cH * 0.29, cH - duoSecH - cH * 0.04),
+          x: cW * 0.05,
+          y: Math.max(cH * 0.32, cH - duoSecH - cH * 0.03),
           width: duoSecW,
           height: duoSecH,
         },
         device: {
-          x: cW - duoMainW - cW * 0.06,
-          y: Math.max(cH * 0.25, cH - duoMainH - cH * 0.02),
+          x: cW - duoMainW - cW * 0.05,
+          y: Math.max(cH * 0.30, cH - duoMainH + cH * 0.02),
           width: duoMainW,
           height: duoMainH,
         },
@@ -696,6 +760,7 @@ function getSlideGeometry(slide: Slide, device: Device, orientation: Orientation
   const defaults = duo || getDefaultRects(
     slide.layout, cW, cH, frameAspect, fwFrac, fwSmallFrac,
     CONTAINED_DEVICES.has(device),
+    slide.dualDeviceStyle || "stagger-right",
   );
   if (slide.callout && defaults.device) defaults.callout = defaultCalloutRect(defaults.device, cW, cH);
   // Duo landscape copy runs across the top as one line, so it can be a size smaller.
@@ -857,6 +922,7 @@ export function DeckCanvas({
   hideEmpty,
   showGuides = false,
   scene: rawScene,
+  lockHorizontal = true,
   stripStart = 0,
   stripCount,
 }: DeckCanvasProps) {
@@ -972,6 +1038,7 @@ export function DeckCanvas({
             boundsW={connectedCanvas ? totalW : cW}
             boundsH={cH}
             allowCrossScreen={connectedCanvas}
+            lockHorizontal={lockHorizontal}
           />
         );
         if (connectedCanvas) return elements;
@@ -1274,6 +1341,7 @@ function SlideElements({
   boundsW,
   boundsH,
   allowCrossScreen,
+  lockHorizontal = true,
 }: {
   slide: Slide;
   scene: Scene;
@@ -1290,6 +1358,7 @@ function SlideElements({
   boundsW: number;
   boundsH: number;
   allowCrossScreen: boolean;
+  lockHorizontal?: boolean;
 }) {
   const screenshot = resolveScreenshot(slide.screenshot, locale);
   const screenshotSecondary = resolveScreenshot(slide.screenshotSecondary, locale);
@@ -1340,6 +1409,9 @@ function SlideElements({
         editable={editable}
         previewScale={previewScale}
         rotation={rotation}
+        lockHorizontal={lockHorizontal}
+        screenX={screenX}
+        screenWidth={cW}
         onChange={(t) =>
           edit?.onElementChange?.(
             "caption",
@@ -1371,8 +1443,13 @@ function SlideElements({
     const DeviceFrame = id === "deviceSecondary" && companion ? DUO_FRAMES[companion] : Frame;
     const aspect = id === "deviceSecondary" && companion ? duoGeometry(companion).aspect : frameAspect;
     const saved = slide.transforms?.[id];
-    const rotation = saved?.rotation ?? 0;
-    const zIndex = saved?.zIndex ?? (id === "deviceSecondary" ? 2 : 3);
+    const defaultRotation = slide.dualDeviceStyle === "tilted" ? (id === "deviceSecondary" ? -6 : 6) : 0;
+    const rotation = saved?.rotation ?? defaultRotation;
+    const defaultZ = slide.dualDeviceStyle === "stagger-left"
+      ? (id === "deviceSecondary" ? 3 : 2)
+      : (id === "deviceSecondary" ? 2 : 3);
+    const zIndex = saved?.zIndex ?? defaultZ;
+    const deviceOpacity = saved?.opacity ?? 1; // 100% solid opacity by default (no faded background ghost!)
     return (
       <Movable
         rect={toGlobal(rect)}
@@ -1381,6 +1458,9 @@ function SlideElements({
         editable={editable}
         previewScale={previewScale}
         rotation={rotation}
+        lockHorizontal={lockHorizontal}
+        screenX={screenX}
+        screenWidth={cW}
         onChange={(t) =>
           edit?.onElementChange?.(
             id,
@@ -1398,13 +1478,15 @@ function SlideElements({
         onSelect={() => edit?.onSelectElement?.(id)}
         onDelete={edit?.onDeleteDevice ? () => edit.onDeleteDevice?.(id) : undefined}
       >
-        <DeviceDepth scene={companion ? { ...scene, tilt: 0 } : scene} cW={cW} accent={theme.accent}>
-          <DeviceFrame
-            src={src}
-            hideEmpty={hideEmpty}
-            style={{ width: "100%", height: "100%", ...extraStyle }}
-          />
-        </DeviceDepth>
+        <div style={{ width: "100%", height: "100%", opacity: deviceOpacity }}>
+          <DeviceDepth scene={companion ? { ...scene, tilt: 0 } : scene} cW={cW} accent={theme.accent}>
+            <DeviceFrame
+              src={src}
+              hideEmpty={hideEmpty}
+              style={{ width: "100%", height: "100%", ...extraStyle }}
+            />
+          </DeviceDepth>
+        </div>
       </Movable>
     );
   }
@@ -1561,7 +1643,6 @@ function SlideElements({
               "deviceSecondary",
               secondaryRect,
               screenshotSecondary || screenshot,
-              { opacity: 0.85 },
             ))}
       {deviceRect && renderDevice("device", deviceRect, screenshot)}
       {renderCaption()}
@@ -1616,6 +1697,9 @@ function Movable({
   selected = false,
   onSelect,
   onDelete,
+  lockHorizontal = false,
+  screenX = 0,
+  screenWidth = 0,
 }: {
   rect: Rect;
   boundsW: number;
@@ -1631,6 +1715,9 @@ function Movable({
   selected?: boolean;
   onSelect?: () => void;
   onDelete?: () => void;
+  lockHorizontal?: boolean;
+  screenX?: number;
+  screenWidth?: number;
 }) {
   const rotationRef = React.useRef(rotation);
   React.useEffect(() => {
@@ -1723,6 +1810,7 @@ function Movable({
 
   return (
     <Rnd
+      dragAxis={lockHorizontal ? "y" : "both"}
       bounds={allowOverflow ? undefined : "parent"}
       scale={previewScale}
       lockAspectRatio={lockAspectRatio}
@@ -1731,8 +1819,18 @@ function Movable({
       onDragStart={() => onSelect?.()}
       onResizeStart={() => onSelect?.()}
       onDragStop={(_e, d) => {
+        let finalX = lockHorizontal ? display.x : d.x;
+
+        // Auto-fix / magnetic snap to screen horizontal center
+        if (!lockHorizontal && screenWidth > 0) {
+          const idealCenter = screenX + (screenWidth - display.width) / 2;
+          if (Math.abs(d.x - idealCenter) < 40) {
+            finalX = idealCenter;
+          }
+        }
+
         const next = clampRect(
-          { x: d.x, y: d.y, width: display.width, height: display.height },
+          { x: finalX, y: d.y, width: display.width, height: display.height },
           boundsW,
           boundsH,
           allowOverflow,

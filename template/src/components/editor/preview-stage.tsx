@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { Maximize2, ZoomIn, ZoomOut } from "lucide-react";
+import { Lock, Maximize2, Unlock, ZoomIn, ZoomOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CREATIVE_SPECS, DEVICE_LABEL, centredCrop, layoutLabel } from "@/lib/constants";
 import type {
@@ -36,6 +36,9 @@ type Props = {
   onSelectElement: (element: SelectedElement | null) => void;
   onDeleteDevice?: (slideId: string, id: "device" | "deviceSecondary") => void;
   onDeleteElement?: (slideId: string, id: ElementId) => void;
+  onToggleTwoDevices?: (slideId: string) => void;
+  lockHorizontal?: boolean;
+  onToggleLockHorizontal?: () => void;
 };
 
 // Fits one full-resolution screen inside the viewport while keeping the whole
@@ -61,6 +64,9 @@ export function PreviewStage({
   onSelectElement,
   onDeleteDevice,
   onDeleteElement,
+  onToggleTwoDevices,
+  lockHorizontal = true,
+  onToggleLockHorizontal,
 }: Props) {
   const containerRef = React.useRef<HTMLDivElement>(null);
   const scrollerRef = React.useRef<HTMLDivElement>(null);
@@ -154,6 +160,7 @@ export function PreviewStage({
               fontFamily={fontFamily}
               connectedCanvas={connectedCanvas}
               scene={scene}
+              lockHorizontal={lockHorizontal}
               editable
               previewScale={scale}
               selectedElement={selectedElement}
@@ -180,14 +187,26 @@ export function PreviewStage({
         </div>
       </div>
 
-      <div className="pointer-events-none absolute left-4 top-4 flex items-center gap-1.5 rounded-md bg-background/80 px-2 py-1 text-[11px] text-muted-foreground shadow-sm backdrop-blur">
+      <div className="absolute left-4 top-4 z-20 flex items-center gap-1.5 rounded-md bg-background/90 px-2.5 py-1 text-[11px] text-muted-foreground shadow-sm backdrop-blur border border-border/50">
         <span className="font-medium text-foreground">{DEVICE_LABEL[device]}</span>
         {activeSlide && (
           <>
             <span aria-hidden>·</span>
-            <span>Screen {activeIndex + 1}</span>
+            <span className="font-semibold text-foreground">Screen {activeIndex + 1}</span>
             <span aria-hidden>·</span>
             <span>{layoutLabel(activeSlide.layout, device)}</span>
+            {onToggleTwoDevices && (
+              <Button
+                type="button"
+                variant={activeSlide.layout === "two-devices" ? "default" : "outline"}
+                size="sm"
+                className="h-6 ml-2 px-2 text-[10px] font-medium gap-1 rounded shadow-none"
+                onClick={() => onToggleTwoDevices(activeSlide.id)}
+                title={activeSlide.layout === "two-devices" ? "Switch this screen back to single phone" : "Add a 2nd phone to this screen"}
+              >
+                {activeSlide.layout === "two-devices" ? "📱📱 2 Phones" : "📱 + 2nd Phone"}
+              </Button>
+            )}
           </>
         )}
         {orientation === "landscape" && (
@@ -218,6 +237,36 @@ export function PreviewStage({
           fontFamily={fontFamily}
           scene={scene}
         />
+      )}
+
+      
+      {onToggleLockHorizontal && (
+        <div className="absolute bottom-4 left-4 z-20 flex items-center gap-1.5 rounded-md bg-background/90 px-2 py-1 text-[11px] text-muted-foreground shadow-sm backdrop-blur border border-border/50">
+          <Button
+            type="button"
+            variant={lockHorizontal ? "secondary" : "ghost"}
+            size="sm"
+            className="h-6 gap-1 px-2 text-[10px] font-medium"
+            onClick={onToggleLockHorizontal}
+            title={
+              lockHorizontal
+                ? "Horizontal movement is auto-fixed (vertical drag only). Click to allow free 2D movement."
+                : "Free 2D drag active. Click to auto-fix horizontal axis."
+            }
+          >
+            {lockHorizontal ? (
+              <>
+                <Lock className="h-3 w-3 text-primary" />
+                <span className="font-semibold text-foreground">X Axis Auto-Fixed</span>
+              </>
+            ) : (
+              <>
+                <Unlock className="h-3 w-3 text-muted-foreground" />
+                <span>Free Drag</span>
+              </>
+            )}
+          </Button>
+        </div>
       )}
 
       <div className="absolute bottom-4 right-4 flex items-center gap-1.5 rounded-md bg-background/85 px-1.5 py-1 text-[10px] tabular-nums text-muted-foreground shadow-sm backdrop-blur">

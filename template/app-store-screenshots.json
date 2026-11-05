@@ -1,387 +1,200 @@
 {
   "schemaVersion": 3,
   "appName": "Faap Chassinc",
-  "themeId": "emerald-sanctuary",
-  "fontId": "helvetica-neue",
-  "connectedCanvas": false,
+  "themeId": "app-blinkist",
+  "fontId": "system-sans",
+  "connectedCanvas": true,
   "locales": [
     "en"
   ],
   "locale": "en",
-  "device": "iphone",
+  "device": "android",
   "orientation": "portrait",
   "appIcon": "/mockup.png",
   "slidesByDevice": {
     "iphone": [
       {
-        "id": "s_pipeline_1",
+        "id": "s_mw3mzjym_0",
         "layout": "hero",
         "label": {
-          "en": "INSTANT SCANNER"
+          "en": "MEET YOUR APP"
         },
         "headline": {
-          "en": "Smart Camera &\nInstant Detection"
+          "en": "Sell one\nidea per slide."
         },
-        "screenshot": "/screenshots/slide-1-ios.png"
+        "screenshot": ""
       },
       {
-        "id": "s_pipeline_2",
+        "id": "s_mw3mzjym_1",
+        "layout": "device-bottom",
+        "label": {
+          "en": "FEATURE 01"
+        },
+        "headline": {
+          "en": "Your headline\nlives here."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mw3mzjym_2",
         "layout": "two-devices",
         "label": {
-          "en": "SCAN HISTORY"
+          "en": "FEATURE 02"
         },
         "headline": {
-          "en": "Track & Organize\nEvery Scan"
+          "en": "Show two\nscreens at once."
         },
-        "screenshot": "/screenshots/slide-2-ios.png",
-        "screenshotSecondary": "/screenshots/slide-1-ios.png"
+        "screenshot": "",
+        "screenshotSecondary": ""
       },
       {
-        "id": "s_pipeline_3",
-        "layout": "device-bottom",
+        "id": "s_mw3mzjym_3",
+        "layout": "device-top",
         "label": {
-          "en": "FAVORITES"
+          "en": "FEATURE 03"
         },
         "headline": {
-          "en": "Instant Access To\nYour Favorites"
+          "en": "Flip the contrast\nfor visual rhythm."
         },
-        "screenshot": "/screenshots/slide-3-ios.png"
+        "screenshot": "",
+        "inverted": true
       },
       {
-        "id": "s_pipeline_4",
-        "layout": "device-bottom",
+        "id": "s_mw3mzjym_4",
+        "layout": "no-device",
         "label": {
-          "en": "APP SETTINGS"
+          "en": "MORE"
         },
         "headline": {
-          "en": "Personalized Controls\n& Preferences"
+          "en": "And so\nmuch more."
         },
-        "screenshot": "/screenshots/slide-4-ios.png"
-      },
-      {
-        "id": "s_pipeline_5",
-        "layout": "two-devices",
-        "label": {
-          "en": "SAFETY ANALYSIS"
-        },
-        "headline": {
-          "en": "Clear Ingredients &\nHealth Ratings"
-        },
-        "screenshot": "/screenshots/slide-5-ios.png",
-        "screenshotSecondary": "/screenshots/slide-6-ios.png"
-      },
-      {
-        "id": "s_pipeline_6",
-        "layout": "device-bottom",
-        "label": {
-          "en": "PRODUCT DETAILS"
-        },
-        "headline": {
-          "en": "Comprehensive Data\nAt Your Fingertips"
-        },
-        "screenshot": "/screenshots/slide-6-ios.png"
-      },
-      {
-        "id": "s_pipeline_7",
-        "layout": "hero",
-        "label": {
-          "en": "HEALTHY LIVING"
-        },
-        "headline": {
-          "en": "Shop Safely With\nTotal Confidence"
-        },
-        "screenshot": "/screenshots/slide-7-ios.png"
+        "screenshot": ""
       }
     ],
     "android": [
       {
-        "id": "s_pipeline_1",
+        "id": "s_mw3mzjym_5",
         "layout": "hero",
         "label": {
-          "en": "INSTANT SCANNER"
+          "en": "MEET YOUR APP"
         },
         "headline": {
-          "en": "Smart Camera &\nInstant Detection"
+          "en": "Sell one\nidea per slide."
         },
-        "screenshot": "/screenshots/slide-1-android.png"
+        "screenshot": ""
       },
       {
-        "id": "s_pipeline_2",
+        "id": "s_mw3mzjym_6",
+        "layout": "device-bottom",
+        "label": {
+          "en": "FEATURE 01"
+        },
+        "headline": {
+          "en": "Your headline\nlives here."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mw3mzjym_7",
         "layout": "two-devices",
         "label": {
-          "en": "SCAN HISTORY"
+          "en": "FEATURE 02"
         },
         "headline": {
-          "en": "Track & Organize\nEvery Scan"
+          "en": "Show two\nscreens at once."
         },
-        "screenshot": "/screenshots/slide-2-android.png",
-        "screenshotSecondary": "/screenshots/slide-1-android.png"
+        "screenshot": "",
+        "screenshotSecondary": "",
+        "transforms": {
+          "deviceSecondary": {
+            "x": 54,
+            "y": 670.5705274151439,
+            "width": 551.232,
+            "height": 1194.3359999999998,
+            "rotation": 0,
+            "zIndex": 3
+          },
+          "device": {
+            "x": 388.36800000000005,
+            "y": 576.8640000000001,
+            "width": 637.632,
+            "height": 1381.5359999999998,
+            "rotation": 0,
+            "zIndex": 1
+          },
+          "caption": {
+            "x": 86.4,
+            "y": 153.6,
+            "width": 907.1999999999999,
+            "height": 537.6,
+            "rotation": 0,
+            "zIndex": 2
+          }
+        }
       },
       {
-        "id": "s_pipeline_3",
-        "layout": "device-bottom",
+        "id": "s_mw3mzjym_8",
+        "layout": "device-top",
         "label": {
-          "en": "FAVORITES"
+          "en": "FEATURE 03"
         },
         "headline": {
-          "en": "Instant Access To\nYour Favorites"
+          "en": "Flip the contrast\nfor visual rhythm."
         },
-        "screenshot": "/screenshots/slide-3-android.png"
+        "screenshot": "",
+        "inverted": true
       },
       {
-        "id": "s_pipeline_4",
-        "layout": "device-bottom",
+        "id": "s_mw3mzjym_9",
+        "layout": "no-device",
         "label": {
-          "en": "APP SETTINGS"
+          "en": "MORE"
         },
         "headline": {
-          "en": "Personalized Controls\n& Preferences"
+          "en": "And so\nmuch more."
         },
-        "screenshot": "/screenshots/slide-4-android.png"
-      },
-      {
-        "id": "s_pipeline_5",
-        "layout": "two-devices",
-        "label": {
-          "en": "SAFETY ANALYSIS"
-        },
-        "headline": {
-          "en": "Clear Ingredients &\nHealth Ratings"
-        },
-        "screenshot": "/screenshots/slide-5-android.png",
-        "screenshotSecondary": "/screenshots/slide-6-android.png"
-      },
-      {
-        "id": "s_pipeline_6",
-        "layout": "device-bottom",
-        "label": {
-          "en": "PRODUCT DETAILS"
-        },
-        "headline": {
-          "en": "Comprehensive Data\nAt Your Fingertips"
-        },
-        "screenshot": "/screenshots/slide-6-android.png"
-      },
-      {
-        "id": "s_pipeline_7",
-        "layout": "hero",
-        "label": {
-          "en": "HEALTHY LIVING"
-        },
-        "headline": {
-          "en": "Shop Safely With\nTotal Confidence"
-        },
-        "screenshot": "/screenshots/slide-7-android.png"
+        "screenshot": ""
       }
     ],
     "ipad": [
       {
-        "id": "s_pipeline_1",
+        "id": "s_mw3mzjym_a",
         "layout": "hero",
         "label": {
-          "en": "INSTANT SCANNER"
+          "en": "MEET YOUR APP"
         },
         "headline": {
-          "en": "Smart Camera &\nInstant Detection"
+          "en": "Made for\nthe big screen."
         },
-        "screenshot": "/screenshots/slide-1-ios.png",
-        "transforms": {
-          "device": {
-            "x": 145,
-            "y": 820,
-            "width": 950,
-            "height": 1950,
-            "rotation": 0,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1042,
-            "height": 600,
-            "rotation": 0,
-            "zIndex": 4
-          }
-        }
+        "screenshot": ""
       },
       {
-        "id": "s_pipeline_2",
+        "id": "s_mw3mzjym_b",
         "layout": "device-bottom",
         "label": {
-          "en": "SCAN HISTORY"
+          "en": "FEATURE 01"
         },
         "headline": {
-          "en": "Track & Organize\nEvery Scan"
+          "en": "Built for\nfocus."
         },
-        "screenshot": "/screenshots/slide-2-ios.png",
-        "transforms": {
-          "device": {
-            "x": 145,
-            "y": 920,
-            "width": 950,
-            "height": 1950,
-            "rotation": 0,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1042,
-            "height": 600,
-            "rotation": 0,
-            "zIndex": 4
-          }
-        }
+        "screenshot": ""
       },
       {
-        "id": "s_pipeline_3",
-        "layout": "device-bottom",
+        "id": "s_mw3mzjym_c",
+        "layout": "device-top",
         "label": {
-          "en": "FAVORITES"
+          "en": "FEATURE 02"
         },
         "headline": {
-          "en": "Instant Access To\nYour Favorites"
+          "en": "Always within reach."
         },
-        "screenshot": "/screenshots/slide-3-ios.png",
-        "transforms": {
-          "device": {
-            "x": 145,
-            "y": 920,
-            "width": 950,
-            "height": 1950,
-            "rotation": 0,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1042,
-            "height": 600,
-            "rotation": 0,
-            "zIndex": 4
-          }
-        }
-      },
-      {
-        "id": "s_pipeline_4",
-        "layout": "device-bottom",
-        "label": {
-          "en": "APP SETTINGS"
-        },
-        "headline": {
-          "en": "Personalized Controls\n& Preferences"
-        },
-        "screenshot": "/screenshots/slide-4-ios.png",
-        "transforms": {
-          "device": {
-            "x": 145,
-            "y": 920,
-            "width": 950,
-            "height": 1950,
-            "rotation": 0,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1042,
-            "height": 600,
-            "rotation": 0,
-            "zIndex": 4
-          }
-        }
-      },
-      {
-        "id": "s_pipeline_5",
-        "layout": "device-bottom",
-        "label": {
-          "en": "SAFETY ANALYSIS"
-        },
-        "headline": {
-          "en": "Clear Ingredients &\nHealth Ratings"
-        },
-        "screenshot": "/screenshots/slide-5-ios.png",
-        "transforms": {
-          "device": {
-            "x": 145,
-            "y": 920,
-            "width": 950,
-            "height": 1950,
-            "rotation": 0,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1042,
-            "height": 600,
-            "rotation": 0,
-            "zIndex": 4
-          }
-        }
-      },
-      {
-        "id": "s_pipeline_6",
-        "layout": "device-bottom",
-        "label": {
-          "en": "PRODUCT DETAILS"
-        },
-        "headline": {
-          "en": "Comprehensive Data\nAt Your Fingertips"
-        },
-        "screenshot": "/screenshots/slide-6-ios.png",
-        "transforms": {
-          "device": {
-            "x": 145,
-            "y": 920,
-            "width": 950,
-            "height": 1950,
-            "rotation": 0,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1042,
-            "height": 600,
-            "rotation": 0,
-            "zIndex": 4
-          }
-        }
-      },
-      {
-        "id": "s_pipeline_7",
-        "layout": "hero",
-        "label": {
-          "en": "HEALTHY LIVING"
-        },
-        "headline": {
-          "en": "Shop Safely With\nTotal Confidence"
-        },
-        "screenshot": "/screenshots/slide-7-ios.png",
-        "transforms": {
-          "device": {
-            "x": 145,
-            "y": 820,
-            "width": 950,
-            "height": 1950,
-            "rotation": 0,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1042,
-            "height": 600,
-            "rotation": 0,
-            "zIndex": 4
-          }
-        }
+        "screenshot": "",
+        "inverted": true
       }
     ],
     "tvos": [
       {
-        "id": "s_mw3kpjbq_d",
+        "id": "s_mw3mzjym_d",
         "layout": "hero",
         "label": {
           "en": "MEET YOUR APP"
@@ -392,7 +205,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mw3kpjbq_e",
+        "id": "s_mw3mzjym_e",
         "layout": "split-landscape",
         "label": {
           "en": "FEATURE 01"
@@ -403,7 +216,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mw3kpjbq_f",
+        "id": "s_mw3mzjym_f",
         "layout": "device-top",
         "label": {
           "en": "FEATURE 02"
@@ -415,7 +228,7 @@
         "inverted": true
       },
       {
-        "id": "s_mw3kpjbq_g",
+        "id": "s_mw3mzjym_g",
         "layout": "no-device",
         "label": {
           "en": "MORE"
@@ -428,7 +241,7 @@
     ],
     "watchos": [
       {
-        "id": "s_mw3kpjbq_h",
+        "id": "s_mw3mzjym_h",
         "layout": "hero",
         "label": {
           "en": "MEET YOUR APP"
@@ -439,7 +252,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mw3kpjbq_i",
+        "id": "s_mw3mzjym_i",
         "layout": "device-bottom",
         "label": {
           "en": "FEATURE 01"
@@ -450,7 +263,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mw3kpjbq_j",
+        "id": "s_mw3mzjym_j",
         "layout": "device-top",
         "label": {
           "en": "FEATURE 02"
@@ -464,7 +277,7 @@
     ],
     "carplay": [
       {
-        "id": "s_mw3kpjbq_k",
+        "id": "s_mw3mzjym_k",
         "layout": "split-landscape",
         "label": {
           "en": "CARPLAY"
@@ -475,7 +288,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mw3kpjbq_l",
+        "id": "s_mw3mzjym_l",
         "layout": "device-bottom",
         "label": {
           "en": "FEATURE 01"
@@ -486,7 +299,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mw3kpjbq_m",
+        "id": "s_mw3mzjym_m",
         "layout": "device-top",
         "label": {
           "en": "FEATURE 02"
@@ -500,7 +313,7 @@
     ],
     "mac": [
       {
-        "id": "s_mw3kpjbq_n",
+        "id": "s_mw3mzjym_n",
         "layout": "hero",
         "label": {
           "en": "MEET YOUR APP"
@@ -511,7 +324,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mw3kpjbq_o",
+        "id": "s_mw3mzjym_o",
         "layout": "split-landscape",
         "label": {
           "en": "FEATURE 01"
@@ -522,7 +335,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mw3kpjbq_p",
+        "id": "s_mw3mzjym_p",
         "layout": "device-top",
         "label": {
           "en": "FEATURE 02"
@@ -534,7 +347,7 @@
         "inverted": true
       },
       {
-        "id": "s_mw3kpjbq_q",
+        "id": "s_mw3mzjym_q",
         "layout": "two-devices",
         "label": {
           "en": "FEATURE 03"
@@ -546,7 +359,7 @@
         "screenshotSecondary": ""
       },
       {
-        "id": "s_mw3kpjbq_r",
+        "id": "s_mw3mzjym_r",
         "layout": "no-device",
         "label": {
           "en": "MORE"
@@ -559,417 +372,55 @@
     ],
     "android-7": [
       {
-        "id": "s_pipeline_1",
+        "id": "s_mw3mzjym_s",
         "layout": "hero",
         "label": {
-          "en": "INSTANT SCANNER"
+          "en": "MEET YOUR APP"
         },
         "headline": {
-          "en": "Smart Camera &\nInstant Detection"
+          "en": "Pocket-sized\npower."
         },
-        "screenshot": "/screenshots/slide-1-android.png",
-        "transforms": {
-          "device": {
-            "x": 145,
-            "y": 820,
-            "width": 950,
-            "height": 1950,
-            "rotation": 0,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1042,
-            "height": 600,
-            "rotation": 0,
-            "zIndex": 4
-          }
-        }
+        "screenshot": ""
       },
       {
-        "id": "s_pipeline_2",
-        "layout": "device-bottom",
+        "id": "s_mw3mzjym_t",
+        "layout": "split-landscape",
         "label": {
-          "en": "SCAN HISTORY"
+          "en": "FEATURE 01"
         },
         "headline": {
-          "en": "Track & Organize\nEvery Scan"
+          "en": "Wide canvas,\nbigger ideas."
         },
-        "screenshot": "/screenshots/slide-2-android.png",
-        "transforms": {
-          "device": {
-            "x": 145,
-            "y": 920,
-            "width": 950,
-            "height": 1950,
-            "rotation": 0,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1042,
-            "height": 600,
-            "rotation": 0,
-            "zIndex": 4
-          }
-        }
-      },
-      {
-        "id": "s_pipeline_3",
-        "layout": "device-bottom",
-        "label": {
-          "en": "FAVORITES"
-        },
-        "headline": {
-          "en": "Instant Access To\nYour Favorites"
-        },
-        "screenshot": "/screenshots/slide-3-android.png",
-        "transforms": {
-          "device": {
-            "x": 145,
-            "y": 920,
-            "width": 950,
-            "height": 1950,
-            "rotation": 0,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1042,
-            "height": 600,
-            "rotation": 0,
-            "zIndex": 4
-          }
-        }
-      },
-      {
-        "id": "s_pipeline_4",
-        "layout": "device-bottom",
-        "label": {
-          "en": "APP SETTINGS"
-        },
-        "headline": {
-          "en": "Personalized Controls\n& Preferences"
-        },
-        "screenshot": "/screenshots/slide-4-android.png",
-        "transforms": {
-          "device": {
-            "x": 145,
-            "y": 920,
-            "width": 950,
-            "height": 1950,
-            "rotation": 0,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1042,
-            "height": 600,
-            "rotation": 0,
-            "zIndex": 4
-          }
-        }
-      },
-      {
-        "id": "s_pipeline_5",
-        "layout": "device-bottom",
-        "label": {
-          "en": "SAFETY ANALYSIS"
-        },
-        "headline": {
-          "en": "Clear Ingredients &\nHealth Ratings"
-        },
-        "screenshot": "/screenshots/slide-5-android.png",
-        "transforms": {
-          "device": {
-            "x": 145,
-            "y": 920,
-            "width": 950,
-            "height": 1950,
-            "rotation": 0,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1042,
-            "height": 600,
-            "rotation": 0,
-            "zIndex": 4
-          }
-        }
-      },
-      {
-        "id": "s_pipeline_6",
-        "layout": "device-bottom",
-        "label": {
-          "en": "PRODUCT DETAILS"
-        },
-        "headline": {
-          "en": "Comprehensive Data\nAt Your Fingertips"
-        },
-        "screenshot": "/screenshots/slide-6-android.png",
-        "transforms": {
-          "device": {
-            "x": 145,
-            "y": 920,
-            "width": 950,
-            "height": 1950,
-            "rotation": 0,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1042,
-            "height": 600,
-            "rotation": 0,
-            "zIndex": 4
-          }
-        }
-      },
-      {
-        "id": "s_pipeline_7",
-        "layout": "hero",
-        "label": {
-          "en": "HEALTHY LIVING"
-        },
-        "headline": {
-          "en": "Shop Safely With\nTotal Confidence"
-        },
-        "screenshot": "/screenshots/slide-7-android.png",
-        "transforms": {
-          "device": {
-            "x": 145,
-            "y": 820,
-            "width": 950,
-            "height": 1950,
-            "rotation": 0,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1042,
-            "height": 600,
-            "rotation": 0,
-            "zIndex": 4
-          }
-        }
+        "screenshot": ""
       }
     ],
     "android-10": [
       {
-        "id": "s_pipeline_1",
+        "id": "s_mw3mzjym_u",
         "layout": "hero",
         "label": {
-          "en": "INSTANT SCANNER"
+          "en": "MEET YOUR APP"
         },
         "headline": {
-          "en": "Smart Camera &\nInstant Detection"
+          "en": "Made for\nthe big screen."
         },
-        "screenshot": "/screenshots/slide-1-android.png",
-        "transforms": {
-          "device": {
-            "x": 145,
-            "y": 820,
-            "width": 950,
-            "height": 1950,
-            "rotation": 0,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1042,
-            "height": 600,
-            "rotation": 0,
-            "zIndex": 4
-          }
-        }
+        "screenshot": ""
       },
       {
-        "id": "s_pipeline_2",
-        "layout": "device-bottom",
+        "id": "s_mw3mzjym_v",
+        "layout": "split-landscape",
         "label": {
-          "en": "SCAN HISTORY"
+          "en": "FEATURE 01"
         },
         "headline": {
-          "en": "Track & Organize\nEvery Scan"
+          "en": "Wide canvas,\nbigger ideas."
         },
-        "screenshot": "/screenshots/slide-2-android.png",
-        "transforms": {
-          "device": {
-            "x": 145,
-            "y": 920,
-            "width": 950,
-            "height": 1950,
-            "rotation": 0,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1042,
-            "height": 600,
-            "rotation": 0,
-            "zIndex": 4
-          }
-        }
-      },
-      {
-        "id": "s_pipeline_3",
-        "layout": "device-bottom",
-        "label": {
-          "en": "FAVORITES"
-        },
-        "headline": {
-          "en": "Instant Access To\nYour Favorites"
-        },
-        "screenshot": "/screenshots/slide-3-android.png",
-        "transforms": {
-          "device": {
-            "x": 145,
-            "y": 920,
-            "width": 950,
-            "height": 1950,
-            "rotation": 0,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1042,
-            "height": 600,
-            "rotation": 0,
-            "zIndex": 4
-          }
-        }
-      },
-      {
-        "id": "s_pipeline_4",
-        "layout": "device-bottom",
-        "label": {
-          "en": "APP SETTINGS"
-        },
-        "headline": {
-          "en": "Personalized Controls\n& Preferences"
-        },
-        "screenshot": "/screenshots/slide-4-android.png",
-        "transforms": {
-          "device": {
-            "x": 145,
-            "y": 920,
-            "width": 950,
-            "height": 1950,
-            "rotation": 0,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1042,
-            "height": 600,
-            "rotation": 0,
-            "zIndex": 4
-          }
-        }
-      },
-      {
-        "id": "s_pipeline_5",
-        "layout": "device-bottom",
-        "label": {
-          "en": "SAFETY ANALYSIS"
-        },
-        "headline": {
-          "en": "Clear Ingredients &\nHealth Ratings"
-        },
-        "screenshot": "/screenshots/slide-5-android.png",
-        "transforms": {
-          "device": {
-            "x": 145,
-            "y": 920,
-            "width": 950,
-            "height": 1950,
-            "rotation": 0,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1042,
-            "height": 600,
-            "rotation": 0,
-            "zIndex": 4
-          }
-        }
-      },
-      {
-        "id": "s_pipeline_6",
-        "layout": "device-bottom",
-        "label": {
-          "en": "PRODUCT DETAILS"
-        },
-        "headline": {
-          "en": "Comprehensive Data\nAt Your Fingertips"
-        },
-        "screenshot": "/screenshots/slide-6-android.png",
-        "transforms": {
-          "device": {
-            "x": 145,
-            "y": 920,
-            "width": 950,
-            "height": 1950,
-            "rotation": 0,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1042,
-            "height": 600,
-            "rotation": 0,
-            "zIndex": 4
-          }
-        }
-      },
-      {
-        "id": "s_pipeline_7",
-        "layout": "hero",
-        "label": {
-          "en": "HEALTHY LIVING"
-        },
-        "headline": {
-          "en": "Shop Safely With\nTotal Confidence"
-        },
-        "screenshot": "/screenshots/slide-7-android.png",
-        "transforms": {
-          "device": {
-            "x": 145,
-            "y": 820,
-            "width": 950,
-            "height": 1950,
-            "rotation": 0,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1042,
-            "height": 600,
-            "rotation": 0,
-            "zIndex": 4
-          }
-        }
+        "screenshot": ""
       }
     ],
     "feature-graphic": [
       {
-        "id": "s_mw3kpjbq_w",
+        "id": "s_mw3mzjym_w",
         "layout": "feature-graphic",
         "label": {},
         "headline": {
@@ -980,7 +431,7 @@
     ],
     "duo-outer": [
       {
-        "id": "s_mw3kpjbq_x",
+        "id": "s_mw3mzjym_x",
         "layout": "hero",
         "label": {
           "en": "MEET YOUR APP"
@@ -991,7 +442,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mw3kpjbq_y",
+        "id": "s_mw3mzjym_y",
         "layout": "device-bottom",
         "label": {
           "en": "FEATURE 01"
@@ -1002,7 +453,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mw3kpjbq_z",
+        "id": "s_mw3mzjym_z",
         "layout": "two-devices",
         "label": {
           "en": "OPEN IT"
@@ -1014,7 +465,7 @@
         "screenshotSecondary": ""
       },
       {
-        "id": "s_mw3kpjbq_10",
+        "id": "s_mw3mzjym_10",
         "layout": "device-top",
         "label": {
           "en": "FEATURE 02"
@@ -1026,7 +477,7 @@
         "inverted": true
       },
       {
-        "id": "s_mw3kpjbq_11",
+        "id": "s_mw3mzjym_11",
         "layout": "no-device",
         "label": {
           "en": "MORE"
@@ -1039,7 +490,7 @@
     ],
     "duo-outer-landscape": [
       {
-        "id": "s_mw3kpjbq_12",
+        "id": "s_mw3mzjym_12",
         "layout": "hero",
         "label": {
           "en": "TURN IT"
@@ -1050,7 +501,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mw3kpjbq_13",
+        "id": "s_mw3mzjym_13",
         "layout": "split-landscape",
         "label": {
           "en": "FEATURE 01"
@@ -1061,7 +512,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mw3kpjbq_14",
+        "id": "s_mw3mzjym_14",
         "layout": "device-top",
         "label": {
           "en": "FEATURE 02"
@@ -1075,7 +526,7 @@
     ],
     "duo-inner": [
       {
-        "id": "s_mw3kpjbq_15",
+        "id": "s_mw3mzjym_15",
         "layout": "hero",
         "label": {
           "en": "UNFOLD IT"
@@ -1086,7 +537,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mw3kpjbq_16",
+        "id": "s_mw3mzjym_16",
         "layout": "device-bottom",
         "label": {
           "en": "FEATURE 01"
@@ -1097,7 +548,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mw3kpjbq_17",
+        "id": "s_mw3mzjym_17",
         "layout": "two-devices",
         "label": {
           "en": "FOLDED + OPEN"
@@ -1109,7 +560,7 @@
         "screenshotSecondary": ""
       },
       {
-        "id": "s_mw3kpjbq_18",
+        "id": "s_mw3mzjym_18",
         "layout": "device-top",
         "label": {
           "en": "FEATURE 02"
@@ -1123,7 +574,7 @@
     ],
     "duo-inner-landscape": [
       {
-        "id": "s_mw3kpjbq_19",
+        "id": "s_mw3mzjym_19",
         "layout": "hero",
         "label": {
           "en": "UNFOLD IT"
@@ -1134,7 +585,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mw3kpjbq_1a",
+        "id": "s_mw3mzjym_1a",
         "layout": "two-devices",
         "label": {
           "en": "FOLDED + OPEN"
@@ -1146,7 +597,7 @@
         "screenshotSecondary": ""
       },
       {
-        "id": "s_mw3kpjbq_1b",
+        "id": "s_mw3mzjym_1b",
         "layout": "split-landscape",
         "label": {
           "en": "FEATURE 02"
@@ -1157,7 +608,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mw3kpjbq_1c",
+        "id": "s_mw3mzjym_1c",
         "layout": "device-top",
         "label": {
           "en": "FEATURE 03"
@@ -1169,7 +620,7 @@
         "inverted": true
       },
       {
-        "id": "s_mw3kpjbq_1d",
+        "id": "s_mw3mzjym_1d",
         "layout": "no-device",
         "label": {
           "en": "MORE"
@@ -1182,7 +633,7 @@
     ],
     "creative-universal": [
       {
-        "id": "s_mw3kpjbq_1e",
+        "id": "s_mw3mzjym_1e",
         "layout": "split-landscape",
         "label": {
           "en": "NEW"
@@ -1195,7 +646,7 @@
     ],
     "creative-header": [
       {
-        "id": "s_mw3kpjbq_1f",
+        "id": "s_mw3mzjym_1f",
         "layout": "split-landscape",
         "label": {
           "en": "NEW"
@@ -1208,7 +659,7 @@
     ],
     "creative-search": [
       {
-        "id": "s_mw3kpjbq_1g",
+        "id": "s_mw3mzjym_1g",
         "layout": "split-landscape",
         "label": {
           "en": "NEW"

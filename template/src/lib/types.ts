@@ -1,3 +1,10 @@
+export type DualDeviceStyle =
+  | "stagger-right"
+  | "stagger-left"
+  | "side-by-side"
+  | "stacked"
+  | "tilted";
+
 export type Device =
   | "iphone"
   | "ipad"
@@ -42,6 +49,7 @@ export type ElementTransform = {
   height: number;
   rotation?: number;
   zIndex?: number;
+  opacity?: number;
 };
 
 export type BuiltInElementId = "caption" | "device" | "deviceSecondary" | "callout";
@@ -106,7 +114,8 @@ export type Slide = {
   label: LocalizedText;       // tiny uppercase caption above headline, per locale
   headline: LocalizedText;    // multi-line; newlines are intentional, per locale
   screenshot: string;         // path under /screenshots/ — may contain {locale}
-  screenshotSecondary?: string; // for two-devices layout — may contain {locale}
+  screenshotSecondary?: string;
+  dualDeviceStyle?: DualDeviceStyle; // for two-devices layout — may contain {locale}
   inverted?: boolean;         // dark background variant
   /** Optional relative font-size scales for built-in caption text. */
   typography?: SlideTypography;
@@ -124,6 +133,14 @@ export type ThemeId =
   | "warm-editorial"
   | "ocean-fresh"
   | "bloom-roast"
+  | "emerald-sanctuary"
+  | "app-yuka"
+  | "app-revolut"
+  | "app-linear"
+  | "app-blinkist"
+  | "app-duolingo"
+  | "app-airbnb"
+  | "app-raycast"
   // One preset per named style in style-prompts/ (same id as the slug).
   | "hand-drawn-editorial-tasks"
   | "retro-rubberhose-mascot"

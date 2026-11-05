@@ -44,6 +44,7 @@ import { Toolbar } from "./toolbar";
 export function ScreenshotEditor() {
   const { state, setState, hydrated, savedAt, saveError, retrySave, reset, resetDevice, undo, redo, canUndo, canRedo } = useProject();
   const [activeSlideId, setActiveSlideId] = React.useState<string | null>(null);
+  const [lockHorizontal, setLockHorizontal] = React.useState(true);
   const [selectedElement, setSelectedElement] = React.useState<SelectedElement | null>(null);
   const [exporting, setExporting] = React.useState<string | null>(null);
   const [snapping, setSnapping] = React.useState(false);
@@ -179,6 +180,10 @@ export function ScreenshotEditor() {
     [setState, state.device],
   );
 
+
+
+
+
   const updateSlide = React.useCallback(
     (id: string, update: (slide: Slide) => Partial<Slide>) => {
       setState((prev) => ({
@@ -192,6 +197,25 @@ export function ScreenshotEditor() {
       }));
     },
     [setState, state.device],
+  );
+
+  const handleToggleTwoDevices = React.useCallback(
+    (slideId: string) => {
+      updateSlide(slideId, (slide) => {
+        if (slide.layout === "two-devices") {
+          return {
+            layout: "device-bottom",
+            screenshotSecondary: undefined,
+          };
+        } else {
+          return {
+            layout: "two-devices",
+            screenshotSecondary: slide.screenshotSecondary || slide.screenshot,
+          };
+        }
+      });
+    },
+    [updateSlide],
   );
 
   const reorderSlides = React.useCallback(

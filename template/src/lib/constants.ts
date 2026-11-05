@@ -1,4 +1,4 @@
-import type { Device, Orientation, Platform, ScreenshotFontId, SlideLayout, Theme, ThemeId } from "./types";
+import type { Device, Orientation, Platform, Scene, ScreenshotFontId, SlideLayout, Theme, ThemeId } from "./types";
 
 // ---------- Canvas dimensions (design at largest required resolution) ----------
 export const CANVAS: Record<Device, { w: number; h: number; wL?: number; hL?: number }> = {
@@ -284,6 +284,83 @@ export const SCREENSHOT_FONTS: Record<ScreenshotFontId, { name: string; family: 
 };
 
 export const THEMES: Record<string, Theme> = {
+  "app-yuka": {
+    id: "app-yuka",
+    name: "Yuka (Organic Scanner)",
+    bg: "#FBF9F4",
+    bgAlt: "#14503C",
+    fg: "#1F2937",
+    fgAlt: "#FBF9F4",
+    accent: "#10B981",
+    accentAlt: "#D97706",
+    muted: "#4B5563",
+  },
+  "app-revolut": {
+    id: "app-revolut",
+    name: "Revolut (Neo-Fintech)",
+    bg: "#08090E",
+    bgAlt: "#00D632",
+    fg: "#F9FAFB",
+    fgAlt: "#08090E",
+    accent: "#00D632",
+    accentAlt: "#3B82F6",
+    muted: "#9CA3AF",
+  },
+  "app-linear": {
+    id: "app-linear",
+    name: "Linear (Swiss Modernist)",
+    bg: "#F5F5F3",
+    bgAlt: "#0E0E10",
+    fg: "#0E0E10",
+    fgAlt: "#F5F5F3",
+    accent: "#5E6AD2",
+    accentAlt: "#FF5722",
+    muted: "#6B7280",
+  },
+  "app-blinkist": {
+    id: "app-blinkist",
+    name: "Blinkist (Warm Editorial)",
+    bg: "#F8EFE4",
+    bgAlt: "#2C1E18",
+    fg: "#2C1E18",
+    fgAlt: "#F8EFE4",
+    accent: "#E67E22",
+    accentAlt: "#227093",
+    muted: "#7A6458",
+  },
+  "app-duolingo": {
+    id: "app-duolingo",
+    name: "Duolingo (Playful Pop)",
+    bg: "#F0FDF4",
+    bgAlt: "#58CC02",
+    fg: "#1E293B",
+    fgAlt: "#FFFFFF",
+    accent: "#58CC02",
+    accentAlt: "#FFC800",
+    muted: "#64748B",
+  },
+  "app-airbnb": {
+    id: "app-airbnb",
+    name: "Airbnb (Clean Minimal)",
+    bg: "#FAFAFA",
+    bgAlt: "#222222",
+    fg: "#222222",
+    fgAlt: "#FAFAFA",
+    accent: "#FF385C",
+    accentAlt: "#008489",
+    muted: "#717171",
+  },
+  "app-raycast": {
+    id: "app-raycast",
+    name: "Raycast (Cyber Obsidian)",
+    bg: "#0B0C10",
+    bgAlt: "#FF6363",
+    fg: "#F0F2F5",
+    fgAlt: "#0B0C10",
+    accent: "#FF6363",
+    accentAlt: "#6C5CE7",
+    muted: "#8892B0",
+  },
   "emerald-sanctuary": {
     id: "emerald-sanctuary",
     name: "Emerald Sanctuary",
@@ -629,3 +706,148 @@ export function layoutLabel(layout: SlideLayout, device: Device): string {
 export function layoutHint(layout: SlideLayout, device: Device): string {
   return layout === "two-devices" && device.startsWith("duo-") ? DUO_PAIR_HINT : LAYOUT_HINT[layout];
 }
+
+export type TopAppPreset = {
+  id: string;
+  name: string;
+  tagline: string;
+  themeId: string;
+  fontId: ScreenshotFontId;
+  scene: Scene;
+};
+
+export const TOP_APP_PRESETS: TopAppPreset[] = [
+  {
+    id: "app-yuka",
+    name: "Yuka · Organic Health Scanner",
+    tagline: "Warm stone, deep pine, emerald status badge, Swiss grid",
+    themeId: "app-yuka",
+    fontId: "helvetica-neue",
+    scene: {
+      backdrop: "grid",
+      span: false,
+      decoration: "rings",
+      shadow: 28,
+      glow: 0,
+      tilt: 0,
+      headlineWeight: 800,
+      headlineScale: 0.95,
+      headlineCase: "as-typed",
+      captionAlign: "left",
+    },
+  },
+  {
+    id: "app-revolut",
+    name: "Revolut · Neo-Fintech & Crypto",
+    tagline: "Obsidian dark mode, neon green aura, high-contrast bold",
+    themeId: "app-revolut",
+    fontId: "system-sans",
+    scene: {
+      backdrop: "spotlight",
+      span: false,
+      decoration: "none",
+      shadow: 65,
+      glow: 40,
+      tilt: 0,
+      headlineWeight: 800,
+      headlineScale: 0.95,
+      headlineCase: "upper",
+      captionAlign: "center",
+    },
+  },
+  {
+    id: "app-linear",
+    name: "Linear · Swiss Modernist",
+    tagline: "Mathematical precision, Linear indigo, crisp grid",
+    themeId: "app-linear",
+    fontId: "helvetica-neue",
+    scene: {
+      backdrop: "grid",
+      span: false,
+      decoration: "none",
+      shadow: 32,
+      glow: 0,
+      tilt: 0,
+      headlineWeight: 800,
+      headlineScale: 0.92,
+      headlineCase: "as-typed",
+      captionAlign: "left",
+    },
+  },
+  {
+    id: "app-blinkist",
+    name: "Blinkist · Warm Editorial Books",
+    tagline: "Warm oat milk canvas, rich espresso, serif typography",
+    themeId: "app-blinkist",
+    fontId: "baskerville",
+    scene: {
+      backdrop: "gradient",
+      span: false,
+      decoration: "blobs",
+      shadow: 30,
+      glow: 0,
+      tilt: 0,
+      headlineWeight: 700,
+      headlineScale: 1.05,
+      headlineCase: "as-typed",
+      captionAlign: "left",
+    },
+  },
+  {
+    id: "app-duolingo",
+    name: "Duolingo · Playful Pop Learning",
+    tagline: "Gamified lime, sparkles, bold rounded type, playful tilt",
+    themeId: "app-duolingo",
+    fontId: "futura",
+    scene: {
+      backdrop: "dots",
+      span: true,
+      decoration: "sparkles",
+      shadow: 45,
+      glow: 20,
+      tilt: 6,
+      headlineWeight: 900,
+      headlineScale: 1.1,
+      headlineCase: "as-typed",
+      captionAlign: "center",
+    },
+  },
+  {
+    id: "app-airbnb",
+    name: "Airbnb · Clean Minimal Luxury",
+    tagline: "Gallery porcelain, iconic coral, elegant centered sans",
+    themeId: "app-airbnb",
+    fontId: "helvetica-neue",
+    scene: {
+      backdrop: "solid",
+      span: false,
+      decoration: "none",
+      shadow: 30,
+      glow: 0,
+      tilt: 0,
+      headlineWeight: 700,
+      headlineScale: 0.98,
+      headlineCase: "as-typed",
+      captionAlign: "center",
+    },
+  },
+  {
+    id: "app-raycast",
+    name: "Raycast · Cyber Obsidian",
+    tagline: "Titanium dark mode, flame accent, spotlight glow",
+    themeId: "app-raycast",
+    fontId: "helvetica-neue",
+    scene: {
+      backdrop: "spotlight",
+      span: false,
+      decoration: "rings",
+      shadow: 60,
+      glow: 35,
+      tilt: 0,
+      headlineWeight: 700,
+      headlineScale: 0.92,
+      headlineCase: "as-typed",
+      captionAlign: "left",
+    },
+  },
+];
