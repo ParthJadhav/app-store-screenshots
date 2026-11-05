@@ -50,7 +50,7 @@ Use when the user wants an AI agent to handle the entire screenshot process auto
 1. Run: `npm run pipeline` (or `npm run pipeline:quick`)
 2. The agent automatically discovers connected ADB devices, launches the app, performs login/onboarding if required, navigates through tabs/screens, minimizes soft keyboards, and captures high-res screenshots.
 3. Automatically applies cross-platform system bar sanitization (crops status/nav bars for iOS frames; keeps native for Android).
-4. Generates high-converting marketing copy with Multi-Provider Vision AI (Anthropic Claude, OpenAI GPT-4o, or Google Gemini) or offline semantic copywriting.
+4. Generates high-converting marketing copy directly using the AI Coding Agent in session (100% private, zero API keys required) or offline semantic copywriting.
 5. Populates `app-store-screenshots.json` and launches the Next.js visual editor.
 
 ### Mode 2: Manual Operator Mode (Terminal `[+]` Live Snapper)
