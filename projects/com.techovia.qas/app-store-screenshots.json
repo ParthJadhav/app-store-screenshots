@@ -1,0 +1,678 @@
+{
+  "schemaVersion": 2,
+  "appName": "TESTING",
+  "themeId": "clean-light",
+  "connectedCanvas": true,
+  "locales": [
+    "en"
+  ],
+  "locale": "en",
+  "device": "iphone",
+  "orientation": "portrait",
+  "appIcon": "/mockup.png",
+  "slidesByDevice": {
+    "iphone": [
+      {
+        "id": "s_pipeline_1",
+        "layout": "hero",
+        "label": {
+          "en": "TESTING SUITE"
+        },
+        "headline": {
+          "en": "Empower Your\nField Operations"
+        },
+        "screenshot": "/screenshots/slide-1.png",
+        "transforms": {
+          "device": {
+            "x": 145,
+            "y": 920,
+            "width": 950,
+            "height": 1950,
+            "rotation": 0,
+            "zIndex": 3
+          },
+          "caption": {
+            "x": 100,
+            "y": 90,
+            "width": 1090,
+            "height": 700,
+            "rotation": 0,
+            "zIndex": 4
+          }
+        }
+      },
+      {
+        "id": "s_pipeline_2",
+        "layout": "device-bottom",
+        "label": {
+          "en": "SALES & RECOVERY"
+        },
+        "headline": {
+          "en": "Manage, Track\nand Grow Faster"
+        },
+        "screenshot": "/screenshots/slide-2.png",
+        "transforms": {
+          "device": {
+            "x": -250,
+            "y": 920,
+            "width": 950,
+            "height": 1950,
+            "rotation": 12,
+            "zIndex": 3
+          },
+          "caption": {
+            "x": 100,
+            "y": 90,
+            "width": 1090,
+            "height": 700,
+            "rotation": 0,
+            "zIndex": 4
+          }
+        }
+      },
+      {
+        "id": "s_pipeline_3",
+        "layout": "device-bottom",
+        "label": {
+          "en": "SMART ATTENDANCE"
+        },
+        "headline": {
+          "en": "Instant Geo Check-In\nWith Real-Time Status"
+        },
+        "screenshot": "/screenshots/slide-3.png",
+        "transforms": {
+          "device": {
+            "x": 145,
+            "y": 920,
+            "width": 950,
+            "height": 1950,
+            "rotation": 0,
+            "zIndex": 3
+          },
+          "caption": {
+            "x": 100,
+            "y": 90,
+            "width": 1090,
+            "height": 700,
+            "rotation": 0,
+            "zIndex": 4
+          },
+          "callout": {
+            "x": 680,
+            "y": 1150,
+            "width": 320,
+            "height": 320,
+            "rotation": 0,
+            "zIndex": 10
+          }
+        },
+        "callout": {
+          "focusX": 0.5,
+          "focusY": 0.48,
+          "zoom": 1.8,
+          "shape": "circle"
+        }
+      },
+      {
+        "id": "s_pipeline_4",
+        "layout": "two-devices",
+        "label": {
+          "en": "EXECUTIVE DASHBOARD"
+        },
+        "headline": {
+          "en": "Live Daily Targets &\nPerformance Metrics"
+        },
+        "screenshot": "/screenshots/slide-4.png",
+        "transforms": {
+          "device": {
+            "x": 450,
+            "y": 920,
+            "width": 950,
+            "height": 1950,
+            "rotation": -12,
+            "zIndex": 3
+          },
+          "caption": {
+            "x": 100,
+            "y": 90,
+            "width": 1090,
+            "height": 700,
+            "rotation": 0,
+            "zIndex": 4
+          }
+        }
+      },
+      {
+        "id": "s_pipeline_5",
+        "layout": "two-devices",
+        "label": {
+          "en": "CLIENT ROSTER"
+        },
+        "headline": {
+          "en": "Track Every Client,\nAdvances & Receivables"
+        },
+        "screenshot": "/screenshots/slide-5.png",
+        "transforms": {
+          "device": {
+            "x": 200,
+            "y": 920,
+            "width": 950,
+            "height": 1950,
+            "rotation": 6,
+            "zIndex": 3
+          },
+          "caption": {
+            "x": 100,
+            "y": 90,
+            "width": 1090,
+            "height": 700,
+            "rotation": 0,
+            "zIndex": 4
+          }
+        }
+      },
+      {
+        "id": "s_pipeline_6",
+        "layout": "hero",
+        "label": {
+          "en": "FIELD OPERATIONS"
+        },
+        "headline": {
+          "en": "Verify Every Visit,\nDeliveries & Approvals"
+        },
+        "screenshot": "/screenshots/slide-6.png",
+        "transforms": {
+          "device": {
+            "x": 145,
+            "y": 920,
+            "width": 950,
+            "height": 1950,
+            "rotation": 0,
+            "zIndex": 3
+          },
+          "caption": {
+            "x": 100,
+            "y": 90,
+            "width": 1090,
+            "height": 700,
+            "rotation": 0,
+            "zIndex": 4
+          }
+        }
+      },
+      {
+        "id": "s_pipeline_7",
+        "layout": "device-bottom",
+        "label": {
+          "en": "PRODUCT INVENTORY"
+        },
+        "headline": {
+          "en": "Full Product Catalog\nWith Live Stock Levels"
+        },
+        "screenshot": "/screenshots/slide-7.png",
+        "transforms": {
+          "device": {
+            "x": -250,
+            "y": 920,
+            "width": 950,
+            "height": 1950,
+            "rotation": 12,
+            "zIndex": 3
+          },
+          "caption": {
+            "x": 100,
+            "y": 90,
+            "width": 1090,
+            "height": 700,
+            "rotation": 0,
+            "zIndex": 4
+          }
+        }
+      },
+      {
+        "id": "s_pipeline_8",
+        "layout": "two-devices",
+        "label": {
+          "en": "ORDER FULFILLMENT"
+        },
+        "headline": {
+          "en": "Track Every Order\nFrom Booking to Delivery"
+        },
+        "screenshot": "/screenshots/slide-8.png",
+        "transforms": {
+          "device": {
+            "x": 200,
+            "y": 920,
+            "width": 950,
+            "height": 1950,
+            "rotation": 6,
+            "zIndex": 3
+          },
+          "caption": {
+            "x": 100,
+            "y": 90,
+            "width": 1090,
+            "height": 700,
+            "rotation": 0,
+            "zIndex": 4
+          }
+        }
+      }
+    ],
+    "android": [
+      {
+        "id": "s_pipeline_1",
+        "layout": "hero",
+        "label": {
+          "en": "TESTING SUITE"
+        },
+        "headline": {
+          "en": "Empower Your\nField Operations"
+        },
+        "screenshot": "/screenshots/slide-1.png",
+        "transforms": {
+          "device": {
+            "x": 145,
+            "y": 920,
+            "width": 950,
+            "height": 1950,
+            "rotation": 0,
+            "zIndex": 3
+          },
+          "caption": {
+            "x": 100,
+            "y": 90,
+            "width": 1090,
+            "height": 700,
+            "rotation": 0,
+            "zIndex": 4
+          }
+        }
+      },
+      {
+        "id": "s_pipeline_2",
+        "layout": "device-bottom",
+        "label": {
+          "en": "SALES & RECOVERY"
+        },
+        "headline": {
+          "en": "Manage, Track\nand Grow Faster"
+        },
+        "screenshot": "/screenshots/slide-2.png",
+        "transforms": {
+          "device": {
+            "x": -250,
+            "y": 920,
+            "width": 950,
+            "height": 1950,
+            "rotation": 12,
+            "zIndex": 3
+          },
+          "caption": {
+            "x": 100,
+            "y": 90,
+            "width": 1090,
+            "height": 700,
+            "rotation": 0,
+            "zIndex": 4
+          }
+        }
+      },
+      {
+        "id": "s_pipeline_3",
+        "layout": "device-bottom",
+        "label": {
+          "en": "SMART ATTENDANCE"
+        },
+        "headline": {
+          "en": "Instant Geo Check-In\nWith Real-Time Status"
+        },
+        "screenshot": "/screenshots/slide-3.png",
+        "transforms": {
+          "device": {
+            "x": 145,
+            "y": 920,
+            "width": 950,
+            "height": 1950,
+            "rotation": 0,
+            "zIndex": 3
+          },
+          "caption": {
+            "x": 100,
+            "y": 90,
+            "width": 1090,
+            "height": 700,
+            "rotation": 0,
+            "zIndex": 4
+          },
+          "callout": {
+            "x": 680,
+            "y": 1150,
+            "width": 320,
+            "height": 320,
+            "rotation": 0,
+            "zIndex": 10
+          }
+        },
+        "callout": {
+          "focusX": 0.5,
+          "focusY": 0.48,
+          "zoom": 1.8,
+          "shape": "circle"
+        }
+      },
+      {
+        "id": "s_pipeline_4",
+        "layout": "two-devices",
+        "label": {
+          "en": "EXECUTIVE DASHBOARD"
+        },
+        "headline": {
+          "en": "Live Daily Targets &\nPerformance Metrics"
+        },
+        "screenshot": "/screenshots/slide-4.png",
+        "transforms": {
+          "device": {
+            "x": 450,
+            "y": 920,
+            "width": 950,
+            "height": 1950,
+            "rotation": -12,
+            "zIndex": 3
+          },
+          "caption": {
+            "x": 100,
+            "y": 90,
+            "width": 1090,
+            "height": 700,
+            "rotation": 0,
+            "zIndex": 4
+          }
+        }
+      },
+      {
+        "id": "s_pipeline_5",
+        "layout": "two-devices",
+        "label": {
+          "en": "CLIENT ROSTER"
+        },
+        "headline": {
+          "en": "Track Every Client,\nAdvances & Receivables"
+        },
+        "screenshot": "/screenshots/slide-5.png",
+        "transforms": {
+          "device": {
+            "x": 200,
+            "y": 920,
+            "width": 950,
+            "height": 1950,
+            "rotation": 6,
+            "zIndex": 3
+          },
+          "caption": {
+            "x": 100,
+            "y": 90,
+            "width": 1090,
+            "height": 700,
+            "rotation": 0,
+            "zIndex": 4
+          }
+        }
+      },
+      {
+        "id": "s_pipeline_6",
+        "layout": "hero",
+        "label": {
+          "en": "FIELD OPERATIONS"
+        },
+        "headline": {
+          "en": "Verify Every Visit,\nDeliveries & Approvals"
+        },
+        "screenshot": "/screenshots/slide-6.png",
+        "transforms": {
+          "device": {
+            "x": 145,
+            "y": 920,
+            "width": 950,
+            "height": 1950,
+            "rotation": 0,
+            "zIndex": 3
+          },
+          "caption": {
+            "x": 100,
+            "y": 90,
+            "width": 1090,
+            "height": 700,
+            "rotation": 0,
+            "zIndex": 4
+          }
+        }
+      },
+      {
+        "id": "s_pipeline_7",
+        "layout": "device-bottom",
+        "label": {
+          "en": "PRODUCT INVENTORY"
+        },
+        "headline": {
+          "en": "Full Product Catalog\nWith Live Stock Levels"
+        },
+        "screenshot": "/screenshots/slide-7.png",
+        "transforms": {
+          "device": {
+            "x": -250,
+            "y": 920,
+            "width": 950,
+            "height": 1950,
+            "rotation": 12,
+            "zIndex": 3
+          },
+          "caption": {
+            "x": 100,
+            "y": 90,
+            "width": 1090,
+            "height": 700,
+            "rotation": 0,
+            "zIndex": 4
+          }
+        }
+      },
+      {
+        "id": "s_pipeline_8",
+        "layout": "two-devices",
+        "label": {
+          "en": "ORDER FULFILLMENT"
+        },
+        "headline": {
+          "en": "Track Every Order\nFrom Booking to Delivery"
+        },
+        "screenshot": "/screenshots/slide-8.png",
+        "transforms": {
+          "device": {
+            "x": 200,
+            "y": 920,
+            "width": 950,
+            "height": 1950,
+            "rotation": 6,
+            "zIndex": 3
+          },
+          "caption": {
+            "x": 100,
+            "y": 90,
+            "width": 1090,
+            "height": 700,
+            "rotation": 0,
+            "zIndex": 4
+          }
+        }
+      }
+    ]
+  },
+  "meta": {
+    "appName": "TESTING",
+    "lastModified": "2026-10-21T11:54:42.055Z",
+    "stylePreset": "clean-light"
+  },
+  "globalStyles": {
+    "fontFamily": "Inter",
+    "backgroundColor": "#F8FAFC",
+    "primaryColor": "#1E3A8A",
+    "accentColor": "#1E3A8A",
+    "deviceFrame": "iphone-16-pro",
+    "showAppIcon": true,
+    "appIconPath": "/mockup.png"
+  },
+  "slides": [
+    {
+      "id": "slide_1",
+      "index": 0,
+      "screenshot": "/screenshots/slide-1.png",
+      "typography": {
+        "topLabel": "TESTING SUITE",
+        "headline": "Empower Your\nField Operations",
+        "subtext": "testing"
+      },
+      "composition": {
+        "layout": "device-center",
+        "tiltAngle": 0,
+        "scale": 0.92,
+        "offsetY": 40,
+        "spanNextSlide": false,
+        "calloutBadge": null
+      }
+    },
+    {
+      "id": "slide_2",
+      "index": 1,
+      "screenshot": "/screenshots/slide-2.png",
+      "typography": {
+        "topLabel": "SALES & RECOVERY",
+        "headline": "Manage, Track\nand Grow Faster",
+        "subtext": "Secure enterprise authentication with personalized role-based field access."
+      },
+      "composition": {
+        "layout": "device-tilt-right",
+        "tiltAngle": 14,
+        "scale": 0.92,
+        "offsetY": 40,
+        "spanNextSlide": true,
+        "calloutBadge": null
+      }
+    },
+    {
+      "id": "slide_3",
+      "index": 2,
+      "screenshot": "/screenshots/slide-3.png",
+      "typography": {
+        "topLabel": "SMART ATTENDANCE",
+        "headline": "Instant Geo Check-In\nWith Real-Time Status",
+        "subtext": "Verified timestamps and automated geolocation ensure authentic field accountability."
+      },
+      "composition": {
+        "layout": "callout-focus",
+        "tiltAngle": 0,
+        "scale": 1.05,
+        "offsetY": 40,
+        "spanNextSlide": false,
+        "calloutBadge": {
+          "enabled": true,
+          "label": "Verified Check-In",
+          "sublabel": "Official timestamped attendance log",
+          "targetX": 50,
+          "targetY": 48,
+          "zoomFactor": 1.8
+        }
+      }
+    },
+    {
+      "id": "slide_4",
+      "index": 3,
+      "screenshot": "/screenshots/slide-4.png",
+      "typography": {
+        "topLabel": "EXECUTIVE DASHBOARD",
+        "headline": "Live Daily Targets &\nPerformance Metrics",
+        "subtext": "Monitor revenue progress, team achievements, and quick actions in real-time."
+      },
+      "composition": {
+        "layout": "device-tilt-left",
+        "tiltAngle": -14,
+        "scale": 0.92,
+        "offsetY": 40,
+        "spanNextSlide": true,
+        "calloutBadge": null
+      }
+    },
+    {
+      "id": "slide_5",
+      "index": 4,
+      "screenshot": "/screenshots/slide-5.png",
+      "typography": {
+        "topLabel": "CLIENT ROSTER",
+        "headline": "Track Every Client,\nAdvances & Receivables",
+        "subtext": "Instant visibility into clinic directories, outstanding advances, and credit terms."
+      },
+      "composition": {
+        "layout": "device-overlap",
+        "tiltAngle": 0,
+        "scale": 0.92,
+        "offsetY": 40,
+        "spanNextSlide": false,
+        "calloutBadge": null
+      }
+    },
+    {
+      "id": "slide_6",
+      "index": 5,
+      "screenshot": "/screenshots/slide-6.png",
+      "typography": {
+        "topLabel": "FIELD OPERATIONS",
+        "headline": "Verify Every Visit,\nDeliveries & Approvals",
+        "subtext": "Log customer visits with photographic evidence, notes, and instant order values."
+      },
+      "composition": {
+        "layout": "device-center",
+        "tiltAngle": 0,
+        "scale": 0.92,
+        "offsetY": 40,
+        "spanNextSlide": false,
+        "calloutBadge": null
+      }
+    },
+    {
+      "id": "slide_7",
+      "index": 6,
+      "screenshot": "/screenshots/slide-7.png",
+      "typography": {
+        "topLabel": "PRODUCT INVENTORY",
+        "headline": "Full Product Catalog\nWith Live Stock Levels",
+        "subtext": "Browse verified inventory with real-time stock counts and distributor target pricing."
+      },
+      "composition": {
+        "layout": "device-tilt-right",
+        "tiltAngle": 14,
+        "scale": 0.92,
+        "offsetY": 40,
+        "spanNextSlide": true,
+        "calloutBadge": null
+      }
+    },
+    {
+      "id": "slide_8",
+      "index": 7,
+      "screenshot": "/screenshots/slide-8.png",
+      "typography": {
+        "topLabel": "ORDER FULFILLMENT",
+        "headline": "Track Every Order\nFrom Booking to Delivery",
+        "subtext": "Live status tracking for bookings, dispatched items, deliveries, and payment collections."
+      },
+      "composition": {
+        "layout": "device-overlap",
+        "tiltAngle": 0,
+        "scale": 0.92,
+        "offsetY": 40,
+        "spanNextSlide": false,
+        "calloutBadge": null
+      }
+    }
+  ]
+}

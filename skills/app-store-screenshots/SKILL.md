@@ -43,11 +43,25 @@ Supported devices out of the box:
 
 ## What This Skill Does
 
-1. **Copies a pre-built template** from `template/` (co-located with this `SKILL.md`) into the user's working directory.
-2. Installs dependencies with the user's package manager.
-3. Drops the user's screenshots into `public/screenshots/...` and their app icon into `public/`.
-4. (Optionally) prefills `app-store-screenshots.json` with the user's app name, starting copy, screenshots, and connected-canvas preference so the first preview is meaningful.
-5. Starts the dev server and tells the user to open the editor in the browser.
+This skill supports two execution modes:
+
+### Mode 1: Autonomous Dynamic Mobile Pipeline (Live Connected Device + AI Copy)
+Use when an Android device is connected via USB/ADB and you want fully automated capture and copy generation:
+1. Run `npm run pipeline` (or `npm run pipeline:quick` to reuse saved settings).
+2. The pipeline autonomously:
+   - Auto-detects the active Android app package and screen dimensions from the phone.
+   - Captures the fresh launch Splash screen.
+   - Automatically handles authentication/login (types credentials, minimizes soft keyboard via `KEYCODE_BACK`, confirms transitions).
+   - Captures the Home/Dashboard screen and dynamically inspects and navigates through bottom tabs using real-time ADB event streaming.
+   - Derives high-converting marketing copy (top labels, headlines, subtext) using Gemini Vision API or dynamic semantic analysis.
+   - Injects the generated deck directly into `app-store-screenshots.json`.
+   - Cleans up existing server instances and launches the interactive visual editor at `http://localhost:3000`.
+
+### Mode 2: Static Editor Scaffolding (Existing Image Assets)
+Use when the user already has static screenshot PNGs or wants to design from scratch:
+1. Copies a pre-built template from `template/` into the working directory.
+2. Installs dependencies and seeds `public/screenshots/...`.
+3. Pre-fills `app-store-screenshots.json` and starts the visual editor.
 
 You should NOT write `page.tsx`, device frames, or export logic by hand. They live in the template.
 

@@ -1,0 +1,55 @@
+{
+  "app": {
+    "platform": "android",
+    "appId": "com.app.roamlu",
+    "auth": {
+      "hasAuth": true,
+      "credentials": {
+        "email": "madarauc0001+0001@gmail.com",
+        "password": "Abdullah123"
+      },
+      "hints": "Tap I have an account, enter email and password, minimize keyboard, tap Sign in."
+    }
+  },
+  "captureMode": "auto-lifecycle",
+  "captureGoals": [
+    {
+      "target": "Splash Screen",
+      "instruction": "Fresh launch splash"
+    },
+    {
+      "target": "Login Screen",
+      "instruction": "Sign-in credentials page before text input"
+    },
+    {
+      "target": "Dashboard",
+      "instruction": "Roamlu primary home dashboard"
+    },
+    {
+      "target": "Data",
+      "instruction": "Global eSIM data plans"
+    },
+    {
+      "target": "Calls",
+      "instruction": "International calls & virtual numbers"
+    },
+    {
+      "target": "Keypad",
+      "instruction": "Dialer keypad for outbound calling"
+    },
+    {
+      "target": "VPN",
+      "instruction": "Encrypted VPN Wi-Fi protection"
+    },
+    {
+      "target": "Account",
+      "instruction": "Account profile and roaming settings"
+    }
+  ],
+  "marketing": {
+    "appName": "Roamlu",
+    "shortDescription": "Stay connected worldwide with high-speed travel eSIMs, international calling, and secure VPN.",
+    "themePreset": "clean-light",
+    "accentColor": "#EA580C"
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "app": {
+    "platform": "android",
+    "appId": "com.techovia.qas",
+    "auth": {
+      "hasAuth": false,
+      "hints": "Auto-fill, validate fields, minimize keyboard, tap Login, and confirm transition to Dashboard."
+    }
+  },
+  "captureMode": "auto-lifecycle",
+  "captureGoals": [
+    {
+      "target": "Splash Screen",
+      "instruction": "Fresh launch splash"
+    },
+    {
+      "target": "Login Screen",
+      "instruction": "Sign-in credentials page"
+    },
+    {
+      "target": "Dashboard",
+      "instruction": "Primary operational overview"
+    },
+    {
+      "target": "Clients",
+      "instruction": "Client directory tab"
+    },
+    {
+      "target": "Visits",
+      "instruction": "Field operations tab"
+    },
+    {
+      "target": "Catalog",
+      "instruction": "Product inventory tab"
+    },
+    {
+      "target": "Orders",
+      "instruction": "Sales orders tab"
+    }
+  ],
+  "marketing": {
+    "appName": "test",
+    "shortDescription": "test",
+    "themePreset": "clean-light",
+    "accentColor": "#1E3A8A"
+  }
+}

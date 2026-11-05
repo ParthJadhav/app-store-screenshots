@@ -1,0 +1,27 @@
+{
+  "name": "autonomous-mobile-screenshots-pipeline",
+  "version": "1.0.0",
+  "description": "Autonomous Mobile App Store Screenshot Pipeline with MCP and Connected Canvas",
+  "main": "dist/index.js",
+  "type": "module",
+  "scripts": {
+    "pipeline": "tsx ./scripts/run-pipeline.ts",
+    "pipeline:quick": "tsx ./scripts/run-pipeline.ts --quick",
+    "pipeline:dry": "tsx ./scripts/run-pipeline.ts --no-server",
+    "mcp:build": "tsc -p tools/mobile-capture-mcp",
+    "mcp:start": "node tools/mobile-capture-mcp/dist/index.js",
+    "editor:dev": "cd template && npm run dev",
+    "editor:build": "cd template && npm run build",
+    "server:kill": "tsx ./scripts/kill-server.ts",
+    "clean": "tsx ./scripts/kill-server.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.6.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "tsx": "^4.19.2",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.7.2"
+  }
+}
