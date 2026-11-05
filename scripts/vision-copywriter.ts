@@ -1,6 +1,7 @@
 // scripts/vision-copywriter.ts
 import * as fs from "fs";
 import * as path from "path";
+import sharp from "sharp";
 import { SlideConfig } from "./generate-project-state.js";
 
 interface ScreenVisionResult {
@@ -48,9 +49,14 @@ async function callGeminiVision(
   screenHint?: string
 ): Promise<ScreenVisionResult | null> {
   try {
-    const imageBuffer = fs.readFileSync(imagePath);
-    const base64Data = imageBuffer.toString("base64");
-    const mimeType = imagePath.endsWith(".png") ? "image/png" : "image/jpeg";
+    // Token & Performance Optimization:
+    // Resize down to 720px JPEG to reduce image payload by 75%+ and minimize Gemini multimodal token costs
+    const optimizedBuffer = await sharp(imagePath)
+      .resize({ width: 720, withoutEnlargement: true })
+      .jpeg({ quality: 80 })
+      .toBuffer();
+    const base64Data = optimizedBuffer.toString("base64");
+    const mimeType = "image/jpeg";
 
     const prompt = `You are a world-class App Store marketing copywriter.
 Analyze this mobile application screenshot for "${appName}".

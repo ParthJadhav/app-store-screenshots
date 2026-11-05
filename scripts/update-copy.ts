@@ -49,7 +49,7 @@ async function main() {
   }
 
   const files = fs.readdirSync(projectScreenshotsDir)
-    .filter(f => f.startsWith("slide-") && f.endsWith(".png"))
+    .filter(f => /^slide-\d+\.png$/.test(f))
     .sort((a, b) => parseInt(a.replace(/[^\d]/g, ""), 10) - parseInt(b.replace(/[^\d]/g, ""), 10));
 
   console.log(`Regenerating Vision Model marketing copy for ${files.length} screenshots in [${appId}]...`);

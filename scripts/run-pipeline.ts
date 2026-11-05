@@ -101,7 +101,7 @@ async function run() {
   }
 
   const screenshotFiles = fs.readdirSync(projectScreenshotsDir)
-    .filter(f => f.startsWith("slide-") && f.endsWith(".png"))
+    .filter(f => /^slide-\d+\.png$/.test(f))
     .sort((a, b) => {
       const numA = parseInt(a.replace(/[^\d]/g, ""), 10) || 0;
       const numB = parseInt(b.replace(/[^\d]/g, ""), 10) || 0;

@@ -235,7 +235,7 @@ export async function promptPipelineConfig(
   }
 
   // Clear existing screenshots in this project directory for a fresh run
-  const existingFiles = fs.readdirSync(projectScreenshotsDir).filter(f => f.startsWith("slide-") && f.endsWith(".png"));
+  const existingFiles = fs.readdirSync(projectScreenshotsDir).filter(f => /^slide-\d+\.png$/.test(f));
   for (const f of existingFiles) {
     try { fs.unlinkSync(path.join(projectScreenshotsDir, f)); } catch {}
   }
