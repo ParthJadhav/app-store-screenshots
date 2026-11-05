@@ -1,8 +1,8 @@
 {
   "schemaVersion": 3,
   "appName": "Faap Chassinc",
-  "themeId": "emerald-sanctuary",
-  "fontId": "template-default",
+  "themeId": "quiet-japandi",
+  "fontId": "template-serif",
   "connectedCanvas": false,
   "locales": [
     "en"
@@ -101,25 +101,7 @@
         "headline": {
           "en": "Smart Camera &\nInstant Detection"
         },
-        "screenshot": "/screenshots/slide-1-android.png",
-        "transforms": {
-          "device": {
-            "x": 73.35820895522389,
-            "y": 411.6417910447766,
-            "width": 950,
-            "height": 1950,
-            "rotation": 0,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1042,
-            "height": 600,
-            "rotation": 0,
-            "zIndex": 4
-          }
-        }
+        "screenshot": "/screenshots/slide-1-android.png"
       },
       {
         "id": "s_pipeline_2",
@@ -130,83 +112,29 @@
         "headline": {
           "en": "Track & Organize\nEvery Scan"
         },
-        "screenshot": "/screenshots/slide-2-android.png",
-        "transforms": {
-          "device": {
-            "x": 145,
-            "y": 920,
-            "width": 950,
-            "height": 1950,
-            "rotation": 0,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1042,
-            "height": 600,
-            "rotation": 0,
-            "zIndex": 4
-          }
-        }
+        "screenshot": "/screenshots/slide-2-android.png"
       },
       {
         "id": "s_pipeline_3",
-        "layout": "device-bottom",
+        "layout": "device-top",
         "label": {
           "en": "FAVORITES"
         },
         "headline": {
           "en": "Instant Access To\nYour Favorites"
         },
-        "screenshot": "/screenshots/slide-3-android.png",
-        "transforms": {
-          "device": {
-            "x": 145,
-            "y": 920,
-            "width": 950,
-            "height": 1950,
-            "rotation": 0,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1042,
-            "height": 600,
-            "rotation": 0,
-            "zIndex": 4
-          }
-        }
+        "screenshot": "/screenshots/slide-3-android.png"
       },
       {
         "id": "s_pipeline_4",
-        "layout": "device-bottom",
+        "layout": "hero",
         "label": {
           "en": "APP SETTINGS"
         },
         "headline": {
           "en": "Personalized Controls\n& Preferences"
         },
-        "screenshot": "/screenshots/slide-4-android.png",
-        "transforms": {
-          "device": {
-            "x": 145,
-            "y": 920,
-            "width": 950,
-            "height": 1950,
-            "rotation": 0,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1042,
-            "height": 600,
-            "rotation": 0,
-            "zIndex": 4
-          }
-        }
+        "screenshot": "/screenshots/slide-4-android.png"
       },
       {
         "id": "s_pipeline_5",
@@ -217,54 +145,18 @@
         "headline": {
           "en": "Clear Ingredients &\nHealth Ratings"
         },
-        "screenshot": "/screenshots/slide-5-android.png",
-        "transforms": {
-          "device": {
-            "x": 145,
-            "y": 920,
-            "width": 950,
-            "height": 1950,
-            "rotation": 0,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1042,
-            "height": 600,
-            "rotation": 0,
-            "zIndex": 4
-          }
-        }
+        "screenshot": "/screenshots/slide-5-android.png"
       },
       {
         "id": "s_pipeline_6",
-        "layout": "device-bottom",
+        "layout": "device-top",
         "label": {
           "en": "PRODUCT DETAILS"
         },
         "headline": {
           "en": "Comprehensive Data\nAt Your Fingertips"
         },
-        "screenshot": "/screenshots/slide-6-android.png",
-        "transforms": {
-          "device": {
-            "x": 145,
-            "y": 920,
-            "width": 950,
-            "height": 1950,
-            "rotation": 0,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1042,
-            "height": 600,
-            "rotation": 0,
-            "zIndex": 4
-          }
-        }
+        "screenshot": "/screenshots/slide-6-android.png"
       },
       {
         "id": "s_pipeline_7",
@@ -275,25 +167,7 @@
         "headline": {
           "en": "Shop Safely With\nTotal Confidence"
         },
-        "screenshot": "/screenshots/slide-7-android.png",
-        "transforms": {
-          "device": {
-            "x": 145,
-            "y": 820,
-            "width": 950,
-            "height": 1950,
-            "rotation": 0,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1042,
-            "height": 600,
-            "rotation": 0,
-            "zIndex": 4
-          }
-        }
+        "screenshot": "/screenshots/slide-7-android.png"
       }
     ],
     "ipad": [
@@ -1358,15 +1232,15 @@
     "appIconPath": "/mockup.png"
   },
   "scene": {
-    "backdrop": "gradient",
+    "backdrop": "lines",
     "span": false,
     "decoration": "none",
-    "shadow": 0,
+    "shadow": 32,
     "glow": 0,
     "tilt": 0,
-    "headlineWeight": 700,
-    "headlineScale": 1,
+    "headlineWeight": 600,
     "headlineCase": "as-typed",
-    "captionAlign": "auto"
+    "captionAlign": "left",
+    "headlineScale": 1.1
   }
 }

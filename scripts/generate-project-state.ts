@@ -29,17 +29,25 @@ export function buildAppStoreScreenshotsJson(
   const templatePath = path.resolve(process.cwd(), "template/app-store-screenshots.json");
   const publicScreenshotsDir = path.resolve(process.cwd(), "template/public/screenshots");
 
-  // Helper to generate a clean, Apple App Store approved single-device slide object
+  // Helper to generate a clean, store-approved single-device slide object per platform
   const createSlideObject = (s: SlideConfig, idx: number, platform: "ios" | "android") => {
-    // Apple App Store Gold Standard: Hero on first & final slides, device-bottom on feature slides.
-    // Strictly avoid 'two-devices' or overlapping tilt hacks that cause rejections under Guideline 2.3.3.
     const isHero = idx === 0 || (idx === slides.length - 1 && slides.length > 3);
     const layout: "hero" | "device-bottom" = isHero ? "hero" : "device-bottom";
 
-    // Centered upright device coordinates for standard 1242 x 2688 canvas
-    const devX = 145; // (1242 - 950) / 2 ~= 146
-    const devY = isHero ? 820 : 920;
+    // Platform-specific canvas sizing:
+    // iOS: 1242 x 2688 canvas -> 950 x 1950 device (76% width, 72% height)
+    // Android: 1080 x 1920 canvas -> 550 x 1190 device (51% width, 62% height - leaves ample headline headroom!)
+    const isAndroid = platform === "android";
+    const devW = isAndroid ? 550 : 950;
+    const devH = isAndroid ? 1190 : 1950;
+    const devX = isAndroid ? 265 : 145; // Centered: (1080 - 550)/2 = 265, (1242 - 950)/2 = 146
+    const devY = isAndroid ? (isHero ? 620 : 690) : (isHero ? 820 : 920);
     const rot = 0; // 100% upright, maximum readability
+
+    const capX = isAndroid ? 80 : 100;
+    const capY = isAndroid ? 80 : 90;
+    const capW = isAndroid ? 920 : 1042;
+    const capH = isAndroid ? 520 : 600;
 
     // Determine platform-specific sanitized screenshot
     const iosFileName = `slide-${idx + 1}-ios.png`;
@@ -62,16 +70,16 @@ export function buildAppStoreScreenshotsJson(
         device: {
           x: devX,
           y: devY,
-          width: 950,
-          height: 1950,
+          width: devW,
+          height: devH,
           rotation: rot,
           zIndex: 3,
         },
         caption: {
-          x: 100,
-          y: 90,
-          width: 1042,
-          height: 600,
+          x: capX,
+          y: capY,
+          width: capW,
+          height: capH,
           rotation: 0,
           zIndex: 4,
         },
@@ -86,10 +94,10 @@ export function buildAppStoreScreenshotsJson(
         shape: "circle",
       };
       slideObj.transforms.callout = {
-        x: 680,
-        y: 1150,
-        width: 320,
-        height: 320,
+        x: isAndroid ? 480 : 680,
+        y: isAndroid ? 820 : 1150,
+        width: isAndroid ? 240 : 320,
+        height: isAndroid ? 240 : 320,
         rotation: 0,
         zIndex: 10,
       };
@@ -106,7 +114,7 @@ export function buildAppStoreScreenshotsJson(
     appName: appName || "Mobile App",
     themeId: stylePreset || "emerald-sanctuary",
     fontId: "template-default",
-    connectedCanvas: false, // Clean isolated artboards per Apple App Store review guidelines
+    connectedCanvas: false, // Clean isolated artboards per Apple & Google guidelines
     locales: ["en"],
     locale: "en",
     device: "iphone",
@@ -137,5 +145,5 @@ export function buildAppStoreScreenshotsJson(
   };
 
   fs.writeFileSync(templatePath, JSON.stringify(projectState, null, 2), "utf-8");
-  console.log(`[State Generator] Successfully generated clean, Apple-compliant project state in ${templatePath}`);
+  console.log(`[State Generator] Successfully generated platform-optimized project state in ${templatePath}`);
 }

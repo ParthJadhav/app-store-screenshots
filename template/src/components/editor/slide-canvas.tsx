@@ -32,6 +32,8 @@ import {
   macW,
   phoneW,
   phoneWSmall,
+  androidPhoneW,
+  androidPhoneWSmall,
   tabletLW,
   tabletPW,
   tvW,
@@ -152,7 +154,7 @@ export function getFrameForDevice(device: Device, orientation: Orientation): {
     case "mac":
       return { Comp: MacWindow, widthFn: macW, smallWidthFn: (cW, cH) => macW(cW, cH, 0.46) };
     case "android":
-      return { Comp: AndroidPhone, widthFn: phoneW, smallWidthFn: phoneWSmall };
+      return { Comp: AndroidPhone, widthFn: androidPhoneW, smallWidthFn: androidPhoneWSmall };
     case "android-7":
     case "android-10":
       if (orientation === "landscape") {

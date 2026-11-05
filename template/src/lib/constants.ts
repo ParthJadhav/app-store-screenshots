@@ -175,6 +175,7 @@ export function getExportSizes(device: Device, orientation: Orientation): Export
 
 // ---------- Frame aspect ratios ----------
 export const MK_RATIO    = 1022 / 2082; // iPhone PNG mockup
+export const ANDROID_PHONE_RATIO = 9 / 19.5; // Android modern phone aspect ratio
 export const TAB_P_RATIO = 0.667;        // tablet portrait
 export const TAB_L_RATIO = 1.5;          // tablet landscape
 export const IPAD_RATIO  = 0.770;        // iPad
@@ -212,6 +213,13 @@ export function phoneW(cW: number, cH: number, clamp = 0.84) {
 export function phoneWSmall(cW: number, cH: number) {
   return phoneW(cW, cH, 0.66);
 }
+export function androidPhoneW(cW: number, cH: number, clamp = 0.58) {
+  return Math.min(clamp, 0.62 * (cH / cW) * ANDROID_PHONE_RATIO);
+}
+export function androidPhoneWSmall(cW: number, cH: number) {
+  return androidPhoneW(cW, cH, 0.46);
+}
+
 export function tabletPW(cW: number, cH: number, clamp = 0.80) {
   return Math.min(clamp, 0.72 * (cH / cW) * TAB_P_RATIO);
 }
