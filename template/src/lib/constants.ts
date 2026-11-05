@@ -214,11 +214,11 @@ export function phoneWSmall(cW: number, cH: number) {
   return phoneW(cW, cH, 0.66);
 }
 export function androidPhoneW(cW: number, cH: number, clamp = 0.84) {
-  // Heroic, space-filling Android phone mockup (78% of canvas width)
-  return Math.min(clamp, 0.78);
+  // Balanced 72% width: fills the horizontal space cleanly while preserving safe headline headroom
+  return Math.min(clamp, 0.72);
 }
 export function androidPhoneWSmall(cW: number, cH: number) {
-  return Math.min(0.68, 0.62);
+  return Math.min(0.64, 0.58);
 }
 
 export function tabletPW(cW: number, cH: number, clamp = 0.80) {

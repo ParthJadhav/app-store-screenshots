@@ -1,8 +1,8 @@
 {
   "schemaVersion": 3,
   "appName": "Faap Chassinc",
-  "themeId": "quiet-japandi",
-  "fontId": "template-serif",
+  "themeId": "swiss-grid-bold",
+  "fontId": "helvetica-neue",
   "connectedCanvas": false,
   "locales": [
     "en"
@@ -26,7 +26,7 @@
       },
       {
         "id": "s_pipeline_2",
-        "layout": "device-top",
+        "layout": "device-bottom",
         "label": {
           "en": "SCAN HISTORY"
         },
@@ -48,7 +48,7 @@
       },
       {
         "id": "s_pipeline_4",
-        "layout": "device-top",
+        "layout": "device-bottom",
         "label": {
           "en": "APP SETTINGS"
         },
@@ -70,7 +70,7 @@
       },
       {
         "id": "s_pipeline_6",
-        "layout": "device-top",
+        "layout": "device-bottom",
         "label": {
           "en": "PRODUCT DETAILS"
         },
@@ -94,7 +94,7 @@
     "android": [
       {
         "id": "s_pipeline_1",
-        "layout": "hero",
+        "layout": "device-bottom",
         "label": {
           "en": "INSTANT SCANNER"
         },
@@ -116,7 +116,7 @@
       },
       {
         "id": "s_pipeline_3",
-        "layout": "device-top",
+        "layout": "device-bottom",
         "label": {
           "en": "FAVORITES"
         },
@@ -127,7 +127,7 @@
       },
       {
         "id": "s_pipeline_4",
-        "layout": "hero",
+        "layout": "device-bottom",
         "label": {
           "en": "APP SETTINGS"
         },
@@ -149,7 +149,7 @@
       },
       {
         "id": "s_pipeline_6",
-        "layout": "device-top",
+        "layout": "device-bottom",
         "label": {
           "en": "PRODUCT DETAILS"
         },
@@ -160,7 +160,7 @@
       },
       {
         "id": "s_pipeline_7",
-        "layout": "hero",
+        "layout": "device-bottom",
         "label": {
           "en": "HEALTHY LIVING"
         },
@@ -1232,15 +1232,15 @@
     "appIconPath": "/mockup.png"
   },
   "scene": {
-    "backdrop": "gradient",
+    "backdrop": "grid",
     "span": false,
-    "decoration": "blobs",
-    "shadow": 48,
-    "glow": 24,
+    "decoration": "none",
+    "shadow": 28,
+    "glow": 0,
     "tilt": 0,
     "headlineWeight": 700,
-    "headlineScale": 1.15,
+    "headlineScale": 0.95,
     "headlineCase": "as-typed",
-    "captionAlign": "center"
+    "captionAlign": "left"
   }
 }
