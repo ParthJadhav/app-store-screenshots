@@ -1232,15 +1232,15 @@
     "appIconPath": "/mockup.png"
   },
   "scene": {
-    "backdrop": "lines",
+    "backdrop": "gradient",
     "span": false,
-    "decoration": "none",
-    "shadow": 32,
-    "glow": 0,
+    "decoration": "blobs",
+    "shadow": 48,
+    "glow": 24,
     "tilt": 0,
-    "headlineWeight": 600,
+    "headlineWeight": 700,
+    "headlineScale": 1.15,
     "headlineCase": "as-typed",
-    "captionAlign": "left",
-    "headlineScale": 1.1
+    "captionAlign": "center"
   }
 }

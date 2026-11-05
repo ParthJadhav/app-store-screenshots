@@ -472,7 +472,7 @@ function getDefaultRects(
         caption: { x: cW * 0.08, y: cH * 0.08, width: capW, height: capH, align: "center" },
         device: {
           x: (cW - deviceW) / 2,
-          y: cH - deviceH - cH * 0.02,
+          y: contain ? cH - deviceH - cH * 0.02 : Math.max(cH * 0.22, cH - deviceH - cH * 0.02),
           width: deviceW,
           height: deviceH,
         },
@@ -492,13 +492,13 @@ function getDefaultRects(
         caption: { x: cW * 0.08, y: cH * 0.08, width: capW, height: capH, align: "center" },
         deviceSecondary: {
           x: contain ? cW * 0.04 : -cW * 0.06,
-          y: cH - smallH - cH * 0.05,
+          y: contain ? cH - smallH - cH * 0.05 : Math.max(cH * 0.26, cH - smallH - cH * 0.05),
           width: smallW,
           height: smallH,
         },
         device: {
           x: contain ? cW - deviceW * 0.9 - cW * 0.04 : cW - deviceW * 0.9 + cW * 0.06,
-          y: contain ? cH - (deviceW * 0.9) / frameAspect - cH * 0.05 : cH - deviceH * 0.9 - cH * 0.02,
+          y: contain ? cH - (deviceW * 0.9) / frameAspect - cH * 0.05 : Math.max(cH * 0.22, cH - deviceH * 0.9 - cH * 0.02),
           width: deviceW * 0.9,
           height: (deviceW * 0.9) / frameAspect,
         },
