@@ -7,18 +7,62 @@ import sharp from "sharp";
 
 export const dynamic = "force-dynamic";
 
+function rgbToHsv(r: number, g: number, b: number) {
+  r /= 255;
+  g /= 255;
+  b /= 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const d = max - min;
+  let h = 0;
+  const s = max === 0 ? 0 : d / max;
+  const v = max;
+  if (d !== 0) {
+    switch (max) {
+      case r:
+        h = (g - b) / d + (g < b ? 6 : 0);
+        break;
+      case g:
+        h = (b - r) / d + 2;
+        break;
+      case b:
+        h = (r - g) / d + 4;
+        break;
+    }
+    h /= 6;
+  }
+  return { h: h * 360, s, v };
+}
+
 export async function POST() {
   try {
     const screenshotsDir = path.join(process.cwd(), "public", "screenshots");
-    const projectFilePath = path.join(process.cwd(), "app-store-screenshots.json");
 
-    if (!fsSync.existsSync(screenshotsDir) || !fsSync.existsSync(projectFilePath)) {
-      return NextResponse.json({ ok: false, error: "Project or screenshots not found" }, { status: 404 });
+    if (!fsSync.existsSync(screenshotsDir)) {
+      return NextResponse.json({ ok: false, error: "Screenshots directory not found" }, { status: 404 });
     }
 
     const files = (await fs.readdir(screenshotsDir))
       .filter((f) => /^slide-\d+\.png$/.test(f))
-      .slice(0, 4);
+      .slice(0, 8);
+
+    if (files.length === 0) {
+      return NextResponse.json({
+        ok: true,
+        themeId: "clean-light",
+        themeName: "Clean Light",
+        dominantBrand: "#4F46E5",
+      });
+    }
+
+    const hueBuckets = {
+      green: 0,
+      blue: 0,
+      purple: 0,
+      red: 0,
+      orange: 0,
+      teal: 0,
+    };
 
     const colorMap = new Map<string, number>();
 
@@ -26,7 +70,7 @@ export async function POST() {
       try {
         const filePath = path.join(screenshotsDir, file);
         const { data, info } = await sharp(filePath)
-          .resize(100, 100, { fit: "inside" })
+          .resize(120, 120, { fit: "inside" })
           .raw()
           .toBuffer({ resolveWithObject: true });
 
@@ -35,64 +79,76 @@ export async function POST() {
           const g = data[i + 1];
           const b = data[i + 2];
 
-          const max = Math.max(r, g, b);
-          const min = Math.min(r, g, b);
-          const sat = max === 0 ? 0 : (max - min) / max;
-          const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+          const { h, s, v } = rgbToHsv(r, g, b);
 
-          if (brightness > 20 && brightness < 235 && sat > 0.18) {
+          // Focus on chromatic UI brand colors (buttons, icons, badges, tabs)
+          // Exclude near-black, near-white, and washed-out muddy grays/table backgrounds
+          if (v > 0.25 && v < 0.96 && s > 0.32) {
+            const weight = s * s * v;
+
+            if (h >= 70 && h <= 165) {
+              hueBuckets.green += weight;
+            } else if (h > 165 && h <= 195) {
+              hueBuckets.teal += weight;
+            } else if (h > 195 && h <= 255) {
+              hueBuckets.blue += weight;
+            } else if (h > 255 && h <= 315) {
+              hueBuckets.purple += weight;
+            } else if (h > 315 || h <= 15) {
+              hueBuckets.red += weight;
+            } else if (h > 15 && h < 55 && v > 0.55) {
+              hueBuckets.orange += weight;
+            }
+
             const qr = Math.round(r / 16) * 16;
             const qg = Math.round(g / 16) * 16;
             const qb = Math.round(b / 16) * 16;
             const hex = "#" + ((1 << 24) + (qr << 16) + (qg << 8) + qb).toString(16).slice(1);
-            colorMap.set(hex, (colorMap.get(hex) || 0) + sat * 2.5);
+            colorMap.set(hex, (colorMap.get(hex) || 0) + weight);
           }
         }
       } catch {}
     }
 
-    const sorted = Array.from(colorMap.entries()).sort((a, b) => b[1] - a[1]);
-    const dominantBrand = sorted.length > 0 ? sorted[0][0] : "#4F46E5";
+    const sortedColors = Array.from(colorMap.entries()).sort((a, b) => b[1] - a[1]);
+    const dominantBrand = sortedColors.length > 0 ? sortedColors[0][0] : "#10B981";
 
-    const isGreen =
-      parseInt(dominantBrand.slice(3, 5), 16) > parseInt(dominantBrand.slice(1, 3), 16) &&
-      parseInt(dominantBrand.slice(3, 5), 16) > parseInt(dominantBrand.slice(5, 7), 16);
-
-    const isBlue =
-      parseInt(dominantBrand.slice(5, 7), 16) > parseInt(dominantBrand.slice(1, 3), 16) &&
-      parseInt(dominantBrand.slice(5, 7), 16) > parseInt(dominantBrand.slice(3, 5), 16);
-
-    const isOrange =
-      parseInt(dominantBrand.slice(1, 3), 16) > 160 &&
-      parseInt(dominantBrand.slice(3, 5), 16) < 140;
+    // Determine winning hue category
+    const entries = Object.entries(hueBuckets).sort((a, b) => b[1] - a[1]);
+    const topHue = entries[0][1] > 2.0 ? entries[0][0] : "none";
 
     let chosenThemeId = "clean-light";
-    if (isGreen) chosenThemeId = "emerald-sanctuary";
-    else if (isBlue) chosenThemeId = "ocean-fresh";
-    else if (isOrange) chosenThemeId = "warm-editorial";
+    let chosenThemeName = "Clean Light";
 
-    const state = JSON.parse(await fs.readFile(projectFilePath, "utf-8"));
-    state.themeId = chosenThemeId;
-    state.scene = undefined; // clear clashing purple sparkles
-
-    await fs.writeFile(projectFilePath, JSON.stringify(state, null, 2), "utf-8");
-
-    // Also update in projects/<appId> if it exists
-    let appId = state.appName ? state.appName.toLowerCase().replace(/[^a-z0-9]/g, "-") : "my-app";
-    const projectFolder = path.resolve(process.cwd(), "..", "projects", appId);
-    if (fsSync.existsSync(projectFolder)) {
-      const destJson = path.join(projectFolder, "app-store-screenshots.json");
-      await fs.writeFile(destJson, JSON.stringify(state, null, 2), "utf-8");
+    if (topHue === "green" || topHue === "teal") {
+      chosenThemeId = "emerald-sanctuary";
+      chosenThemeName = "Emerald Sanctuary";
+    } else if (topHue === "blue") {
+      chosenThemeId = "ocean-fresh";
+      chosenThemeName = "Ocean Fresh";
+    } else if (topHue === "orange") {
+      chosenThemeId = "warm-editorial";
+      chosenThemeName = "Warm Editorial";
+    } else if (topHue === "purple") {
+      chosenThemeId = "dark-bold";
+      chosenThemeName = "Dark Bold";
+    } else if (topHue === "red") {
+      chosenThemeId = "magazine-cover-editorial";
+      chosenThemeName = "Magazine Cover";
     }
 
+    // IMPORTANT: DO NOT write to app-store-screenshots.json on disk here!
+    // Direct disk writes invalidate the client React state's revision ETag and cause
+    // "POST /api/project 412 Precondition Failed" errors on autosave.
+    // Returning the theme here allows React to update its state cleanly and persist it
+    // with the synchronized revision ETag.
     return NextResponse.json({
       ok: true,
       themeId: chosenThemeId,
+      themeName: chosenThemeName,
       dominantBrand,
-      state,
     });
   } catch (err: any) {
     return NextResponse.json({ ok: false, error: err?.message || String(err) }, { status: 500 });
   }
 }
-

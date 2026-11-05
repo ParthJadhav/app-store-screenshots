@@ -14,18 +14,43 @@ export interface ExtractedPalette {
   themeName: string;
 }
 
+function rgbToHsv(r: number, g: number, b: number) {
+  r /= 255;
+  g /= 255;
+  b /= 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const d = max - min;
+  let h = 0;
+  const s = max === 0 ? 0 : d / max;
+  const v = max;
+  if (d !== 0) {
+    switch (max) {
+      case r:
+        h = (g - b) / d + (g < b ? 6 : 0);
+        break;
+      case g:
+        h = (b - r) / d + 2;
+        break;
+      case b:
+        h = (r - g) / d + 4;
+        break;
+    }
+    h /= 6;
+  }
+  return { h: h * 360, s, v };
+}
+
 /**
  * Automatically analyzes app screenshots to extract dominant brand colors,
  * high-contrast foregrounds, and harmonized background colors.
  */
 export async function detectAppPalette(screenshotsDir: string): Promise<ExtractedPalette> {
-  const files = fs
-    .readdirSync(screenshotsDir)
-    .filter((f) => /^slide-\d+\.png$/.test(f))
-    .slice(0, 4);
+  const files = fs.existsSync(screenshotsDir)
+    ? fs.readdirSync(screenshotsDir).filter((f) => /^slide-\d+\.png$/.test(f)).slice(0, 8)
+    : [];
 
   if (files.length === 0) {
-    // Default fallback
     return {
       brandColor: "#14503C",
       accentColor: "#C5A880",
@@ -38,13 +63,22 @@ export async function detectAppPalette(screenshotsDir: string): Promise<Extracte
     };
   }
 
+  const hueBuckets = {
+    green: 0,
+    blue: 0,
+    purple: 0,
+    red: 0,
+    orange: 0,
+    teal: 0,
+  };
+
   const colorMap = new Map<string, number>();
 
   for (const file of files) {
     try {
       const filePath = path.join(screenshotsDir, file);
       const { data, info } = await sharp(filePath)
-        .resize(100, 100, { fit: "inside" })
+        .resize(120, 120, { fit: "inside" })
         .raw()
         .toBuffer({ resolveWithObject: true });
 
@@ -53,42 +87,39 @@ export async function detectAppPalette(screenshotsDir: string): Promise<Extracte
         const g = data[i + 1];
         const b = data[i + 2];
 
-        const max = Math.max(r, g, b);
-        const min = Math.min(r, g, b);
-        const sat = max === 0 ? 0 : (max - min) / max;
-        const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+        const { h, s, v } = rgbToHsv(r, g, b);
 
-        // Focus on brand colors: ignore pure whites, pure blacks, and desaturated grays
-        if (brightness > 20 && brightness < 235 && sat > 0.18) {
+        if (v > 0.25 && v < 0.96 && s > 0.32) {
+          const weight = s * s * v;
+
+          if (h >= 70 && h <= 165) {
+            hueBuckets.green += weight;
+          } else if (h > 165 && h <= 195) {
+            hueBuckets.teal += weight;
+          } else if (h > 195 && h <= 255) {
+            hueBuckets.blue += weight;
+          } else if (h > 255 && h <= 315) {
+            hueBuckets.purple += weight;
+          } else if (h > 315 || h <= 15) {
+            hueBuckets.red += weight;
+          } else if (h > 15 && h < 55 && v > 0.55) {
+            hueBuckets.orange += weight;
+          }
+
           const qr = Math.round(r / 16) * 16;
           const qg = Math.round(g / 16) * 16;
           const qb = Math.round(b / 16) * 16;
           const hex = "#" + ((1 << 24) + (qr << 16) + (qg << 8) + qb).toString(16).slice(1);
-          colorMap.set(hex, (colorMap.get(hex) || 0) + sat * 2.5);
+          colorMap.set(hex, (colorMap.get(hex) || 0) + weight);
         }
       }
     } catch {}
   }
 
-  const sorted = Array.from(colorMap.entries()).sort((a, b) => b[1] - a[1]);
-  let dominantBrand = sorted.length > 0 ? sorted[0][0] : "#4F46E5";
+  const entries = Object.entries(hueBuckets).sort((a, b) => b[1] - a[1]);
+  const topHue = entries[0][1] > 2.0 ? entries[0][0] : "none";
 
-  // Check green tones (Nature/Finance/Health)
-  const isGreen =
-    parseInt(dominantBrand.slice(3, 5), 16) > parseInt(dominantBrand.slice(1, 3), 16) &&
-    parseInt(dominantBrand.slice(3, 5), 16) > parseInt(dominantBrand.slice(5, 7), 16);
-
-  // Check blue tones
-  const isBlue =
-    parseInt(dominantBrand.slice(5, 7), 16) > parseInt(dominantBrand.slice(1, 3), 16) &&
-    parseInt(dominantBrand.slice(5, 7), 16) > parseInt(dominantBrand.slice(3, 5), 16);
-
-  // Check warm/orange tones
-  const isOrange =
-    parseInt(dominantBrand.slice(1, 3), 16) > 160 &&
-    parseInt(dominantBrand.slice(3, 5), 16) < 140;
-
-  if (isGreen) {
+  if (topHue === "green" || topHue === "teal") {
     return {
       brandColor: "#14503C",
       accentColor: "#C5A880",
@@ -101,7 +132,7 @@ export async function detectAppPalette(screenshotsDir: string): Promise<Extracte
     };
   }
 
-  if (isBlue) {
+  if (topHue === "blue") {
     return {
       brandColor: "#0284C7",
       accentColor: "#F59E0B",
@@ -114,7 +145,7 @@ export async function detectAppPalette(screenshotsDir: string): Promise<Extracte
     };
   }
 
-  if (isOrange) {
+  if (topHue === "orange") {
     return {
       brandColor: "#EA580C",
       accentColor: "#F59E0B",
@@ -127,14 +158,26 @@ export async function detectAppPalette(screenshotsDir: string): Promise<Extracte
     };
   }
 
-  // Default clean elegant palette based on detected brand
+  if (topHue === "purple") {
+    return {
+      brandColor: "#8B5CF6",
+      accentColor: "#C4B5FD",
+      bgColor: "#0B1020",
+      bgAltColor: "#F8FAFC",
+      fgColor: "#F8FAFC",
+      mutedColor: "#94A3B8",
+      themeId: "dark-bold",
+      themeName: "Dark Bold",
+    };
+  }
+
   return {
-    brandColor: dominantBrand,
-    accentColor: dominantBrand,
-    bgColor: "#F8FAFC",
-    bgAltColor: dominantBrand,
-    fgColor: "#0F172A",
-    mutedColor: "#64748B",
+    brandColor: "#10B981",
+    accentColor: "#10B981",
+    bgColor: "#F6F1EA",
+    bgAltColor: "#171717",
+    fgColor: "#171717",
+    mutedColor: "#6B7280",
     themeId: "clean-light",
     themeName: "Clean Light",
   };
@@ -149,7 +192,6 @@ export async function applyAutoThemeToProject(projectDir: string, templateDir: s
 
   console.log(`\n🎨 AI Palette Extractor: Detected Brand Tone -> ${palette.themeName} (${palette.brandColor})`);
 
-  // Update app-store-screenshots.json in template and project
   const templateJsonPath = path.join(templateDir, "app-store-screenshots.json");
   const projectJsonPath = path.join(projectDir, "app-store-screenshots.json");
 
@@ -158,7 +200,6 @@ export async function applyAutoThemeToProject(projectDir: string, templateDir: s
       try {
         const state = JSON.parse(fs.readFileSync(jsonPath, "utf-8"));
         state.themeId = palette.themeId;
-        // Remove clashing scene backgrounds (e.g. toybox sparkles)
         state.scene = undefined;
 
         fs.writeFileSync(jsonPath, JSON.stringify(state, null, 2), "utf-8");
@@ -168,4 +209,3 @@ export async function applyAutoThemeToProject(projectDir: string, templateDir: s
 
   return palette;
 }
-

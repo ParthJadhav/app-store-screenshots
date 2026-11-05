@@ -9,7 +9,7 @@ export interface SlideConfig {
   topLabel: string;
   headline: string;
   subtext: string;
-  layoutVariant: "device-center" | "device-tilt-left" | "device-tilt-right" | "device-overlap" | "callout-focus";
+  layoutVariant?: "hero" | "device-bottom" | "device-center" | "callout-focus" | string;
   callout?: {
     title: string;
     description: string;
@@ -29,34 +29,17 @@ export function buildAppStoreScreenshotsJson(
   const templatePath = path.resolve(process.cwd(), "template/app-store-screenshots.json");
   const publicScreenshotsDir = path.resolve(process.cwd(), "template/public/screenshots");
 
-  // Helper to generate a slide object with platform-targeted screenshot
+  // Helper to generate a clean, Apple App Store approved single-device slide object
   const createSlideObject = (s: SlideConfig, idx: number, platform: "ios" | "android") => {
-    let layout: "hero" | "device-bottom" | "device-top" | "two-devices" | "no-device" = "device-bottom";
-    let rot = 0;
-    let devX = 145;
-    let devY = 920;
+    // Apple App Store Gold Standard: Hero on first & final slides, device-bottom on feature slides.
+    // Strictly avoid 'two-devices' or overlapping tilt hacks that cause rejections under Guideline 2.3.3.
+    const isHero = idx === 0 || (idx === slides.length - 1 && slides.length > 3);
+    const layout: "hero" | "device-bottom" = isHero ? "hero" : "device-bottom";
 
-    if (s.layoutVariant === "device-tilt-right") {
-      layout = "device-bottom";
-      rot = 12;
-      devX = -250;
-    } else if (s.layoutVariant === "device-tilt-left") {
-      layout = "two-devices";
-      rot = -12;
-      devX = 450;
-    } else if (s.layoutVariant === "device-center") {
-      layout = "hero";
-      rot = 0;
-      devX = 145;
-    } else if (s.layoutVariant === "callout-focus") {
-      layout = "device-bottom";
-      rot = 0;
-      devX = 145;
-    } else if (s.layoutVariant === "device-overlap") {
-      layout = "two-devices";
-      rot = 6;
-      devX = 200;
-    }
+    // Centered upright device coordinates for standard 1242 x 2688 canvas
+    const devX = 145; // (1242 - 950) / 2 ~= 146
+    const devY = isHero ? 820 : 920;
+    const rot = 0; // 100% upright, maximum readability
 
     // Determine platform-specific sanitized screenshot
     const iosFileName = `slide-${idx + 1}-ios.png`;
@@ -72,8 +55,8 @@ export function buildAppStoreScreenshotsJson(
     const slideObj: any = {
       id: `s_pipeline_${idx + 1}`,
       layout,
-      label: { en: s.topLabel.toUpperCase() },
-      headline: { en: s.headline },
+      label: { en: (s.topLabel || "FEATURE").toUpperCase() },
+      headline: { en: s.headline || "Headline Goes Here" },
       screenshot: screenshotPath,
       transforms: {
         device: {
@@ -82,17 +65,17 @@ export function buildAppStoreScreenshotsJson(
           width: 950,
           height: 1950,
           rotation: rot,
-          zIndex: 3
+          zIndex: 3,
         },
         caption: {
           x: 100,
           y: 90,
-          width: 1090,
-          height: 700,
+          width: 1042,
+          height: 600,
           rotation: 0,
-          zIndex: 4
-        }
-      }
+          zIndex: 4,
+        },
+      },
     };
 
     if (s.callout) {
@@ -100,7 +83,7 @@ export function buildAppStoreScreenshotsJson(
         focusX: s.callout.focusX > 1 ? s.callout.focusX / 100 : s.callout.focusX,
         focusY: s.callout.focusY > 1 ? s.callout.focusY / 100 : s.callout.focusY,
         zoom: s.callout.zoom || 1.8,
-        shape: "circle"
+        shape: "circle",
       };
       slideObj.transforms.callout = {
         x: 680,
@@ -108,7 +91,7 @@ export function buildAppStoreScreenshotsJson(
         width: 320,
         height: 320,
         rotation: 0,
-        zIndex: 10
+        zIndex: 10,
       };
     }
 
@@ -119,10 +102,11 @@ export function buildAppStoreScreenshotsJson(
   const templateSlidesAndroid = slides.map((s, idx) => createSlideObject(s, idx, "android"));
 
   const projectState = {
-    schemaVersion: 2,
-    appName: appName || "Finance App",
-    themeId: stylePreset || "clean-light",
-    connectedCanvas: true,
+    schemaVersion: 3,
+    appName: appName || "Mobile App",
+    themeId: stylePreset || "emerald-sanctuary",
+    fontId: "template-default",
+    connectedCanvas: false, // Clean isolated artboards per Apple App Store review guidelines
     locales: ["en"],
     locale: "en",
     device: "iphone",
@@ -133,50 +117,25 @@ export function buildAppStoreScreenshotsJson(
       ipad: templateSlidesIos,
       android: templateSlidesAndroid,
       "android-7": templateSlidesAndroid,
-      "android-10": templateSlidesAndroid
+      "android-10": templateSlidesAndroid,
     },
     meta: {
-      appName: appName || "Finance App",
+      appName: appName || "Mobile App",
       appId: appId || "default-app",
       lastModified: new Date().toISOString(),
-      stylePreset: stylePreset || "clean-light"
+      stylePreset: stylePreset || "emerald-sanctuary",
     },
     globalStyles: {
       fontFamily: "Inter",
-      backgroundColor: "#F8FAFC",
-      primaryColor: accentColor || "#0F172A",
-      accentColor: accentColor || "#3B82F6",
+      backgroundColor: "#FBF8F2",
+      primaryColor: accentColor || "#14503C",
+      accentColor: accentColor || "#10B981",
       deviceFrame: "iphone-16-pro",
       showAppIcon: true,
-      appIconPath: "/mockup.png"
+      appIconPath: "/mockup.png",
     },
-    slides: slides.map((s, idx) => ({
-      id: `slide_${idx + 1}`,
-      index: idx,
-      screenshot: `/screenshots/${s.screenshotFileName}`,
-      typography: {
-        topLabel: s.topLabel,
-        headline: s.headline,
-        subtext: s.subtext
-      },
-      composition: {
-        layout: s.layoutVariant,
-        tiltAngle: s.layoutVariant === "device-tilt-left" ? -14 : s.layoutVariant === "device-tilt-right" ? 14 : 0,
-        scale: s.layoutVariant === "callout-focus" ? 1.05 : 0.92,
-        offsetY: 40,
-        spanNextSlide: s.layoutVariant.includes("tilt"),
-        calloutBadge: s.callout ? {
-          enabled: true,
-          label: s.callout.title,
-          sublabel: s.callout.description,
-          targetX: s.callout.focusX,
-          targetY: s.callout.focusY,
-          zoomFactor: s.callout.zoom
-        } : null
-      }
-    }))
   };
 
   fs.writeFileSync(templatePath, JSON.stringify(projectState, null, 2), "utf-8");
-  console.log(`[State Generator] Successfully generated connected state in ${templatePath}`);
+  console.log(`[State Generator] Successfully generated clean, Apple-compliant project state in ${templatePath}`);
 }
