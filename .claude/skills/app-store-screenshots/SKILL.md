@@ -1,6 +1,6 @@
 ---
-name: app-store-screenshots
-description: Use when building App Store or Google Play screenshot pages, generating exportable marketing screenshots for iOS, macOS, and/or Android apps, or scaffolding a screenshot editor with Next.js. Triggers on app store, mac app store, play store, screenshots, marketing assets, html-to-image, phone mockup, mac mockup, android screenshots, feature graphic.
+name: appstore-screenshot-generator
+description: Universal App Store & Google Play screenshot generator compatible with Claude Code, OpenAI Codex, Cursor, Windsurf, Google Antigravity, and any AI coding IDE. Features autonomous mobile capture, manual operator terminal snapper (+), live web canvas snap button, cross-platform system bar sanitization, and multi-model vision copywriting (Claude, OpenAI GPT-4o, Gemini). Triggers on app store, play store, screenshots, screenshot automation, mobile capture, appstore-screenshot-generator.
 ---
 
 # App Store & Google Play Screenshots Generator
@@ -43,21 +43,32 @@ Supported devices out of the box:
 
 ## What This Skill Does
 
-This skill supports two execution modes:
+This skill supports four flexible execution modes:
 
-### Mode 1: Autonomous Dynamic Mobile Pipeline (Live Connected Device + AI Copy)
-Use when an Android device is connected via USB/ADB and you want fully automated capture and copy generation:
-1. Run `npm run pipeline` (or `npm run pipeline:quick` to reuse saved settings).
-2. The pipeline autonomously:
-   - Auto-detects the active Android app package and screen dimensions from the phone.
-   - Captures the fresh launch Splash screen.
-   - Automatically handles authentication/login (types credentials, minimizes soft keyboard via `KEYCODE_BACK`, confirms transitions).
-   - Captures the Home/Dashboard screen and dynamically inspects and navigates through bottom tabs using real-time ADB event streaming.
-   - Derives high-converting marketing copy (top labels, headlines, subtext) using Gemini Vision API or dynamic semantic analysis.
-   - Injects the generated deck directly into `app-store-screenshots.json`.
-   - Cleans up existing server instances and launches the interactive visual editor at `http://localhost:3000`.
+### Mode 1: Fully Autonomous Mobile Pipeline (AI Agent Automation)
+Use when the user wants an AI agent to handle the entire screenshot process automatically from an active Android emulator, physical phone, or iOS simulator without any manual screen capturing:
+1. Run: `npm run pipeline` (or `npm run pipeline:quick`)
+2. The agent automatically discovers connected ADB devices, launches the app, performs login/onboarding if required, navigates through tabs/screens, minimizes soft keyboards, and captures high-res screenshots.
+3. Automatically applies cross-platform system bar sanitization (crops status/nav bars for iOS frames; keeps native for Android).
+4. Generates high-converting marketing copy with Multi-Provider Vision AI (Anthropic Claude, OpenAI GPT-4o, or Google Gemini) or offline semantic copywriting.
+5. Populates `app-store-screenshots.json` and launches the Next.js visual editor.
 
-### Mode 2: Static Editor Scaffolding (Existing Image Assets)
+### Mode 2: Manual Operator Mode (Terminal `[+]` Live Snapper)
+Use when the user wants to browse their app manually on a real phone or emulator and snap specific screens at their own pace:
+1. Run: `npm run capture:manual` (or choose `2) Manual Operator Mode` in `npm run pipeline`).
+2. The terminal displays live connected device details and waits for operator input.
+3. Simply navigate on your phone to any screen you like, and press `(+)` or `[Enter]` in the terminal.
+4. Each press instantly pulls the screen, cleans status/nav bars, and saves `-ios.png` and `-android.png` variants.
+5. When finished, type `done` (or `d`): the pipeline automatically generates marketing copy and launches the web editor!
+
+### Mode 3: Web Canvas Editor Live Snap `(+)` Button
+Use when the user is already inside the visual editor (`http://localhost:3000`) and wants to capture additional screens directly into their design:
+1. Open the editor (`npm run editor:dev` or from pipeline).
+2. Look at the top **Toolbar** (or the left **Screens Sidebar**): click the green `[ 📸 + Snap Screen ]` button.
+3. Navigate your phone or emulator to any screen you want, and click `[+ Snap Screen]`.
+4. Over ADB, the editor instantly captures the screen, crops Android bars for Apple frames, generates iOS and Android variants, and inserts a new slide directly onto the canvas in real time!
+
+### Mode 4: Static Editor Scaffolding (Existing Image Assets)
 Use when the user already has static screenshot PNGs or wants to design from scratch:
 1. Copies a pre-built template from `template/` into the working directory.
 2. Installs dependencies and seeds `public/screenshots/...`.

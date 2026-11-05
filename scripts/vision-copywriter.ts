@@ -38,46 +38,130 @@ function loadDotEnv(): Record<string, string> {
 }
 
 /**
- * Call Gemini Vision Model (gemini-1.5-flash) using native fetch
+ * Call Anthropic Claude Vision (Claude 3.5 Sonnet) using native fetch
+ */
+async function callClaudeVision(
+  apiKey: string,
+  base64Data: string,
+  prompt: string
+): Promise<ScreenVisionResult | null> {
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {
+        "x-api-key": apiKey,
+        "anthropic-version": "2023-06-01",
+        "content-type": "application/json"
+      },
+      body: JSON.stringify({
+        model: "claude-3-5-sonnet-20241022",
+        max_tokens: 600,
+        messages: [
+          {
+            role: "user",
+            content: [
+              {
+                type: "image",
+                source: {
+                  type: "base64",
+                  media_type: "image/jpeg",
+                  data: base64Data
+                }
+              },
+              {
+                type: "text",
+                text: `${prompt}\nRespond ONLY with a valid JSON object, without explanation or markdown backticks.`
+              }
+            ]
+          }
+        ]
+      })
+    });
+
+    if (!res.ok) {
+      console.warn(`[Vision AI] Anthropic API returned status ${res.status}`);
+      return null;
+    }
+
+    const json = (await res.json()) as any;
+    const text = json?.content?.[0]?.text;
+    if (text) {
+      const cleanJson = text.replace(/```json|```/gi, "").trim();
+      const parsed = JSON.parse(cleanJson);
+      if (parsed.topLabel && parsed.headline && parsed.subtext) {
+        return parsed as ScreenVisionResult;
+      }
+    }
+  } catch (err: any) {
+    console.warn(`[Vision AI] Claude Vision call error:`, err?.message || err);
+  }
+  return null;
+}
+
+/**
+ * Call OpenAI Vision (GPT-4o-mini / GPT-4o) using native fetch
+ */
+async function callOpenAIVision(
+  apiKey: string,
+  base64Data: string,
+  prompt: string
+): Promise<ScreenVisionResult | null> {
+  try {
+    const res = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${apiKey}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        model: "gpt-4o-mini",
+        temperature: 0.3,
+        response_format: { type: "json_object" },
+        messages: [
+          {
+            role: "user",
+            content: [
+              { type: "text", text: prompt },
+              {
+                type: "image_url",
+                image_url: {
+                  url: `data:image/jpeg;base64,${base64Data}`
+                }
+              }
+            ]
+          }
+        ]
+      })
+    });
+
+    if (!res.ok) {
+      console.warn(`[Vision AI] OpenAI API returned status ${res.status}`);
+      return null;
+    }
+
+    const json = (await res.json()) as any;
+    const text = json?.choices?.[0]?.message?.content;
+    if (text) {
+      const parsed = JSON.parse(text);
+      if (parsed.topLabel && parsed.headline && parsed.subtext) {
+        return parsed as ScreenVisionResult;
+      }
+    }
+  } catch (err: any) {
+    console.warn(`[Vision AI] OpenAI Vision call error:`, err?.message || err);
+  }
+  return null;
+}
+
+/**
+ * Call Gemini Vision Model (gemini-1.5-flash / gemini-2.0-flash) using native fetch
  */
 async function callGeminiVision(
   apiKey: string,
-  imagePath: string,
-  appName: string,
-  slideIndex: number,
-  totalSlides: number,
-  screenHint?: string
+  base64Data: string,
+  prompt: string
 ): Promise<ScreenVisionResult | null> {
   try {
-    // Token & Performance Optimization:
-    // Resize down to 720px JPEG to reduce image payload by 75%+ and minimize Gemini multimodal token costs
-    const optimizedBuffer = await sharp(imagePath)
-      .resize({ width: 720, withoutEnlargement: true })
-      .jpeg({ quality: 80 })
-      .toBuffer();
-    const base64Data = optimizedBuffer.toString("base64");
-    const mimeType = "image/jpeg";
-
-    const prompt = `You are a world-class App Store marketing copywriter.
-Analyze this mobile application screenshot for "${appName}".
-This is Slide ${slideIndex + 1} of ${totalSlides}.
-Context/Goal: "${screenHint || "Core app feature"}".
-
-Generate high-converting, punchy App Store marketing copy strictly matching the UI shown in this screenshot.
-Guidelines:
-- topLabel: 1 to 3 words, ALL UPPERCASE (e.g. REAL-TIME SYNC, FIELD ORDERS, ATTENDANCE CHECK, PRODUCT INVENTORY)
-- headline: 3 to 6 words, active and inspiring, with a '\\n' dividing it into 2 lines (e.g. "Track Every Client,\\nAdvance & Receivable" or "Instant Attendance\\nWith Geo Verification")
-- subtext: exactly 1 clear benefit-driven sentence explaining what this screen empowers the user to do.
-- layoutVariant: choose the best layout for visual flow: "device-center" | "device-tilt-left" | "device-tilt-right" | "device-overlap" | "callout-focus"
-
-Return strictly valid JSON with no markdown formatting:
-{
-  "topLabel": "...",
-  "headline": "...",
-  "subtext": "...",
-  "layoutVariant": "device-center"
-}`;
-
     const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
     const payload = {
       contents: [
@@ -86,7 +170,7 @@ Return strictly valid JSON with no markdown formatting:
             { text: prompt },
             {
               inline_data: {
-                mime_type: mimeType,
+                mime_type: "image/jpeg",
                 data: base64Data
               }
             }
@@ -113,7 +197,8 @@ Return strictly valid JSON with no markdown formatting:
     const json = (await res.json()) as any;
     const text = json?.candidates?.[0]?.content?.parts?.[0]?.text;
     if (text) {
-      const parsed = JSON.parse(text);
+      const cleanJson = text.replace(/```json|```/gi, "").trim();
+      const parsed = JSON.parse(cleanJson);
       if (parsed.topLabel && parsed.headline && parsed.subtext) {
         return parsed as ScreenVisionResult;
       }
@@ -121,6 +206,71 @@ Return strictly valid JSON with no markdown formatting:
   } catch (err: any) {
     console.warn(`[Vision AI] Gemini Vision call error:`, err?.message || err);
   }
+  return null;
+}
+
+/**
+ * Universal Multi-Provider Vision AI Dispatcher:
+ * Automatically uses Claude (Anthropic), Codex/ChatGPT (OpenAI), or Gemini (Google),
+ * according to which API keys are set in the environment.
+ */
+async function callUniversalVision(
+  env: Record<string, string | undefined>,
+  imagePath: string,
+  appName: string,
+  slideIndex: number,
+  totalSlides: number,
+  screenHint?: string
+): Promise<ScreenVisionResult | null> {
+  try {
+    const optimizedBuffer = await sharp(imagePath)
+      .resize({ width: 720, withoutEnlargement: true })
+      .jpeg({ quality: 80 })
+      .toBuffer();
+    const base64Data = optimizedBuffer.toString("base64");
+
+    const prompt = `You are a world-class App Store marketing copywriter.
+Analyze this mobile application screenshot for "${appName}".
+This is Slide ${slideIndex + 1} of ${totalSlides}.
+Context/Goal: "${screenHint || "Core app feature"}".
+
+Generate high-converting, punchy App Store marketing copy strictly matching the UI shown in this screenshot.
+Guidelines:
+- topLabel: 1 to 3 words, ALL UPPERCASE (e.g. REAL-TIME SYNC, FIELD ORDERS, ATTENDANCE CHECK, PRODUCT INVENTORY)
+- headline: 3 to 6 words, active and inspiring, with a '\\n' dividing it into 2 lines (e.g. "Track Every Client,\\nAdvance & Receivable" or "Instant Attendance\\nWith Geo Verification")
+- subtext: exactly 1 clear benefit-driven sentence explaining what this screen empowers the user to do.
+- layoutVariant: choose the best layout for visual flow: "device-center" | "device-tilt-left" | "device-tilt-right" | "device-overlap" | "callout-focus"
+
+Return strictly valid JSON:
+{
+  "topLabel": "...",
+  "headline": "...",
+  "subtext": "...",
+  "layoutVariant": "device-center"
+}`;
+
+    // 1. Anthropic Claude (Claude Code / Cursor)
+    if (env.ANTHROPIC_API_KEY) {
+      const result = await callClaudeVision(env.ANTHROPIC_API_KEY, base64Data, prompt);
+      if (result) return result;
+    }
+
+    // 2. OpenAI (Codex / Cursor / Windsurf)
+    if (env.OPENAI_API_KEY) {
+      const result = await callOpenAIVision(env.OPENAI_API_KEY, base64Data, prompt);
+      if (result) return result;
+    }
+
+    // 3. Google Gemini (Antigravity / Gemini CLI)
+    const geminiKey = env.GEMINI_API_KEY || env.GOOGLE_API_KEY;
+    if (geminiKey) {
+      const result = await callGeminiVision(geminiKey, base64Data, prompt);
+      if (result) return result;
+    }
+  } catch (err: any) {
+    console.warn(`[Vision AI] Error optimizing image for vision API:`, err?.message || err);
+  }
+
   return null;
 }
 
@@ -245,7 +395,7 @@ function deriveSemanticVisionCopy(
 
 /**
  * Main Vision AI Copywriter entry point.
- * Prioritizes Gemini 1.5 Flash Vision Model when API key is available,
+ * Prioritizes Claude (Anthropic), Codex/ChatGPT (OpenAI), or Gemini (Google) when API keys are available,
  * and seamlessly provides high-conversion Semantic Vision copy otherwise.
  */
 export async function generateVisionMarketingCopy(
@@ -254,15 +404,21 @@ export async function generateVisionMarketingCopy(
   config: any
 ): Promise<SlideConfig[]> {
   const env = { ...process.env, ...loadDotEnv() };
-  const geminiKey = env.GEMINI_API_KEY || env.GOOGLE_API_KEY;
+  const hasAnthropic = Boolean(env.ANTHROPIC_API_KEY);
+  const hasOpenAI = Boolean(env.OPENAI_API_KEY);
+  const hasGemini = Boolean(env.GEMINI_API_KEY || env.GOOGLE_API_KEY);
   const appName = config.marketing?.appName || config.app?.appId?.split(".").pop()?.toUpperCase() || "MY APP";
   const goals = config.captureGoals || [];
 
-  if (geminiKey) {
-    console.log(`[Vision Model] Gemini Vision API detected! Generating AI copy for ${files.length} screenshots...`);
+  if (hasAnthropic) {
+    console.log(`[Vision Model] Anthropic Claude Vision API detected! Generating AI copy for ${files.length} screenshots...`);
+  } else if (hasOpenAI) {
+    console.log(`[Vision Model] OpenAI Vision API detected! Generating AI copy for ${files.length} screenshots...`);
+  } else if (hasGemini) {
+    console.log(`[Vision Model] Google Gemini Vision API detected! Generating AI copy for ${files.length} screenshots...`);
   } else {
     console.log(`[Vision Model] Analyzing ${files.length} screenshots with semantic UI model...`);
-    console.log(`💡 Tip: Set GEMINI_API_KEY in .env to enable direct multimodal Gemini 1.5 Flash Vision.`);
+    console.log(`💡 Tip: Set ANTHROPIC_API_KEY, OPENAI_API_KEY, or GEMINI_API_KEY in .env for multimodal vision.`);
   }
 
   const slides: SlideConfig[] = [];
@@ -275,8 +431,8 @@ export async function generateVisionMarketingCopy(
 
     let result: ScreenVisionResult | null = null;
 
-    if (geminiKey && fs.existsSync(imagePath)) {
-      result = await callGeminiVision(geminiKey, imagePath, appName, i, files.length, screenHint);
+    if ((hasAnthropic || hasOpenAI || hasGemini) && fs.existsSync(imagePath)) {
+      result = await callUniversalVision(env, imagePath, appName, i, files.length, screenHint);
     }
 
     if (!result) {

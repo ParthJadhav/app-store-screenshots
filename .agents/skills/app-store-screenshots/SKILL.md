@@ -1,6 +1,6 @@
 ---
 name: appstore-screenshot-generator
-description: Fully autonomous mobile app screenshot capture, cross-platform system bar sanitization (Android vs iOS), AI vision copywriting, and App Store / Google Play connected canvas editor. Triggers on app store, play store, screenshots, screenshot automation, mobile capture, appstore-screenshot-generator.
+description: Universal App Store & Google Play screenshot generator compatible with Claude Code, OpenAI Codex, Cursor, Windsurf, Google Antigravity, and any AI coding IDE. Features autonomous mobile capture, manual operator terminal snapper (+), live web canvas snap button, cross-platform system bar sanitization, and multi-model vision copywriting (Claude, OpenAI GPT-4o, Gemini). Triggers on app store, play store, screenshots, screenshot automation, mobile capture, appstore-screenshot-generator.
 ---
 
 # App Store & Google Play Screenshots Generator
@@ -50,7 +50,7 @@ Use when the user wants an AI agent to handle the entire screenshot process auto
 1. Run: `npm run pipeline` (or `npm run pipeline:quick`)
 2. The agent automatically discovers connected ADB devices, launches the app, performs login/onboarding if required, navigates through tabs/screens, minimizes soft keyboards, and captures high-res screenshots.
 3. Automatically applies cross-platform system bar sanitization (crops status/nav bars for iOS frames; keeps native for Android).
-4. Generates high-converting marketing copy with Gemini Vision AI.
+4. Generates high-converting marketing copy with Multi-Provider Vision AI (Anthropic Claude, OpenAI GPT-4o, or Google Gemini) or offline semantic copywriting.
 5. Populates `app-store-screenshots.json` and launches the Next.js visual editor.
 
 ### Mode 2: Manual Operator Mode (Terminal `[+]` Live Snapper)

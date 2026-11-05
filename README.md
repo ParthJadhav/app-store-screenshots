@@ -43,6 +43,27 @@ Example screenshots generated with this skill were accepted for [Bloom Coffee Sh
 
 Tip: when capturing source iPhone screenshots, the 6.1-inch simulator is usually the easiest starting point because it reduces manual image adjustment inside the frames.
 
+## 🤖 Universal AI Coding Agent & IDE Support
+
+This skill is designed as an agent-agnostic system standard conforming to the Open Skills specification. It runs natively across any modern AI coding assistant or IDE:
+
+| AI Agent / IDE | Discovery Path | Supported Multimodal Vision | Trigger Instruction |
+| :--- | :--- | :--- | :--- |
+| **Claude Code** (Anthropic) | `.claude/skills/app-store-screenshots` | Anthropic Claude 3.5 / 3.7 (`ANTHROPIC_API_KEY`) | *"Build App Store screenshots for my app"* |
+| **OpenAI Codex / ChatGPT** | `.agents/skills/app-store-screenshots` | OpenAI GPT-4o / GPT-4o-mini (`OPENAI_API_KEY`) | *"Generate screenshots with appstore-screenshot-generator"* |
+| **Cursor / Windsurf** | `.agents/skills/app-store-screenshots` | Claude, GPT-4o, or Gemini | In Composer / Cascade: *"Run screenshot pipeline"* |
+| **Google Antigravity / Gemini** | `.agents/skills/` or `~/.gemini/config/skills` | Google Gemini 1.5 / 2.0 Flash (`GEMINI_API_KEY`) | *"Launch appstore-screenshot-generator"* |
+| **OpenCode / Aider / GitHub Copilot** | Workspace root CLI | Offline Semantic Engine (Zero-API-key fallback) | `npm run pipeline` or `npm run capture:manual` |
+
+### Multi-Provider Environment Setup (`.env`)
+You can supply an API key from **any** major provider, or use the tool completely offline:
+```env
+# Choose any provider (auto-detected):
+ANTHROPIC_API_KEY=your_claude_key
+OPENAI_API_KEY=your_openai_key
+GEMINI_API_KEY=your_gemini_key
+```
+
 ## Install
 
 ### Using npx skills
