@@ -890,7 +890,8 @@
   "meta": {
     "appName": "Roamlu",
     "lastModified": "2026-10-21T13:55:52.111Z",
-    "stylePreset": "clean-light"
+    "stylePreset": "clean-light",
+    "appId": "com.app.roamlu"
   },
   "globalStyles": {
     "fontFamily": "Inter",

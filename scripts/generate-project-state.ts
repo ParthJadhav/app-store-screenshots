@@ -23,7 +23,8 @@ export function buildAppStoreScreenshotsJson(
   appName: string,
   stylePreset: string,
   accentColor: string,
-  slides: SlideConfig[]
+  slides: SlideConfig[],
+  appId?: string
 ) {
   const templatePath = path.resolve(process.cwd(), "template/app-store-screenshots.json");
   const publicScreenshotsDir = path.resolve(process.cwd(), "template/public/screenshots");
@@ -136,6 +137,7 @@ export function buildAppStoreScreenshotsJson(
     },
     meta: {
       appName: appName || "Finance App",
+      appId: appId || "default-app",
       lastModified: new Date().toISOString(),
       stylePreset: stylePreset || "clean-light"
     },

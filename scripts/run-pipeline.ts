@@ -121,7 +121,8 @@ async function run() {
     config.marketing.appName || config.app.appId.split(".").pop()?.toUpperCase() || "MY APP",
     config.marketing.themePreset || "clean-light",
     config.marketing.accentColor || "#1E3A8A",
-    generatedSlides
+    generatedSlides,
+    config.app?.appId
   );
 
   // Also save a copy inside the dedicated project folder
