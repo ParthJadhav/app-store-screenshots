@@ -57,18 +57,18 @@ export function detectAndroidInsets(
     } catch {}
   }
 
-  // Fallback heuristic based on standard Android aspect ratios
-  // Status bar is typically ~4.0% to 4.5% of height (e.g. 98-108px on 2400)
-  // Navigation bar is typically ~4.5% to 5.0% of height (e.g. 108-120px on 2400)
+  // Fallback heuristic based on modern mobile aspect ratios
+  // Top: Android status bar (clock/wifi/battery) is ~4.0% of height (e.g. 90-96px on 2340/2400)
+  // Bottom: Set to 0 to prevent cutting into the app's in-app bottom navigation bar/tabs.
   return {
-    top: Math.round(imageHeight * 0.042),
-    bottom: Math.round(imageHeight * 0.048)
+    top: Math.round(imageHeight * 0.040),
+    bottom: 0
   };
 }
 
 /**
- * Crops an Android screenshot to remove the Android status bar and navigation bar,
- * leaving pure clean app content ready for Apple App Store / iPhone frames.
+ * Crops an Android screenshot to remove the Android status bar while keeping
+ * the app's in-app bottom navigation bar/tabs 100% intact for Apple iPhone frames.
  */
 export async function cropAndroidForIos(
   inputPath: string,
@@ -79,8 +79,8 @@ export async function cropAndroidForIos(
   const width = metadata.width || 1080;
   const height = metadata.height || 2400;
 
-  const topCrop = insets?.top ?? Math.round(height * 0.042);
-  const bottomCrop = insets?.bottom ?? Math.round(height * 0.048);
+  const topCrop = insets?.top ?? Math.round(height * 0.040);
+  const bottomCrop = insets?.bottom ?? 0;
   const contentHeight = Math.max(100, height - topCrop - bottomCrop);
 
   // Extract clean app safe area

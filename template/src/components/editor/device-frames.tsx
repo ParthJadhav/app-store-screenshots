@@ -105,8 +105,8 @@ export function Phone({ src, alt = "", style, hideEmpty }: FrameProps) {
                   ? {
                       display: "block",
                       width: "100%",
-                      height: "109.5%",
-                      marginTop: "-4.5%",
+                      height: "104%",
+                      marginTop: "-4%",
                       objectFit: "cover",
                     }
                   : {

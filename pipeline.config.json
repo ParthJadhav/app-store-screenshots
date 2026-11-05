@@ -1,55 +1,18 @@
 {
   "app": {
     "platform": "android",
-    "appId": "com.app.roamlu",
+    "appId": "adhkar",
     "auth": {
-      "hasAuth": true,
-      "credentials": {
-        "email": "demo.user@example.com",
-        "password": "Password123!"
-      },
-      "hints": "Tap I have an account, enter email and password, minimize keyboard, tap Sign in."
+      "hasAuth": false,
+      "hints": "Auto-fill, validate fields, minimize keyboard, tap Login, and confirm transition to Dashboard."
     }
   },
-  "captureMode": "auto-lifecycle",
-  "captureGoals": [
-    {
-      "target": "Splash Screen",
-      "instruction": "Fresh launch splash"
-    },
-    {
-      "target": "Login Screen",
-      "instruction": "Sign-in credentials page before text input"
-    },
-    {
-      "target": "Dashboard",
-      "instruction": "Roamlu primary home dashboard"
-    },
-    {
-      "target": "Data",
-      "instruction": "Global eSIM data plans"
-    },
-    {
-      "target": "Calls",
-      "instruction": "International calls & virtual numbers"
-    },
-    {
-      "target": "Keypad",
-      "instruction": "Dialer keypad for outbound calling"
-    },
-    {
-      "target": "VPN",
-      "instruction": "Encrypted VPN Wi-Fi protection"
-    },
-    {
-      "target": "Account",
-      "instruction": "Account profile and roaming settings"
-    }
-  ],
+  "captureMode": "manual",
+  "captureGoals": [],
   "marketing": {
-    "appName": "Roamlu",
-    "shortDescription": "Stay connected worldwide with high-speed travel eSIMs, international calling, and secure VPN.",
+    "appName": "Adhkar",
+    "shortDescription": "Fast, intuitive, and modern mobile experience.",
     "themePreset": "clean-light",
-    "accentColor": "#EA580C"
+    "accentColor": "#1E3A8A"
   }
 }

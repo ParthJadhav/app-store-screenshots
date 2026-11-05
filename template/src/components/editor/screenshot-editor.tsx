@@ -143,6 +143,14 @@ export function ScreenshotEditor() {
     // effect from re-firing when slidesByDevice churns without path changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, framesLoaded, assetSig]);
+  // Safety fallback: ensure editor mounts within 2s even if image preloading is slow
+  React.useEffect(() => {
+    const timer = setTimeout(() => {
+      setReady(true);
+    }, 2000);
+    return () => clearTimeout(timer);
+  }, []);
+
 
   // Surface storage failures (quota exceeded etc.) so the user knows their work isn't safe.
   React.useEffect(() => {
@@ -1098,9 +1106,13 @@ function useFrameAssets() {
   const [loaded, setLoaded] = React.useState(false);
   React.useEffect(() => {
     let cancelled = false;
+    const safety = setTimeout(() => {
+      if (!cancelled) setLoaded(true);
+    }, 2000);
+
     void (async () => {
       try {
-        const resp = await fetch("/api/frames", { cache: "no-store", signal: AbortSignal.timeout(15000) });
+        const resp = await fetch("/api/frames", { cache: "no-store", signal: AbortSignal.timeout(3000) });
         const json = (await resp.json()) as {
           ok: boolean;
           frames?: Partial<Record<FrameFile, MeasuredFrame>>;
@@ -1120,7 +1132,10 @@ function useFrameAssets() {
       }
       if (!cancelled) setLoaded(true);
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+      clearTimeout(safety);
+    };
   }, []);
   return loaded;
 }

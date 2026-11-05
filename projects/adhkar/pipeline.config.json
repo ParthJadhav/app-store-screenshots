@@ -1,0 +1,18 @@
+{
+  "app": {
+    "platform": "android",
+    "appId": "adhkar",
+    "auth": {
+      "hasAuth": false,
+      "hints": "Auto-fill, validate fields, minimize keyboard, tap Login, and confirm transition to Dashboard."
+    }
+  },
+  "captureMode": "manual",
+  "captureGoals": [],
+  "marketing": {
+    "appName": "Adhkar",
+    "shortDescription": "Fast, intuitive, and modern mobile experience.",
+    "themePreset": "clean-light",
+    "accentColor": "#1E3A8A"
+  }
+}

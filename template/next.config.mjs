@@ -10,6 +10,14 @@ const nextConfig = {
   turbopack: {
     root: __dirname,
   },
+  allowedDevOrigins: [
+    "100.74.184.22",
+    "100.74.184.22:3000",
+    "localhost",
+    "localhost:3000",
+    "127.0.0.1",
+    "127.0.0.1:3000",
+  ],
 };
 
 export default nextConfig;

@@ -8,17 +8,17 @@ export interface SystemBarInsets {
 }
 
 /**
- * Standard Android status bar (~4.2%) and navigation bar (~4.8%) crop
+ * Standard Android status bar (~4.0%) crop, preserving in-app bottom navigation bar
  */
 export function getAndroidInsets(height: number): SystemBarInsets {
   return {
-    top: Math.round(height * 0.042),
-    bottom: Math.round(height * 0.048),
+    top: Math.round(height * 0.040),
+    bottom: 0,
   };
 }
 
 /**
- * Crop status bar and nav bar for Apple App Store / iPhone compliance
+ * Crop status bar for Apple App Store / iPhone compliance, keeping bottom nav bar intact
  */
 export async function cropAndroidForIos(
   inputPath: string,
@@ -31,7 +31,7 @@ export async function cropAndroidForIos(
 
   const defaultInsets = getAndroidInsets(height);
   const topInset = insets?.top ?? defaultInsets.top;
-  const bottomInset = insets?.bottom ?? defaultInsets.bottom;
+  const bottomInset = insets?.bottom ?? 0;
 
   const croppedHeight = Math.max(100, height - topInset - bottomInset);
 
