@@ -1,3 +1,4 @@
+import { processScreenshotCrossPlatform } from "./system-bar-cropper.js";
 // scripts/agent-executor.ts
 import { execSync } from "child_process";
 import * as fs from "fs";
@@ -78,12 +79,13 @@ function sleep(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-function saveDualScreenshot(
+async function saveDualScreenshot(
   adbCmd: string,
   slideIndex: number,
   projectScreenshotsDir: string,
-  templateScreenshotsDir: string
-): boolean {
+  templateScreenshotsDir: string,
+  sourcePlatform: "android" | "ios" = "android"
+): Promise<boolean> {
   const fileName = `slide-${slideIndex}.png`;
   const projectDest = path.join(projectScreenshotsDir, fileName);
   const templateDest = path.join(templateScreenshotsDir, fileName);
@@ -95,9 +97,22 @@ function saveDualScreenshot(
 
     if (fs.existsSync(projectDest) && fs.statSync(projectDest).size > 1000) {
       fs.copyFileSync(projectDest, templateDest);
+
+      // Auto-generate store-sanitized iOS and Android variants
+      const projectIosDest = path.join(projectScreenshotsDir, `slide-${slideIndex}-ios.png`);
+      const projectAndroidDest = path.join(projectScreenshotsDir, `slide-${slideIndex}-android.png`);
+      const templateIosDest = path.join(templateScreenshotsDir, `slide-${slideIndex}-ios.png`);
+      const templateAndroidDest = path.join(templateScreenshotsDir, `slide-${slideIndex}-android.png`);
+
+      await processScreenshotCrossPlatform(projectDest, projectIosDest, projectAndroidDest, sourcePlatform, "current_screen.xml");
+      if (fs.existsSync(projectIosDest)) fs.copyFileSync(projectIosDest, templateIosDest);
+      if (fs.existsSync(projectAndroidDest)) fs.copyFileSync(projectAndroidDest, templateAndroidDest);
+
       return true;
     }
-  } catch {}
+  } catch (err) {
+    console.warn("   ⚠ Cross-platform cropping notice:", err);
+  }
   return false;
 }
 
@@ -322,7 +337,7 @@ async function main() {
       execSync(`${adbCmd} shell monkey -p ${config.app.appId} -c android.intent.category.LAUNCHER 1`, { stdio: "ignore" });
     }, 600, 10000);
 
-    saveDualScreenshot(adbCmd, slideIndex, projectScreenshotsDir, templateScreenshotsDir);
+    await saveDualScreenshot(adbCmd, slideIndex, projectScreenshotsDir, templateScreenshotsDir, (config.app.platform as "android" | "ios") || "android");
     console.log(`   ✓ [Splash Screen] Captured -> slide-${slideIndex}.png`);
     slideIndex++;
 
@@ -385,7 +400,7 @@ async function main() {
       console.log(`\n[Screen ${slideIndex}] Verifying pristine Login Screen (before text input)...`);
       await waitForUiCondition(adbCmd, nodes => identifyScreen(nodes) === "login", 12000, 800);
       await sleep(600);
-      saveDualScreenshot(adbCmd, slideIndex, projectScreenshotsDir, templateScreenshotsDir);
+      await saveDualScreenshot(adbCmd, slideIndex, projectScreenshotsDir, templateScreenshotsDir, (config.app.platform as "android" | "ios") || "android");
       console.log(`   ✓ [Login Screen (Pristine)] Captured -> slide-${slideIndex}.png`);
       slideIndex++;
 
@@ -408,7 +423,7 @@ async function main() {
       console.log(`\n[Screen ${slideIndex}] Capturing Dashboard Screen...`);
       await waitForUiCondition(adbCmd, nodes => identifyScreen(nodes) === "dashboard", 12000, 800);
       await sleep(800);
-      saveDualScreenshot(adbCmd, slideIndex, projectScreenshotsDir, templateScreenshotsDir);
+      await saveDualScreenshot(adbCmd, slideIndex, projectScreenshotsDir, templateScreenshotsDir, (config.app.platform as "android" | "ios") || "android");
       console.log(`   ✓ [Dashboard Screen] Captured -> slide-${slideIndex}.png`);
       slideIndex++;
     } else {
@@ -416,7 +431,7 @@ async function main() {
       console.log(`\n[Screen ${slideIndex}] Waiting for Main / Home Screen to settle...`);
       await waitForUiCondition(adbCmd, nodes => nodes.length > 3, 10000, 800);
       await sleep(800);
-      saveDualScreenshot(adbCmd, slideIndex, projectScreenshotsDir, templateScreenshotsDir);
+      await saveDualScreenshot(adbCmd, slideIndex, projectScreenshotsDir, templateScreenshotsDir, (config.app.platform as "android" | "ios") || "android");
       console.log(`   ✓ [Main / Home Screen] Captured -> slide-${slideIndex}.png`);
       slideIndex++;
     }
@@ -429,7 +444,7 @@ async function main() {
         const ans = await rl.question(`\n[Screen ${slideIndex}] Press [ENTER] to capture current screen (or 'q' to stop): `);
         if (ans.trim().toLowerCase() === "q") break;
 
-        saveDualScreenshot(adbCmd, slideIndex, projectScreenshotsDir, templateScreenshotsDir);
+        await saveDualScreenshot(adbCmd, slideIndex, projectScreenshotsDir, templateScreenshotsDir, (config.app.platform as "android" | "ios") || "android");
         console.log(`   ✓ Captured screen -> slide-${slideIndex}.png`);
         slideIndex++;
       }
@@ -466,7 +481,7 @@ async function main() {
           }, 450, 4000);
 
           await sleep(600);
-          saveDualScreenshot(adbCmd, slideIndex, projectScreenshotsDir, templateScreenshotsDir);
+          await saveDualScreenshot(adbCmd, slideIndex, projectScreenshotsDir, templateScreenshotsDir, (config.app.platform as "android" | "ios") || "android");
           console.log(`   ✓ [${tabName}] Captured -> slide-${slideIndex}.png`);
           slideIndex++;
 
@@ -487,7 +502,7 @@ async function main() {
               const dialerState = identifyScreen(dialerNodes);
               console.log(`   • [Screen Check Passed] Keypad state: [${dialerState.toUpperCase()}]`);
 
-              saveDualScreenshot(adbCmd, slideIndex, projectScreenshotsDir, templateScreenshotsDir);
+              await saveDualScreenshot(adbCmd, slideIndex, projectScreenshotsDir, templateScreenshotsDir, (config.app.platform as "android" | "ios") || "android");
               console.log(`   ✓ [Dialer Keypad Screen] Captured -> slide-${slideIndex}.png`);
               slideIndex++;
 
@@ -519,7 +534,7 @@ async function main() {
             execSync(`${adbCmd} shell input tap ${slot.x} ${slot.y}`, { stdio: "ignore" });
           }, 450, 4000);
 
-          saveDualScreenshot(adbCmd, slideIndex, projectScreenshotsDir, templateScreenshotsDir);
+          await saveDualScreenshot(adbCmd, slideIndex, projectScreenshotsDir, templateScreenshotsDir, (config.app.platform as "android" | "ios") || "android");
           console.log(`   ✓ [${slot.name}] Captured -> slide-${slideIndex}.png`);
           slideIndex++;
         }

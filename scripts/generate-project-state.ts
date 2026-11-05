@@ -26,9 +26,10 @@ export function buildAppStoreScreenshotsJson(
   slides: SlideConfig[]
 ) {
   const templatePath = path.resolve(process.cwd(), "template/app-store-screenshots.json");
+  const publicScreenshotsDir = path.resolve(process.cwd(), "template/public/screenshots");
 
-  // Map the high-level layoutVariant to Next.js canvas layouts & transforms
-  const templateSlides = slides.map((s, idx) => {
+  // Helper to generate a slide object with platform-targeted screenshot
+  const createSlideObject = (s: SlideConfig, idx: number, platform: "ios" | "android") => {
     let layout: "hero" | "device-bottom" | "device-top" | "two-devices" | "no-device" = "device-bottom";
     let rot = 0;
     let devX = 145;
@@ -56,12 +57,23 @@ export function buildAppStoreScreenshotsJson(
       devX = 200;
     }
 
+    // Determine platform-specific sanitized screenshot
+    const iosFileName = `slide-${idx + 1}-ios.png`;
+    const androidFileName = `slide-${idx + 1}-android.png`;
+
+    let screenshotPath = `/screenshots/${s.screenshotFileName}`;
+    if (platform === "ios" && fs.existsSync(path.join(publicScreenshotsDir, iosFileName))) {
+      screenshotPath = `/screenshots/${iosFileName}`;
+    } else if (platform === "android" && fs.existsSync(path.join(publicScreenshotsDir, androidFileName))) {
+      screenshotPath = `/screenshots/${androidFileName}`;
+    }
+
     const slideObj: any = {
       id: `s_pipeline_${idx + 1}`,
       layout,
       label: { en: s.topLabel.toUpperCase() },
       headline: { en: s.headline },
-      screenshot: `/screenshots/${s.screenshotFileName}`,
+      screenshot: screenshotPath,
       transforms: {
         device: {
           x: devX,
@@ -100,7 +112,10 @@ export function buildAppStoreScreenshotsJson(
     }
 
     return slideObj;
-  });
+  };
+
+  const templateSlidesIos = slides.map((s, idx) => createSlideObject(s, idx, "ios"));
+  const templateSlidesAndroid = slides.map((s, idx) => createSlideObject(s, idx, "android"));
 
   const projectState = {
     schemaVersion: 2,
@@ -113,8 +128,11 @@ export function buildAppStoreScreenshotsJson(
     orientation: "portrait",
     appIcon: "/mockup.png",
     slidesByDevice: {
-      iphone: templateSlides,
-      android: templateSlides
+      iphone: templateSlidesIos,
+      ipad: templateSlidesIos,
+      android: templateSlidesAndroid,
+      "android-7": templateSlidesAndroid,
+      "android-10": templateSlidesAndroid
     },
     meta: {
       appName: appName || "Finance App",

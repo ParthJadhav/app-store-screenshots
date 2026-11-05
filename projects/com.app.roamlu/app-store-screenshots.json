@@ -1,7 +1,8 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "appName": "Roamlu",
-  "themeId": "clean-light",
+  "themeId": "toybox-primary",
+  "fontId": "futura",
   "connectedCanvas": true,
   "locales": [
     "en"
@@ -14,6 +15,103 @@
     "iphone": [
       {
         "id": "s_pipeline_1",
+        "layout": "device-bottom",
+        "label": {
+          "en": "ROAMLU"
+        },
+        "headline": {
+          "en": "Welcome to\nRoamlu"
+        },
+        "screenshot": "/screenshots/slide-1-ios.png"
+      },
+      {
+        "id": "s_pipeline_2",
+        "layout": "device-top",
+        "label": {
+          "en": "SECURE ACCESS"
+        },
+        "headline": {
+          "en": "Seamless Sign-In &\nAccount Security"
+        },
+        "screenshot": "/screenshots/slide-2-ios.png"
+      },
+      {
+        "id": "s_pipeline_3",
+        "layout": "device-bottom",
+        "label": {
+          "en": "OVERVIEW"
+        },
+        "headline": {
+          "en": "Live Activity &\nInstant Insights"
+        },
+        "screenshot": "/screenshots/slide-3-ios.png"
+      },
+      {
+        "id": "s_pipeline_4",
+        "layout": "device-top",
+        "label": {
+          "en": "GLOBAL ESIM DATA"
+        },
+        "headline": {
+          "en": "Instant High-Speed Data\nIn 150+ Countries"
+        },
+        "screenshot": "/screenshots/slide-4-ios.png"
+      },
+      {
+        "id": "s_pipeline_5",
+        "layout": "device-bottom",
+        "label": {
+          "en": "INTERNATIONAL CALLS"
+        },
+        "headline": {
+          "en": "Get Local Numbers\nWithout a SIM Swap"
+        },
+        "screenshot": "/screenshots/slide-5-ios.png"
+      },
+      {
+        "id": "s_pipeline_6",
+        "layout": "device-top",
+        "label": {
+          "en": "GLOBAL KEYPAD"
+        },
+        "headline": {
+          "en": "Crystal-Clear VoIP\n& Low-Cost Calls"
+        },
+        "screenshot": "/screenshots/slide-6-ios.png"
+      },
+      {
+        "id": "s_pipeline_8",
+        "layout": "device-bottom",
+        "label": {
+          "en": "ACCOUNT & SETTINGS"
+        },
+        "headline": {
+          "en": "Manage eSIMs, Wallets\n& Roaming Controls"
+        },
+        "screenshot": "/screenshots/slide-7-ios.png",
+        "transforms": {
+          "device": {
+            "x": 154.08479999999963,
+            "y": 745.68,
+            "width": 1011.8303999999999,
+            "height": 2064.96,
+            "rotation": 0,
+            "zIndex": 3
+          },
+          "caption": {
+            "x": 105.6000988820615,
+            "y": 101.4400018655306,
+            "width": 1109,
+            "height": 774,
+            "rotation": 0,
+            "zIndex": 4
+          }
+        }
+      }
+    ],
+    "android": [
+      {
+        "id": "s_pipeline_1",
         "layout": "hero",
         "label": {
           "en": "ROAMLU"
@@ -21,7 +119,7 @@
         "headline": {
           "en": "Welcome to\nRoamlu"
         },
-        "screenshot": "/screenshots/slide-1.png",
+        "screenshot": "/screenshots/slide-1-android.png",
         "transforms": {
           "device": {
             "x": 145,
@@ -50,7 +148,7 @@
         "headline": {
           "en": "Seamless Sign-In &\nAccount Security"
         },
-        "screenshot": "/screenshots/slide-2.png",
+        "screenshot": "/screenshots/slide-2-android.png",
         "transforms": {
           "device": {
             "x": -250,
@@ -79,7 +177,7 @@
         "headline": {
           "en": "Live Activity &\nInstant Insights"
         },
-        "screenshot": "/screenshots/slide-3.png",
+        "screenshot": "/screenshots/slide-3-android.png",
         "transforms": {
           "device": {
             "x": 450,
@@ -108,7 +206,7 @@
         "headline": {
           "en": "Instant High-Speed Data\nIn 150+ Countries"
         },
-        "screenshot": "/screenshots/slide-4.png",
+        "screenshot": "/screenshots/slide-4-android.png",
         "transforms": {
           "device": {
             "x": 200,
@@ -137,7 +235,7 @@
         "headline": {
           "en": "Get Local Numbers\nWithout a SIM Swap"
         },
-        "screenshot": "/screenshots/slide-5.png",
+        "screenshot": "/screenshots/slide-5-android.png",
         "transforms": {
           "device": {
             "x": -250,
@@ -166,7 +264,7 @@
         "headline": {
           "en": "Crystal-Clear VoIP\n& Low-Cost Calls"
         },
-        "screenshot": "/screenshots/slide-6.png",
+        "screenshot": "/screenshots/slide-6-android.png",
         "transforms": {
           "device": {
             "x": 145,
@@ -195,7 +293,7 @@
         "headline": {
           "en": "Encrypted Privacy On\nAny Public Wi-Fi"
         },
-        "screenshot": "/screenshots/slide-7.png",
+        "screenshot": "/screenshots/slide-7-android.png",
         "transforms": {
           "device": {
             "x": 450,
@@ -224,7 +322,7 @@
         "headline": {
           "en": "Manage eSIMs, Wallets\n& Roaming Controls"
         },
-        "screenshot": "/screenshots/slide-8.png",
+        "screenshot": "/screenshots/slide-8-android.png",
         "transforms": {
           "device": {
             "x": 200,
@@ -245,238 +343,518 @@
         }
       }
     ],
-    "android": [
+    "ipad": [
       {
-        "id": "s_pipeline_1",
+        "id": "s_mvi6i0ik_a",
         "layout": "hero",
         "label": {
-          "en": "ROAMLU"
+          "en": "MEET YOUR APP"
         },
         "headline": {
-          "en": "Welcome to\nRoamlu"
+          "en": "Made for\nthe big screen."
         },
-        "screenshot": "/screenshots/slide-1.png",
-        "transforms": {
-          "device": {
-            "x": 145,
-            "y": 920,
-            "width": 950,
-            "height": 1950,
-            "rotation": 0,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1090,
-            "height": 700,
-            "rotation": 0,
-            "zIndex": 4
-          }
-        }
+        "screenshot": ""
       },
       {
-        "id": "s_pipeline_2",
+        "id": "s_mvi6i0ik_b",
         "layout": "device-bottom",
         "label": {
-          "en": "SECURE ACCESS"
+          "en": "FEATURE 01"
         },
         "headline": {
-          "en": "Seamless Sign-In &\nAccount Security"
+          "en": "Built for\nfocus."
         },
-        "screenshot": "/screenshots/slide-2.png",
-        "transforms": {
-          "device": {
-            "x": -250,
-            "y": 920,
-            "width": 950,
-            "height": 1950,
-            "rotation": 12,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1090,
-            "height": 700,
-            "rotation": 0,
-            "zIndex": 4
-          }
-        }
+        "screenshot": ""
       },
       {
-        "id": "s_pipeline_3",
-        "layout": "two-devices",
+        "id": "s_mvi6i0ik_c",
+        "layout": "device-top",
         "label": {
-          "en": "OVERVIEW"
+          "en": "FEATURE 02"
         },
         "headline": {
-          "en": "Live Activity &\nInstant Insights"
+          "en": "Always within reach."
         },
-        "screenshot": "/screenshots/slide-3.png",
-        "transforms": {
-          "device": {
-            "x": 450,
-            "y": 920,
-            "width": 950,
-            "height": 1950,
-            "rotation": -12,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1090,
-            "height": 700,
-            "rotation": 0,
-            "zIndex": 4
-          }
-        }
-      },
+        "screenshot": "",
+        "inverted": true
+      }
+    ],
+    "tvos": [
       {
-        "id": "s_pipeline_4",
-        "layout": "two-devices",
-        "label": {
-          "en": "GLOBAL ESIM DATA"
-        },
-        "headline": {
-          "en": "Instant High-Speed Data\nIn 150+ Countries"
-        },
-        "screenshot": "/screenshots/slide-4.png",
-        "transforms": {
-          "device": {
-            "x": 200,
-            "y": 920,
-            "width": 950,
-            "height": 1950,
-            "rotation": 6,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1090,
-            "height": 700,
-            "rotation": 0,
-            "zIndex": 4
-          }
-        }
-      },
-      {
-        "id": "s_pipeline_5",
-        "layout": "device-bottom",
-        "label": {
-          "en": "INTERNATIONAL CALLS"
-        },
-        "headline": {
-          "en": "Get Local Numbers\nWithout a SIM Swap"
-        },
-        "screenshot": "/screenshots/slide-5.png",
-        "transforms": {
-          "device": {
-            "x": -250,
-            "y": 920,
-            "width": 950,
-            "height": 1950,
-            "rotation": 12,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1090,
-            "height": 700,
-            "rotation": 0,
-            "zIndex": 4
-          }
-        }
-      },
-      {
-        "id": "s_pipeline_6",
+        "id": "s_mvi6i0ik_d",
         "layout": "hero",
         "label": {
-          "en": "GLOBAL KEYPAD"
+          "en": "MEET YOUR APP"
         },
         "headline": {
-          "en": "Crystal-Clear VoIP\n& Low-Cost Calls"
+          "en": "Made for\nthe living room."
         },
-        "screenshot": "/screenshots/slide-6.png",
-        "transforms": {
-          "device": {
-            "x": 145,
-            "y": 920,
-            "width": 950,
-            "height": 1950,
-            "rotation": 0,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1090,
-            "height": 700,
-            "rotation": 0,
-            "zIndex": 4
-          }
-        }
+        "screenshot": ""
       },
       {
-        "id": "s_pipeline_7",
-        "layout": "two-devices",
+        "id": "s_mvi6i0ik_e",
+        "layout": "split-landscape",
         "label": {
-          "en": "BUILT-IN VPN"
+          "en": "FEATURE 01"
         },
         "headline": {
-          "en": "Encrypted Privacy On\nAny Public Wi-Fi"
+          "en": "One idea\nper screen."
         },
-        "screenshot": "/screenshots/slide-7.png",
-        "transforms": {
-          "device": {
-            "x": 450,
-            "y": 920,
-            "width": 950,
-            "height": 1950,
-            "rotation": -12,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1090,
-            "height": 700,
-            "rotation": 0,
-            "zIndex": 4
-          }
-        }
+        "screenshot": ""
       },
       {
-        "id": "s_pipeline_8",
-        "layout": "two-devices",
+        "id": "s_mvi6i0ik_f",
+        "layout": "device-top",
         "label": {
-          "en": "ACCOUNT & SETTINGS"
+          "en": "FEATURE 02"
         },
         "headline": {
-          "en": "Manage eSIMs, Wallets\n& Roaming Controls"
+          "en": "Flip the contrast."
         },
-        "screenshot": "/screenshots/slide-8.png",
-        "transforms": {
-          "device": {
-            "x": 200,
-            "y": 920,
-            "width": 950,
-            "height": 1950,
-            "rotation": 6,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1090,
-            "height": 700,
-            "rotation": 0,
-            "zIndex": 4
-          }
-        }
+        "screenshot": "",
+        "inverted": true
+      },
+      {
+        "id": "s_mvi6i0ik_g",
+        "layout": "no-device",
+        "label": {
+          "en": "MORE"
+        },
+        "headline": {
+          "en": "And so\nmuch more."
+        },
+        "screenshot": ""
+      }
+    ],
+    "watchos": [
+      {
+        "id": "s_mvi6i0ik_h",
+        "layout": "hero",
+        "label": {
+          "en": "MEET YOUR APP"
+        },
+        "headline": {
+          "en": "On your\nwrist."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mvi6i0ik_i",
+        "layout": "device-bottom",
+        "label": {
+          "en": "FEATURE 01"
+        },
+        "headline": {
+          "en": "One glance.\nDone."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mvi6i0ik_j",
+        "layout": "device-top",
+        "label": {
+          "en": "FEATURE 02"
+        },
+        "headline": {
+          "en": "Always\nwith you."
+        },
+        "screenshot": "",
+        "inverted": true
+      }
+    ],
+    "carplay": [
+      {
+        "id": "s_mvi6i0ik_k",
+        "layout": "split-landscape",
+        "label": {
+          "en": "CARPLAY"
+        },
+        "headline": {
+          "en": "Eyes on\nthe road."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mvi6i0ik_l",
+        "layout": "device-bottom",
+        "label": {
+          "en": "FEATURE 01"
+        },
+        "headline": {
+          "en": "Everything, one tap away."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mvi6i0ik_m",
+        "layout": "device-top",
+        "label": {
+          "en": "FEATURE 02"
+        },
+        "headline": {
+          "en": "Made for every drive."
+        },
+        "screenshot": "",
+        "inverted": true
+      }
+    ],
+    "mac": [
+      {
+        "id": "s_mvi6i0ik_n",
+        "layout": "hero",
+        "label": {
+          "en": "MEET YOUR APP"
+        },
+        "headline": {
+          "en": "Made for\nyour Mac."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mvi6i0ik_o",
+        "layout": "split-landscape",
+        "label": {
+          "en": "FEATURE 01"
+        },
+        "headline": {
+          "en": "Everything in\none window."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mvi6i0ik_p",
+        "layout": "device-top",
+        "label": {
+          "en": "FEATURE 02"
+        },
+        "headline": {
+          "en": "One shortcut away."
+        },
+        "screenshot": "",
+        "inverted": true
+      },
+      {
+        "id": "s_mvi6i0ik_q",
+        "layout": "two-devices",
+        "label": {
+          "en": "FEATURE 03"
+        },
+        "headline": {
+          "en": "Work across windows."
+        },
+        "screenshot": "",
+        "screenshotSecondary": ""
+      },
+      {
+        "id": "s_mvi6i0ik_r",
+        "layout": "no-device",
+        "label": {
+          "en": "MORE"
+        },
+        "headline": {
+          "en": "And so\nmuch more."
+        },
+        "screenshot": ""
+      }
+    ],
+    "android-7": [
+      {
+        "id": "s_mvi6i0ik_s",
+        "layout": "hero",
+        "label": {
+          "en": "MEET YOUR APP"
+        },
+        "headline": {
+          "en": "Pocket-sized\npower."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mvi6i0ik_t",
+        "layout": "split-landscape",
+        "label": {
+          "en": "FEATURE 01"
+        },
+        "headline": {
+          "en": "Wide canvas,\nbigger ideas."
+        },
+        "screenshot": ""
+      }
+    ],
+    "android-10": [
+      {
+        "id": "s_mvi6i0ik_u",
+        "layout": "hero",
+        "label": {
+          "en": "MEET YOUR APP"
+        },
+        "headline": {
+          "en": "Made for\nthe big screen."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mvi6i0ik_v",
+        "layout": "split-landscape",
+        "label": {
+          "en": "FEATURE 01"
+        },
+        "headline": {
+          "en": "Wide canvas,\nbigger ideas."
+        },
+        "screenshot": ""
+      }
+    ],
+    "feature-graphic": [
+      {
+        "id": "s_mvi6i0ik_w",
+        "layout": "feature-graphic",
+        "label": {},
+        "headline": {
+          "en": "Your tagline goes here."
+        },
+        "screenshot": ""
+      }
+    ],
+    "duo-outer": [
+      {
+        "id": "s_mvi6i0ik_x",
+        "layout": "hero",
+        "label": {
+          "en": "MEET YOUR APP"
+        },
+        "headline": {
+          "en": "Everything,\none hand."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mvi6i0ik_y",
+        "layout": "device-bottom",
+        "label": {
+          "en": "FEATURE 01"
+        },
+        "headline": {
+          "en": "One idea\nper screen."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mvi6i0ik_z",
+        "layout": "two-devices",
+        "label": {
+          "en": "OPEN IT"
+        },
+        "headline": {
+          "en": "Open it for\nthe full view."
+        },
+        "screenshot": "",
+        "screenshotSecondary": ""
+      },
+      {
+        "id": "s_mvi6i0ik_10",
+        "layout": "device-top",
+        "label": {
+          "en": "FEATURE 02"
+        },
+        "headline": {
+          "en": "Flip the contrast."
+        },
+        "screenshot": "",
+        "inverted": true
+      },
+      {
+        "id": "s_mvi6i0ik_11",
+        "layout": "no-device",
+        "label": {
+          "en": "MORE"
+        },
+        "headline": {
+          "en": "And so\nmuch more."
+        },
+        "screenshot": ""
+      }
+    ],
+    "duo-outer-landscape": [
+      {
+        "id": "s_mvi6i0ik_12",
+        "layout": "hero",
+        "label": {
+          "en": "TURN IT"
+        },
+        "headline": {
+          "en": "Made for the wide view."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mvi6i0ik_13",
+        "layout": "split-landscape",
+        "label": {
+          "en": "FEATURE 01"
+        },
+        "headline": {
+          "en": "One idea\nper screen."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mvi6i0ik_14",
+        "layout": "device-top",
+        "label": {
+          "en": "FEATURE 02"
+        },
+        "headline": {
+          "en": "Flip the contrast."
+        },
+        "screenshot": "",
+        "inverted": true
+      }
+    ],
+    "duo-inner": [
+      {
+        "id": "s_mvi6i0ik_15",
+        "layout": "hero",
+        "label": {
+          "en": "UNFOLD IT"
+        },
+        "headline": {
+          "en": "Room for\nthe whole view."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mvi6i0ik_16",
+        "layout": "device-bottom",
+        "label": {
+          "en": "FEATURE 01"
+        },
+        "headline": {
+          "en": "One idea\nper screen."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mvi6i0ik_17",
+        "layout": "two-devices",
+        "label": {
+          "en": "FOLDED + OPEN"
+        },
+        "headline": {
+          "en": "Turn it, open it,\nkeep going."
+        },
+        "screenshot": "",
+        "screenshotSecondary": ""
+      },
+      {
+        "id": "s_mvi6i0ik_18",
+        "layout": "device-top",
+        "label": {
+          "en": "FEATURE 02"
+        },
+        "headline": {
+          "en": "Flip the contrast."
+        },
+        "screenshot": "",
+        "inverted": true
+      }
+    ],
+    "duo-inner-landscape": [
+      {
+        "id": "s_mvi6i0ik_19",
+        "layout": "hero",
+        "label": {
+          "en": "UNFOLD IT"
+        },
+        "headline": {
+          "en": "Lead with the two-pane view."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mvi6i0ik_1a",
+        "layout": "two-devices",
+        "label": {
+          "en": "FOLDED + OPEN"
+        },
+        "headline": {
+          "en": "Same moment, closed and open."
+        },
+        "screenshot": "",
+        "screenshotSecondary": ""
+      },
+      {
+        "id": "s_mvi6i0ik_1b",
+        "layout": "split-landscape",
+        "label": {
+          "en": "FEATURE 02"
+        },
+        "headline": {
+          "en": "One idea\nper screen."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mvi6i0ik_1c",
+        "layout": "device-top",
+        "label": {
+          "en": "FEATURE 03"
+        },
+        "headline": {
+          "en": "Show what only the wide screen can."
+        },
+        "screenshot": "",
+        "inverted": true
+      },
+      {
+        "id": "s_mvi6i0ik_1d",
+        "layout": "no-device",
+        "label": {
+          "en": "MORE"
+        },
+        "headline": {
+          "en": "And so much more."
+        },
+        "screenshot": ""
+      }
+    ],
+    "creative-universal": [
+      {
+        "id": "s_mvi6i0ik_1e",
+        "layout": "split-landscape",
+        "label": {
+          "en": "NEW"
+        },
+        "headline": {
+          "en": "Your app,\nat a glance."
+        },
+        "screenshot": ""
+      }
+    ],
+    "creative-header": [
+      {
+        "id": "s_mvi6i0ik_1f",
+        "layout": "split-landscape",
+        "label": {
+          "en": "NEW"
+        },
+        "headline": {
+          "en": "Your app,\nat a glance."
+        },
+        "screenshot": ""
+      }
+    ],
+    "creative-search": [
+      {
+        "id": "s_mvi6i0ik_1g",
+        "layout": "split-landscape",
+        "label": {
+          "en": "NEW"
+        },
+        "headline": {
+          "en": "Your app,\nat a glance."
+        },
+        "screenshot": ""
       }
     ]
   },
@@ -639,5 +1017,17 @@
         "calloutBadge": null
       }
     }
-  ]
+  ],
+  "scene": {
+    "backdrop": "dots",
+    "span": false,
+    "decoration": "sparkles",
+    "shadow": 57,
+    "glow": 14,
+    "tilt": -12,
+    "headlineWeight": 800,
+    "headlineCase": "as-typed",
+    "captionAlign": "center",
+    "headlineScale": 1.15
+  }
 }

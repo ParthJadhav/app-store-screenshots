@@ -13,13 +13,67 @@ type FrameProps = {
   hideEmpty?: boolean;
 };
 
+/**
+ * Clean Apple-compliant iOS Status Bar (9:41, Cellular, Wi-Fi, Battery)
+ * Displayed on iPhone frames when hosting Android or cross-platform captures
+ * to prevent App Store review rejection under Guideline 2.3.3.
+ */
+export function IosStatusBarOverlay({ color }: { color?: string }) {
+  return (
+    <div
+      aria-hidden
+      style={{
+        position: 'absolute',
+        top: '1.2%',
+        left: '5%',
+        right: '5%',
+        height: '3.2%',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        color: color || '#ffffff',
+        fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', sans-serif",
+        fontWeight: 600,
+        fontSize: '2.8cqw',
+        zIndex: 25,
+        pointerEvents: 'none',
+        textShadow: '0 1px 3px rgba(0,0,0,0.5)',
+      }}
+    >
+      <span style={{ letterSpacing: '-0.01em' }}>9:41</span>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '1.2cqw' }}>
+        {/* Cell signal (4 bars) */}
+        <svg width="1.2em" height="0.8em" viewBox="0 0 17 10" fill="currentColor" style={{ filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.4))' }}>
+          <rect x="0" y="7.5" width="2.5" height="2.5" rx="0.5" />
+          <rect x="4.5" y="5" width="2.5" height="5" rx="0.5" />
+          <rect x="9" y="2.5" width="2.5" height="7.5" rx="0.5" />
+          <rect x="13.5" y="0" width="2.5" height="10" rx="0.5" />
+        </svg>
+        {/* Wi-Fi */}
+        <svg width="1.2em" height="0.85em" viewBox="0 0 16 12" fill="currentColor" style={{ filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.4))' }}>
+          <path d="M8 11.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zm-3.8-4.2a5.4 5.4 0 0 1 7.6 0 .9.9 0 0 0 1.2-1.2 7.2 7.2 0 0 0-10 0 .9.9 0 1 0 1.2 1.2zm-3-3a9.6 9.6 0 0 1 13.6 0 .9.9 0 0 0 1.2-1.3 11.4 11.4 0 0 0-16 0 .9.9 0 1 0 1.2 1.3z" />
+        </svg>
+        {/* Battery */}
+        <div style={{ display: 'flex', alignItems: 'center' }}>
+          <div style={{ width: '1.6em', height: '0.82em', border: '1px solid currentColor', borderRadius: '0.22em', padding: '1px', boxSizing: 'border-box' }}>
+            <div style={{ width: '100%', height: '100%', background: 'currentColor', borderRadius: '0.12em' }} />
+          </div>
+          <div style={{ width: '1.5px', height: '0.35em', background: 'currentColor', borderRadius: '0 1px 1px 0' }} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // iPhone — uses pre-measured mockup.png overlay
 export function Phone({ src, alt = "", style, hideEmpty }: FrameProps) {
   const resolved = img(src);
+  // Auto-detect if source is an Android capture needing system bar crop
+  const isPreCroppedIos = src.includes("-ios");
+  const isAndroidSource = src.includes("-android") || src.includes("android") || (!isPreCroppedIos && !src.includes("apple") && !src.includes("iphone"));
+
   return (
     <div style={{ position: "relative", aspectRatio: "1022 / 2082", ...style }}>
-      {/* The screen layer covers the bezel's centre, so the exporter checks the
-          whole mockup (its visible bezel) rather than its hidden middle. */}
       <img
         src={img("/mockup.png")}
         alt=""
@@ -38,15 +92,36 @@ export function Phone({ src, alt = "", style, hideEmpty }: FrameProps) {
           height: `${PHONE_SCREEN.H}%`,
           borderRadius: `${PHONE_SCREEN.RX}% / ${PHONE_SCREEN.RY}%`,
           background: "#111",
+          containerType: "size",
         }}
       >
         {resolved ? (
-          <img
-            src={resolved}
-            alt={alt}
-            style={{ display: "block", width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }}
-            draggable={false}
-          />
+          <div style={{ position: "relative", width: "100%", height: "100%", overflow: "hidden" }}>
+            <img
+              src={resolved}
+              alt={alt}
+              style={
+                !isPreCroppedIos && isAndroidSource
+                  ? {
+                      display: "block",
+                      width: "100%",
+                      height: "109.5%",
+                      marginTop: "-4.5%",
+                      objectFit: "cover",
+                    }
+                  : {
+                      display: "block",
+                      width: "100%",
+                      height: "100%",
+                      objectFit: "cover",
+                      objectPosition: "top",
+                    }
+              }
+              draggable={false}
+            />
+            {/* Clean Apple-standard status bar overlay */}
+            <IosStatusBarOverlay />
+          </div>
         ) : hideEmpty ? null : (
           <EmptySlot />
         )}
@@ -57,6 +132,9 @@ export function Phone({ src, alt = "", style, hideEmpty }: FrameProps) {
 
 export function AndroidPhone({ src, alt = "", style, hideEmpty }: FrameProps) {
   const resolved = img(src);
+  // Detect if an iOS capture is placed inside an Android frame, requiring notch/home bar crop
+  const isIosSource = src.includes("-ios") || src.includes("iphone") || src.includes("apple");
+
   return (
     <div style={{ position: "relative", aspectRatio: "9 / 19.5", ...style }}>
       <div
@@ -94,15 +172,34 @@ export function AndroidPhone({ src, alt = "", style, hideEmpty }: FrameProps) {
             borderRadius: "5.5% / 2.6%",
             overflow: "hidden",
             background: "#000",
+            containerType: "size",
           }}
         >
           {resolved ? (
-            <img
-              src={resolved}
-              alt={alt}
-              style={{ display: "block", width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }}
-              draggable={false}
-            />
+            <div style={{ position: "relative", width: "100%", height: "100%", overflow: "hidden" }}>
+              <img
+                src={resolved}
+                alt={alt}
+                style={
+                  isIosSource
+                    ? {
+                        display: "block",
+                        width: "100%",
+                        height: "108.5%",
+                        marginTop: "-5%",
+                        objectFit: "cover",
+                      }
+                    : {
+                        display: "block",
+                        width: "100%",
+                        height: "100%",
+                        objectFit: "cover",
+                        objectPosition: "top",
+                      }
+                }
+                draggable={false}
+              />
+            </div>
           ) : hideEmpty ? null : (
             <EmptySlot />
           )}
