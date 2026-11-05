@@ -283,9 +283,10 @@ function deriveSemanticVisionCopy(
   slideIndex: number,
   totalSlides: number,
   appName: string,
-  marketing: any,
+  marketing?: any,
   goal?: { target: string; instruction: string }
 ): ScreenVisionResult {
+  const shortDesc = marketing?.shortDescription || "Fast, intuitive, and modern mobile experience.";
   const target = (goal?.target || "").toLowerCase();
   const instruction = (goal?.instruction || "").toLowerCase();
   const context = `${target} ${instruction}`;
@@ -309,7 +310,7 @@ function deriveSemanticVisionCopy(
     return {
       topLabel: `${appName.toUpperCase()}`,
       headline: `Welcome to\n${appName}`,
-      subtext: marketing.shortDescription || `The complete mobile solution engineered for speed, simplicity, and performance.`,
+      subtext: shortDesc || `The complete mobile solution engineered for speed, simplicity, and performance.`,
       layoutVariant: "device-center"
     };
   }
@@ -388,7 +389,7 @@ function deriveSemanticVisionCopy(
   return {
     topLabel: cleanTarget.toUpperCase(),
     headline: `Powerful ${cleanTarget}\nMade Effortless`,
-    subtext: marketing.shortDescription || `Designed for seamless performance and rapid daily execution.`,
+    subtext: shortDesc || `Designed for seamless performance and rapid daily execution.`,
     layoutVariant
   };
 }
@@ -407,8 +408,9 @@ export async function generateVisionMarketingCopy(
   const hasAnthropic = Boolean(env.ANTHROPIC_API_KEY);
   const hasOpenAI = Boolean(env.OPENAI_API_KEY);
   const hasGemini = Boolean(env.GEMINI_API_KEY || env.GOOGLE_API_KEY);
-  const appName = config.marketing?.appName || config.app?.appId?.split(".").pop()?.toUpperCase() || "MY APP";
-  const goals = config.captureGoals || [];
+  const appName = config?.marketing?.appName || config?.app?.appId?.split(".").pop()?.toUpperCase() || "MY APP";
+  const goals = config?.captureGoals || [];
+  const marketing = config?.marketing || {};
 
   if (hasAnthropic) {
     console.log(`[Vision Model] Anthropic Claude Vision API detected! Generating AI copy for ${files.length} screenshots...`);
@@ -435,7 +437,7 @@ export async function generateVisionMarketingCopy(
     }
 
     if (!result) {
-      result = deriveSemanticVisionCopy(fileName, i, files.length, appName, config.marketing, goal);
+      result = deriveSemanticVisionCopy(fileName, i, files.length, appName, marketing, goal);
     }
 
     slides.push({

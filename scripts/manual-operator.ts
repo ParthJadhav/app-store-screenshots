@@ -8,6 +8,7 @@ import { processScreenshotCrossPlatform } from "./system-bar-cropper.js";
 import { generateVisionMarketingCopy } from "./vision-copywriter.js";
 import { buildAppStoreScreenshotsJson } from "./generate-project-state.js";
 import { applyAutoThemeToProject } from "./auto-theme-detector.js";
+import { detectActivePackage, formatDefaultAppName } from "./interactive-prompt.js";
 
 function parseArgs(): { configPath: string; projectDir?: string; captureOnly: boolean } {
   const args = process.argv.slice(2);
@@ -81,8 +82,22 @@ async function runManualOperator() {
     } catch {}
   }
 
-  const appId = config?.app?.appId || "my-app";
-  const appName = config?.marketing?.appName || "App";
+  const detectedPkg = detectActivePackage(adbCmd);
+  const appId = config?.app?.appId || detectedPkg || "my-app";
+  const appName = config?.marketing?.appName || (detectedPkg ? formatDefaultAppName(detectedPkg) : "App");
+
+  if (!config.marketing) {
+    config.marketing = {
+      appName,
+      shortDescription: "Fast, intuitive, and modern mobile experience.",
+      themePreset: "clean-light",
+      accentColor: "#4F46E5"
+    };
+  }
+  if (!config.app) {
+    config.app = { appId, platform: "android" };
+  }
+
   const projectDir = argProjectDir || path.resolve(process.cwd(), "projects", appId);
   const projectScreenshotsDir = path.join(projectDir, "screenshots");
   const templateScreenshotsDir = path.resolve(process.cwd(), "template/public/screenshots");

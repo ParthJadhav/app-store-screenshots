@@ -123,11 +123,11 @@ async function run() {
 
   console.log("\n=== Step 3: Injecting State into app-store-screenshots.json ===");
   buildAppStoreScreenshotsJson(
-    config.marketing.appName || config.app.appId.split(".").pop()?.toUpperCase() || "MY APP",
-    config.marketing.themePreset || "clean-light",
-    config.marketing.accentColor || "#1E3A8A",
+    config?.marketing?.appName || config?.app?.appId?.split(".").pop()?.toUpperCase() || "MY APP",
+    config?.marketing?.themePreset || "clean-light",
+    config?.marketing?.accentColor || "#4F46E5",
     generatedSlides,
-    config.app?.appId
+    config?.app?.appId
   );
 
   // Auto-detect & apply AI color palette and matching theme
