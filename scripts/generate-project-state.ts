@@ -9,7 +9,7 @@ export interface SlideConfig {
   topLabel: string;
   headline: string;
   subtext: string;
-  layoutVariant?: "hero" | "device-bottom" | "device-center" | "callout-focus" | string;
+  layoutVariant?: "hero" | "device-bottom" | "device-center" | "two-devices" | "callout-focus" | string;
   callout?: {
     title: string;
     description: string;
@@ -29,25 +29,20 @@ export function buildAppStoreScreenshotsJson(
   const templatePath = path.resolve(process.cwd(), "template/app-store-screenshots.json");
   const publicScreenshotsDir = path.resolve(process.cwd(), "template/public/screenshots");
 
-  // Helper to generate a clean, store-approved single-device slide object per platform
+  // Helper to generate a clean, store-approved slide object with balanced single & multi-device rhythm
   const createSlideObject = (s: SlideConfig, idx: number, platform: "ios" | "android") => {
-    const isHero = idx === 0 || (idx === slides.length - 1 && slides.length > 3);
-    const layout: "hero" | "device-bottom" = isHero ? "hero" : "device-bottom";
-
-    // Platform-specific canvas sizing:
-    // iOS: 1242 x 2688 canvas -> 950 x 1950 device (76% width, 72% height)
-    // Android: 1080 x 1920 canvas -> 550 x 1190 device (51% width, 62% height - leaves ample headline headroom!)
-    const isAndroid = platform === "android";
-    const devW = isAndroid ? 550 : 950;
-    const devH = isAndroid ? 1190 : 1950;
-    const devX = isAndroid ? 265 : 145; // Centered: (1080 - 550)/2 = 265, (1242 - 950)/2 = 146
-    const devY = isAndroid ? (isHero ? 620 : 690) : (isHero ? 820 : 920);
-    const rot = 0; // 100% upright, maximum readability
-
-    const capX = isAndroid ? 80 : 100;
-    const capY = isAndroid ? 80 : 90;
-    const capW = isAndroid ? 920 : 1042;
-    const capH = isAndroid ? 520 : 600;
+    // Dynamic layout rhythm:
+    // - Slide 1 (Intro): Hero single device
+    // - Slide 2 (Key Feature): Two-devices composition (e.g. Scan + History)
+    // - Slide 3 & 4: Clean single device
+    // - Slide 5 (Core Insight): Two-devices composition (if deck has >= 5 slides)
+    // - Final Slide: Hero single device
+    let layout: "hero" | "device-bottom" | "two-devices" = "device-bottom";
+    if (idx === 0 || (idx === slides.length - 1 && slides.length > 3)) {
+      layout = "hero";
+    } else if (idx === 1 || (idx === 4 && slides.length >= 6)) {
+      layout = "two-devices";
+    }
 
     // Determine platform-specific sanitized screenshot
     const iosFileName = `slide-${idx + 1}-ios.png`;
@@ -66,25 +61,21 @@ export function buildAppStoreScreenshotsJson(
       label: { en: (s.topLabel || "FEATURE").toUpperCase() },
       headline: { en: s.headline || "Headline Goes Here" },
       screenshot: screenshotPath,
-      transforms: {
-        device: {
-          x: devX,
-          y: devY,
-          width: devW,
-          height: devH,
-          rotation: rot,
-          zIndex: 3,
-        },
-        caption: {
-          x: capX,
-          y: capY,
-          width: capW,
-          height: capH,
-          rotation: 0,
-          zIndex: 4,
-        },
-      },
     };
+
+    // If two-devices, pair with a complementary screen
+    if (layout === "two-devices") {
+      let secIndex = idx === 1 ? 1 : idx === 4 ? 6 : idx;
+      const secIos = `slide-${secIndex}-ios.png`;
+      const secAndroid = `slide-${secIndex}-android.png`;
+      if (platform === "ios" && fs.existsSync(path.join(publicScreenshotsDir, secIos))) {
+        slideObj.screenshotSecondary = `/screenshots/${secIos}`;
+      } else if (platform === "android" && fs.existsSync(path.join(publicScreenshotsDir, secAndroid))) {
+        slideObj.screenshotSecondary = `/screenshots/${secAndroid}`;
+      } else {
+        slideObj.screenshotSecondary = screenshotPath;
+      }
+    }
 
     if (s.callout) {
       slideObj.callout = {
@@ -92,14 +83,6 @@ export function buildAppStoreScreenshotsJson(
         focusY: s.callout.focusY > 1 ? s.callout.focusY / 100 : s.callout.focusY,
         zoom: s.callout.zoom || 1.8,
         shape: "circle",
-      };
-      slideObj.transforms.callout = {
-        x: isAndroid ? 480 : 680,
-        y: isAndroid ? 820 : 1150,
-        width: isAndroid ? 240 : 320,
-        height: isAndroid ? 240 : 320,
-        rotation: 0,
-        zIndex: 10,
       };
     }
 
@@ -112,14 +95,26 @@ export function buildAppStoreScreenshotsJson(
   const projectState = {
     schemaVersion: 3,
     appName: appName || "Mobile App",
-    themeId: stylePreset || "emerald-sanctuary",
-    fontId: "template-default",
-    connectedCanvas: false, // Clean isolated artboards per Apple & Google guidelines
+    themeId: stylePreset || "swiss-grid-bold",
+    fontId: "helvetica-neue",
+    connectedCanvas: false,
     locales: ["en"],
     locale: "en",
-    device: "iphone",
+    device: "android",
     orientation: "portrait",
     appIcon: "/mockup.png",
+    scene: {
+      backdrop: "grid",
+      span: false,
+      decoration: "none",
+      shadow: 28,
+      glow: 0,
+      tilt: 0,
+      headlineWeight: 700,
+      headlineScale: 0.95,
+      headlineCase: "as-typed",
+      captionAlign: "left",
+    },
     slidesByDevice: {
       iphone: templateSlidesIos,
       ipad: templateSlidesIos,
@@ -131,13 +126,13 @@ export function buildAppStoreScreenshotsJson(
       appName: appName || "Mobile App",
       appId: appId || "default-app",
       lastModified: new Date().toISOString(),
-      stylePreset: stylePreset || "emerald-sanctuary",
+      stylePreset: stylePreset || "swiss-grid-bold",
     },
     globalStyles: {
       fontFamily: "Inter",
-      backgroundColor: "#FBF8F2",
-      primaryColor: accentColor || "#14503C",
-      accentColor: accentColor || "#10B981",
+      backgroundColor: "#F2F1EC",
+      primaryColor: accentColor || "#C23B00",
+      accentColor: accentColor || "#C23B00",
       deviceFrame: "iphone-16-pro",
       showAppIcon: true,
       appIconPath: "/mockup.png",
@@ -145,5 +140,5 @@ export function buildAppStoreScreenshotsJson(
   };
 
   fs.writeFileSync(templatePath, JSON.stringify(projectState, null, 2), "utf-8");
-  console.log(`[State Generator] Successfully generated platform-optimized project state in ${templatePath}`);
+  console.log(`[State Generator] Successfully generated balanced rhythm deck in ${templatePath}`);
 }

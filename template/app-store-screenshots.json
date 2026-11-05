@@ -1,21 +1,21 @@
 {
   "schemaVersion": 3,
   "appName": "Faap Chassinc",
-  "themeId": "swiss-grid-bold",
+  "themeId": "emerald-sanctuary",
   "fontId": "helvetica-neue",
   "connectedCanvas": false,
   "locales": [
     "en"
   ],
   "locale": "en",
-  "device": "android",
+  "device": "iphone",
   "orientation": "portrait",
   "appIcon": "/mockup.png",
   "slidesByDevice": {
     "iphone": [
       {
         "id": "s_pipeline_1",
-        "layout": "device-bottom",
+        "layout": "hero",
         "label": {
           "en": "INSTANT SCANNER"
         },
@@ -26,14 +26,15 @@
       },
       {
         "id": "s_pipeline_2",
-        "layout": "device-bottom",
+        "layout": "two-devices",
         "label": {
           "en": "SCAN HISTORY"
         },
         "headline": {
           "en": "Track & Organize\nEvery Scan"
         },
-        "screenshot": "/screenshots/slide-2-ios.png"
+        "screenshot": "/screenshots/slide-2-ios.png",
+        "screenshotSecondary": "/screenshots/slide-1-ios.png"
       },
       {
         "id": "s_pipeline_3",
@@ -59,14 +60,15 @@
       },
       {
         "id": "s_pipeline_5",
-        "layout": "device-bottom",
+        "layout": "two-devices",
         "label": {
           "en": "SAFETY ANALYSIS"
         },
         "headline": {
           "en": "Clear Ingredients &\nHealth Ratings"
         },
-        "screenshot": "/screenshots/slide-5-ios.png"
+        "screenshot": "/screenshots/slide-5-ios.png",
+        "screenshotSecondary": "/screenshots/slide-6-ios.png"
       },
       {
         "id": "s_pipeline_6",
@@ -81,7 +83,7 @@
       },
       {
         "id": "s_pipeline_7",
-        "layout": "device-bottom",
+        "layout": "hero",
         "label": {
           "en": "HEALTHY LIVING"
         },
@@ -94,7 +96,7 @@
     "android": [
       {
         "id": "s_pipeline_1",
-        "layout": "device-bottom",
+        "layout": "hero",
         "label": {
           "en": "INSTANT SCANNER"
         },
@@ -105,14 +107,15 @@
       },
       {
         "id": "s_pipeline_2",
-        "layout": "device-bottom",
+        "layout": "two-devices",
         "label": {
           "en": "SCAN HISTORY"
         },
         "headline": {
           "en": "Track & Organize\nEvery Scan"
         },
-        "screenshot": "/screenshots/slide-2-android.png"
+        "screenshot": "/screenshots/slide-2-android.png",
+        "screenshotSecondary": "/screenshots/slide-1-android.png"
       },
       {
         "id": "s_pipeline_3",
@@ -138,14 +141,15 @@
       },
       {
         "id": "s_pipeline_5",
-        "layout": "device-bottom",
+        "layout": "two-devices",
         "label": {
           "en": "SAFETY ANALYSIS"
         },
         "headline": {
           "en": "Clear Ingredients &\nHealth Ratings"
         },
-        "screenshot": "/screenshots/slide-5-android.png"
+        "screenshot": "/screenshots/slide-5-android.png",
+        "screenshotSecondary": "/screenshots/slide-6-android.png"
       },
       {
         "id": "s_pipeline_6",
@@ -160,7 +164,7 @@
       },
       {
         "id": "s_pipeline_7",
-        "layout": "device-bottom",
+        "layout": "hero",
         "label": {
           "en": "HEALTHY LIVING"
         },
@@ -1230,17 +1234,5 @@
     "deviceFrame": "iphone-16-pro",
     "showAppIcon": true,
     "appIconPath": "/mockup.png"
-  },
-  "scene": {
-    "backdrop": "grid",
-    "span": false,
-    "decoration": "none",
-    "shadow": 28,
-    "glow": 0,
-    "tilt": 0,
-    "headlineWeight": 700,
-    "headlineScale": 0.95,
-    "headlineCase": "as-typed",
-    "captionAlign": "left"
   }
 }

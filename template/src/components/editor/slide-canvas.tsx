@@ -487,22 +487,27 @@ function getDefaultRects(
           height: deviceH,
         },
       };
-    case "two-devices":
+    case "two-devices": {
+      const duoSecW = smallW * 0.95;
+      const duoSecH = duoSecW / frameAspect;
+      const duoMainW = deviceW * 0.85;
+      const duoMainH = duoMainW / frameAspect;
       return {
         caption: { x: cW * 0.08, y: cH * 0.08, width: capW, height: capH, align: "center" },
         deviceSecondary: {
-          x: contain ? cW * 0.04 : -cW * 0.06,
-          y: contain ? cH - smallH - cH * 0.05 : Math.max(cH * 0.30, cH - smallH - cH * 0.05),
-          width: smallW,
-          height: smallH,
+          x: cW * 0.06,
+          y: Math.max(cH * 0.29, cH - duoSecH - cH * 0.04),
+          width: duoSecW,
+          height: duoSecH,
         },
         device: {
-          x: contain ? cW - deviceW * 0.9 - cW * 0.04 : cW - deviceW * 0.9 + cW * 0.06,
-          y: contain ? cH - (deviceW * 0.9) / frameAspect - cH * 0.05 : Math.max(cH * 0.28, cH - deviceH * 0.9 - cH * 0.02),
-          width: deviceW * 0.9,
-          height: (deviceW * 0.9) / frameAspect,
+          x: cW - duoMainW - cW * 0.06,
+          y: Math.max(cH * 0.25, cH - duoMainH - cH * 0.02),
+          width: duoMainW,
+          height: duoMainH,
         },
       };
+    }
     case "no-device":
       return {
         caption: {
