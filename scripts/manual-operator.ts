@@ -7,6 +7,7 @@ import { stdin as input, stdout as output } from "process";
 import { processScreenshotCrossPlatform } from "./system-bar-cropper.js";
 import { generateVisionMarketingCopy } from "./vision-copywriter.js";
 import { buildAppStoreScreenshotsJson } from "./generate-project-state.js";
+import { applyAutoThemeToProject } from "./auto-theme-detector.js";
 
 function parseArgs(): { configPath: string; projectDir?: string; captureOnly: boolean } {
   const args = process.argv.slice(2);
@@ -200,6 +201,11 @@ async function runManualOperator() {
     generatedSlides,
     appId
   );
+
+  // Auto-detect & apply AI color palette and matching theme
+  try {
+    await applyAutoThemeToProject(projectDir, path.resolve(process.cwd(), "template"));
+  } catch {}
 
   // Sync to project folder
   try {

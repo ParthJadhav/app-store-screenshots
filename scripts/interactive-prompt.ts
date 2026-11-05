@@ -36,7 +36,7 @@ export function detectActivePackage(adbCmd: string): string | null {
   try {
     const out = execSync(`${adbCmd} shell "dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'"`, {
       encoding: "utf-8",
-      stdio: ["pipe", "pipe", "ignore"]
+      stdio: ["pipe", "pipe", "ignore"],
     });
     const match = out.match(/u0\s+([a-zA-Z0-9_\.]+)\//);
     if (
@@ -52,17 +52,21 @@ export function detectActivePackage(adbCmd: string): string | null {
   return null;
 }
 
-function formatDefaultAppName(packageId: string): string {
+export function formatDefaultAppName(packageId: string): string {
   if (!packageId) return "My App";
-  const parts = packageId.split(".").filter(p => p !== "com" && p !== "app" && p !== "android" && p !== "org" && p !== "io");
+  const parts = packageId
+    .split(".")
+    .filter((p) => p !== "com" && p !== "app" && p !== "android" && p !== "org" && p !== "io");
   const words = (parts.length > 0 ? parts : packageId.split(".")).join(" ");
-  return words
-    .replace(/([a-z])([A-Z])/g, "$1 $2")
-    .replace(/[-_]/g, " ")
-    .split(" ")
-    .filter(Boolean)
-    .map(w => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(" ") || "My App";
+  return (
+    words
+      .replace(/([a-z])([A-Z])/g, "$1 $2")
+      .replace(/[-_]/g, " ")
+      .split(" ")
+      .filter(Boolean)
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(" ") || "My App"
+  );
 }
 
 export async function promptPipelineConfig(
@@ -72,142 +76,167 @@ export async function promptPipelineConfig(
   const rl = readline.createInterface({ input, output });
 
   console.log("\n==========================================================");
-  console.log("🚀 Autonomous Mobile Pipeline — Dynamic Project Setup");
+  console.log("🚀 Autonomous Mobile Pipeline — Project Setup Wizard");
   console.log("==========================================================");
 
-  // 1. Auto-detect active app from connected phone
+  // Auto-detect active app from connected phone
   const detectedPackage = detectActivePackage(adbCmd);
-  const fallbackAppId = detectedPackage || existingConfig?.app?.appId || "";
-
   if (detectedPackage) {
     console.log(`📱 Live Device Active App Detected: ${detectedPackage}`);
   }
 
-  // 2. Check if an existing project folder exists
-  let targetAppId = fallbackAppId;
-  let projectDir = targetAppId ? path.resolve(process.cwd(), "projects", targetAppId) : "";
-  let projectConfigPath = projectDir ? path.join(projectDir, "pipeline.config.json") : "";
-  let savedConfig: PipelineConfig | null = null;
+  // 1. CHOOSE EXECUTION MODE FIRST
+  console.log(`\n[1/3] Choose Execution Mode:`);
+  console.log(`      1) [Manual Operator Mode] (Recommended)`);
+  console.log(`         • Launch your app on your device freely`);
+  console.log(`         • Press [+] to snap any screen at your own pace`);
+  console.log(`         • No bundle ID or login credentials required!`);
+  console.log(`      2) [Full Auto Lifecycle] (Autonomous AI Agent)`);
+  console.log(`         • Headless agent launches package, logs in, & explores screens`);
+  console.log(`         • Requires Target Android Package ID & credentials`);
+  console.log(`      3) [Interactive Guided Mode]`);
+  console.log(`      4) [Custom Screen List]`);
 
-  if (projectConfigPath && fs.existsSync(projectConfigPath)) {
-    try {
-      savedConfig = JSON.parse(fs.readFileSync(projectConfigPath, "utf-8"));
-    } catch {}
-  }
+  const modeAnswer = await rl.question(`      Select option (1, 2, 3, or 4) [1]: `);
+  const selectedMode = modeAnswer.trim() || "1";
 
-  // If existing project found, ask whether to auto-reuse or reconfigure
-  if (savedConfig && targetAppId) {
-    console.log(`\n📁 Existing Project Detected: projects/${targetAppId}/`);
-    console.log(`   • App Display Name : ${savedConfig.marketing?.appName || targetAppId}`);
-    console.log(`   • Saved Login Email: ${savedConfig.app?.auth?.credentials?.email || "None"}`);
-    console.log(`   • Capture Mode     : ${savedConfig.captureMode} (${savedConfig.captureGoals?.length || 4} screens)`);
-    console.log("\nWould you like to:");
-    console.log("   1) [Auto-Detect & Reuse] Run immediately using saved project settings (Default)");
-    console.log("   2) [Review / Modify] Adjust credentials, app name, or capture mode");
-    console.log("   3) [New Project] Create a new project folder for a different app");
+  // Check existing configs
+  const activeSaved = existingConfig;
+  const inferredAppName =
+    activeSaved?.marketing?.appName ||
+    (detectedPackage ? formatDefaultAppName(detectedPackage) : "Adhkar");
 
-    const choiceAnswer = await rl.question("\nSelect option (1, 2, or 3) [1]: ");
-    const choice = choiceAnswer.trim() || "1";
+  let targetAppId = detectedPackage || activeSaved?.app?.appId || "";
+  let captureMode: PipelineConfig["captureMode"] = "manual";
+  let hasAuth = false;
+  let credentials: { email?: string; password?: string } | undefined;
+  let captureGoals: PipelineConfig["captureGoals"] = [];
 
-    if (choice === "1") {
-      rl.close();
-      console.log(`\n✓ Auto-loaded existing project configuration for [${targetAppId}]`);
-      const pScreenshots = path.join(projectDir, "screenshots");
-      if (!fs.existsSync(pScreenshots)) fs.mkdirSync(pScreenshots, { recursive: true });
-      return { config: savedConfig, projectDir };
+  // ==========================================
+  // BRANCH A: MANUAL OPERATOR MODE
+  // ==========================================
+  if (selectedMode === "1") {
+    captureMode = "manual";
+    captureGoals = [];
+
+    console.log(`\n🎮 Selected Manual Operator Mode — No bundle ID or credentials needed.`);
+
+    // Simply ask for App Display Name
+    const appNameAnswer = await rl.question(`\n[2/3] App Display Name for Store Screenshots [${inferredAppName}]: `);
+    const appName = appNameAnswer.trim() || inferredAppName;
+
+    const defaultShortDesc =
+      activeSaved?.marketing?.shortDescription || "Fast, intuitive, and modern mobile experience.";
+    const descAnswer = await rl.question(`[3/3] Short Marketing Tagline [${defaultShortDesc}]: `);
+    const shortDescription = descAnswer.trim() || defaultShortDesc;
+
+    rl.close();
+
+    // Determine appId and projectDir from appName
+    if (!targetAppId) {
+      targetAppId = appName.toLowerCase().replace(/[^a-z0-9]/g, "-") || "my-app";
+    }
+    const projectDir = path.resolve(process.cwd(), "projects", targetAppId);
+
+    const config: PipelineConfig = {
+      app: {
+        platform: "android",
+        appId: targetAppId,
+        auth: {
+          hasAuth: false,
+          hints: "Manual operator mode: user controls device directly.",
+        },
+      },
+      captureMode,
+      captureGoals,
+      marketing: {
+        appName,
+        shortDescription,
+        themePreset: activeSaved?.marketing?.themePreset || "clean-light",
+        accentColor: activeSaved?.marketing?.accentColor || "#14503C",
+      },
+    };
+
+    // Ensure project directory exists
+    const projectScreenshotsDir = path.join(projectDir, "screenshots");
+    if (!fs.existsSync(projectScreenshotsDir)) {
+      fs.mkdirSync(projectScreenshotsDir, { recursive: true });
     }
 
-    if (choice === "3") {
-      const newAppAnswer = await rl.question("\nEnter new Target Android Package ID: ");
-      targetAppId = newAppAnswer.trim();
-      projectDir = path.resolve(process.cwd(), "projects", targetAppId || "my-app");
-      savedConfig = null;
-    }
+    fs.writeFileSync(path.join(projectDir, "pipeline.config.json"), JSON.stringify(config, null, 2), "utf-8");
+    fs.writeFileSync(path.resolve(process.cwd(), "pipeline.config.json"), JSON.stringify(config, null, 2), "utf-8");
+    console.log(`\n✓ Project initialized: projects/${targetAppId}/`);
+
+    return { config, projectDir };
   }
 
-  if (!savedConfig) {
-    const promptText = targetAppId
-      ? `\n[1/5] Target Android Package ID [${targetAppId}]: `
-      : `\n[1/5] Target Android Package ID (e.g. com.example.app): `;
-    const appIdAnswer = await rl.question(promptText);
-    targetAppId = appIdAnswer.trim() || targetAppId;
-    while (!targetAppId) {
-      const retry = await rl.question(`   Target Android Package ID cannot be empty. Please enter Package ID: `);
-      targetAppId = retry.trim();
-    }
-    projectDir = path.resolve(process.cwd(), "projects", targetAppId);
+  // ==========================================
+  // BRANCH B: AUTONOMOUS AI / GUIDED / CUSTOM
+  // ==========================================
+  if (selectedMode === "3") {
+    captureMode = "guided";
+  } else if (selectedMode === "4") {
+    captureMode = "custom";
+  } else {
+    captureMode = "auto-lifecycle";
   }
 
-  const activeSaved = savedConfig || (existingConfig?.app?.appId === targetAppId ? existingConfig : null);
-  const defaultAppName = activeSaved?.marketing?.appName || formatDefaultAppName(targetAppId);
+  // Autonomous modes require target package ID to launch over ADB
+  const promptText = targetAppId
+    ? `\nTarget Android Package ID [${targetAppId}]: `
+    : `\nTarget Android Package ID (e.g. com.example.app): `;
+  const appIdAnswer = await rl.question(promptText);
+  targetAppId = appIdAnswer.trim() || targetAppId;
+  while (!targetAppId) {
+    const retry = await rl.question(`   Package ID cannot be empty. Please enter Target Package ID: `);
+    targetAppId = retry.trim();
+  }
 
-  // 3. Authentication
+  const projectDir = path.resolve(process.cwd(), "projects", targetAppId);
+
+  // Authentication
   const savedHasAuth = activeSaved?.app?.auth?.hasAuth ?? false;
   const authPromptLabel = savedHasAuth ? "(Y/n) [Y]" : "(y/N) [N]";
-  const hasAuthAnswer = await rl.question(`\n[2/5] Does this app require automated login? ${authPromptLabel}: `);
-  const hasAuth = hasAuthAnswer.trim()
-    ? hasAuthAnswer.trim().toLowerCase() === "y"
-    : savedHasAuth;
+  const hasAuthAnswer = await rl.question(`\nDoes this app require automated login? ${authPromptLabel}: `);
+  hasAuth = hasAuthAnswer.trim() ? hasAuthAnswer.trim().toLowerCase() === "y" : savedHasAuth;
 
-  let credentials: { email?: string; password?: string } | undefined;
   if (hasAuth) {
     const savedEmail = activeSaved?.app?.auth?.credentials?.email || "";
-    const emailPrompt = savedEmail ? `      • Email or Username [${savedEmail}]: ` : `      • Email or Username: `;
+    const emailPrompt = savedEmail ? `   • Email or Username [${savedEmail}]: ` : `   • Email or Username: `;
     const emailAnswer = await rl.question(emailPrompt);
     const email = emailAnswer.trim() || savedEmail;
 
     const savedPass = activeSaved?.app?.auth?.credentials?.password || "";
-    const passPrompt = savedPass ? `      • Password [Saved]: ` : `      • Password: `;
+    const passPrompt = savedPass ? `   • Password [Saved]: ` : `   • Password: `;
     const passAnswer = await rl.question(passPrompt);
     const password = passAnswer.trim() || savedPass;
 
     credentials = { email, password };
   }
 
-  // 4. Screen Capture Strategy
-  console.log(`\n[3/5] Choose Screen Capture Mode:`);
-  console.log(`      1) Full Auto Lifecycle (Launch -> Auto-Login if needed -> Home -> Dynamic Navigation)`);
-  console.log(`      2) Manual Operator Mode (Browse app on your phone freely, press [+] to snap screens)`);
-  console.log(`      3) Interactive Guided (Auto-login, then pause & capture each screen on command)`);
-  console.log(`      4) Custom Screen List (Specify custom screen names)`);
-  const modeAnswer = await rl.question(`      Select option (1, 2, 3, or 4) [1]: `);
-  const selectedMode = modeAnswer.trim();
-
-  let captureMode: PipelineConfig["captureMode"] = "auto-lifecycle";
-  let captureGoals: PipelineConfig["captureGoals"] = [];
-
-  if (selectedMode === "2") {
-    captureMode = "manual";
-    captureGoals = [];
-  } else if (selectedMode === "3") {
-    captureMode = "guided";
-    captureGoals = [
-      { target: "Splash Screen", instruction: "Initial launch screen" },
-      ...(hasAuth ? [{ target: "Login Screen", instruction: "Authentication interface" }] : []),
-      { target: "Home Screen", instruction: "Main overview screen" }
-    ];
-  } else if (selectedMode === "4") {
-    const customList = await rl.question(`      Enter screen names (comma-separated): `);
-    const names = customList.split(",").map(s => s.trim()).filter(Boolean);
-    captureGoals = names.length > 0
-      ? names.map(n => ({ target: n, instruction: `Capture ${n}` }))
-      : [{ target: "Home Screen", instruction: "Main overview" }];
+  if (captureMode === "custom") {
+    const customList = await rl.question(`\nEnter screen names (comma-separated): `);
+    const names = customList.split(",").map((s) => s.trim()).filter(Boolean);
+    captureGoals =
+      names.length > 0
+        ? names.map((n) => ({ target: n, instruction: `Capture ${n}` }))
+        : [{ target: "Home Screen", instruction: "Main overview" }];
   } else {
-    captureMode = "auto-lifecycle";
     captureGoals = [
       { target: "Splash Screen", instruction: "Fresh launch splash" },
       ...(hasAuth ? [{ target: "Login Screen", instruction: "Sign-in credentials page" }] : []),
       { target: "Dashboard", instruction: "Primary operational overview" },
-      { target: "Navigation View", instruction: "Dynamic navigation tab" }
+      { target: "Navigation View", instruction: "Dynamic navigation tab" },
     ];
   }
 
-  // 5. App Name & Description
-  const appNameAnswer = await rl.question(`\n[4/5] App Display Name for Screenshots [${defaultAppName}]: `);
-  const appName = appNameAnswer.trim() || defaultAppName;
+  // App Name & Tagline
+  const appNameAnswer = await rl.question(`\nApp Display Name for Screenshots [${inferredAppName}]: `);
+  const appName = appNameAnswer.trim() || inferredAppName;
 
-  const defaultShortDesc = activeSaved?.marketing?.shortDescription || "Fast, intuitive, and modern mobile experience.";
-  const descAnswer = await rl.question(`[5/5] Short Marketing Description / Tagline [${defaultShortDesc}]: `);
+  const defaultShortDesc =
+    activeSaved?.marketing?.shortDescription || "Fast, intuitive, and modern mobile experience.";
+  const descAnswer = await rl.question(`Short Marketing Tagline [${defaultShortDesc}]: `);
   const shortDescription = descAnswer.trim() || defaultShortDesc;
 
   rl.close();
@@ -219,8 +248,8 @@ export async function promptPipelineConfig(
       auth: {
         hasAuth,
         credentials,
-        hints: "Auto-fill, validate fields, minimize keyboard, tap Login, and confirm transition to Dashboard."
-      }
+        hints: "Auto-fill, validate fields, minimize keyboard, tap Login, and confirm transition to Dashboard.",
+      },
     },
     captureMode,
     captureGoals,
@@ -228,26 +257,18 @@ export async function promptPipelineConfig(
       appName,
       shortDescription,
       themePreset: activeSaved?.marketing?.themePreset || "clean-light",
-      accentColor: activeSaved?.marketing?.accentColor || "#1E3A8A"
-    }
+      accentColor: activeSaved?.marketing?.accentColor || "#1E3A8A",
+    },
   };
 
-  // Create isolated project folder: projects/<appId>/screenshots
   const projectScreenshotsDir = path.join(projectDir, "screenshots");
   if (!fs.existsSync(projectScreenshotsDir)) {
     fs.mkdirSync(projectScreenshotsDir, { recursive: true });
   }
 
-  // Clear existing screenshots in this project directory for a fresh run
-  const existingFiles = fs.readdirSync(projectScreenshotsDir).filter(f => /^slide-\d+\.png$/.test(f));
-  for (const f of existingFiles) {
-    try { fs.unlinkSync(path.join(projectScreenshotsDir, f)); } catch {}
-  }
-
-  // Save project config inside projects/<appId>/pipeline.config.json AND root
   fs.writeFileSync(path.join(projectDir, "pipeline.config.json"), JSON.stringify(config, null, 2), "utf-8");
   fs.writeFileSync(path.resolve(process.cwd(), "pipeline.config.json"), JSON.stringify(config, null, 2), "utf-8");
-  console.log(`\n✓ Project folder initialized: projects/${targetAppId}/`);
+  console.log(`\n✓ Project initialized: projects/${targetAppId}/`);
 
   return { config, projectDir };
 }

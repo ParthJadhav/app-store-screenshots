@@ -9,6 +9,7 @@ import { buildAppStoreScreenshotsJson, SlideConfig } from "./generate-project-st
 import { promptPipelineConfig, PipelineConfig } from "./interactive-prompt.js";
 import { generateVisionMarketingCopy } from "./vision-copywriter.js";
 import { killProcessesOnPort } from "./kill-server.js";
+import { applyAutoThemeToProject } from "./auto-theme-detector.js";
 
 function getAdbPath(): string {
   try {
@@ -128,6 +129,11 @@ async function run() {
     generatedSlides,
     config.app?.appId
   );
+
+  // Auto-detect & apply AI color palette and matching theme
+  try {
+    await applyAutoThemeToProject(projectDir, path.resolve(process.cwd(), "template"));
+  } catch {}
 
   // Also save a copy inside the dedicated project folder
   try {

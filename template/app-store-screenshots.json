@@ -107,35 +107,6 @@
             "zIndex": 4
           }
         }
-      },
-      {
-        "id": "s_pipeline_8",
-        "layout": "two-devices",
-        "label": {
-          "en": "ACCOUNT & SETTINGS"
-        },
-        "headline": {
-          "en": "Manage eSIMs, Wallets\n& Roaming Controls"
-        },
-        "screenshot": "/screenshots/slide-8-ios.png",
-        "transforms": {
-          "device": {
-            "x": 200,
-            "y": 920,
-            "width": 950,
-            "height": 1950,
-            "rotation": 6,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1090,
-            "height": 700,
-            "rotation": 0,
-            "zIndex": 4
-          }
-        }
       }
     ],
     "android": [
@@ -330,35 +301,6 @@
             "width": 950,
             "height": 1950,
             "rotation": -12,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1090,
-            "height": 700,
-            "rotation": 0,
-            "zIndex": 4
-          }
-        }
-      },
-      {
-        "id": "s_pipeline_8",
-        "layout": "two-devices",
-        "label": {
-          "en": "ACCOUNT & SETTINGS"
-        },
-        "headline": {
-          "en": "Manage eSIMs, Wallets\n& Roaming Controls"
-        },
-        "screenshot": "/screenshots/slide-8-android.png",
-        "transforms": {
-          "device": {
-            "x": 200,
-            "y": 920,
-            "width": 950,
-            "height": 1950,
-            "rotation": 6,
             "zIndex": 3
           },
           "caption": {
