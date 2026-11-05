@@ -5,8 +5,8 @@
     "auth": {
       "hasAuth": true,
       "credentials": {
-        "email": "madarauc0001+0001@gmail.com",
-        "password": "Abdullah123"
+        "email": "demo.user@example.com",
+        "password": "Password123!"
       },
       "hints": "Tap I have an account, enter email and password, minimize keyboard, tap Sign in."
     }

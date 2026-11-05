@@ -49,7 +49,6 @@ function getAdbPath(): string {
     path.join(process.env.LOCALAPPDATA || "", "Android/Sdk/platform-tools/adb.exe"),
     path.join(process.env.ANDROID_HOME || "", "platform-tools/adb.exe"),
     path.join(process.env.ANDROID_SDK_ROOT || "", "platform-tools/adb.exe"),
-    "C:\\Users\\ABDULLAH\\AppData\\Local\\Android\\Sdk\\platform-tools\\adb.exe",
     path.join(process.env.HOME || "", "Library/Android/sdk/platform-tools/adb"),
     path.join(process.env.HOME || "", "Android/Sdk/platform-tools/adb")
   ];
@@ -405,8 +404,8 @@ async function main() {
       slideIndex++;
 
       // 3. Screen-Checked Validated Login
-      const email = config.app.auth?.credentials?.email || "";
-      const password = config.app.auth?.credentials?.password || "";
+      const email = process.env.APP_LOGIN_EMAIL || config.app.auth?.credentials?.email || "";
+      const password = process.env.APP_LOGIN_PASSWORD || config.app.auth?.credentials?.password || "";
       if (email && password) {
         const loginOk = await performValidatedLogin(adbCmd, email, password, watcher);
 

@@ -1,6 +1,6 @@
 ---
-name: app-store-screenshots
-description: Use when building App Store or Google Play screenshot pages, generating exportable marketing screenshots for iOS, macOS, and/or Android apps, or scaffolding a screenshot editor with Next.js. Triggers on app store, mac app store, play store, screenshots, marketing assets, html-to-image, phone mockup, mac mockup, android screenshots, feature graphic.
+name: appstore-screenshot-generator
+description: Fully autonomous mobile app screenshot capture, cross-platform system bar sanitization (Android vs iOS), AI vision copywriting, and App Store / Google Play connected canvas editor. Triggers on app store, play store, screenshots, screenshot automation, mobile capture, appstore-screenshot-generator.
 ---
 
 # App Store & Google Play Screenshots Generator

@@ -1,7 +1,7 @@
 {
-  "name": "autonomous-mobile-screenshots-pipeline",
+  "name": "appstore-screenshot-generator",
   "version": "1.0.0",
-  "description": "Autonomous Mobile App Store Screenshot Pipeline with MCP and Connected Canvas",
+  "description": "Autonomous App Store & Google Play Screenshot Generator with Mobile Capture, AI Copywriting, and Connected Canvas",
   "main": "dist/index.js",
   "type": "module",
   "scripts": {
