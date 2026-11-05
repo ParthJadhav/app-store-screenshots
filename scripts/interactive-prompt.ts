@@ -83,6 +83,7 @@ export async function promptPipelineConfig(
   const detectedPackage = detectActivePackage(adbCmd);
   if (detectedPackage) {
     console.log(`📱 Live Device Active App Detected: ${detectedPackage}`);
+    console.log(`   ⚡ Zero-Restart Attach: We'll snap your running app directly — session & active screen are preserved!`);
   }
 
   // 1. CHOOSE EXECUTION MODE FIRST

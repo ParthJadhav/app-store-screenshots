@@ -22,11 +22,13 @@ import {
   DetectedScreenType
 } from "./ui-inspector.js";
 import { AdbNavigationWatcher } from "./adb-navigation-watcher.js";
+import { detectActivePackage } from "./interactive-prompt.js";
 
-function parseArgs(): { configPath: string; projectDir?: string } {
+function parseArgs(): { configPath: string; projectDir?: string; coldRestart: boolean } {
   const args = process.argv.slice(2);
   let configPath = path.resolve(process.cwd(), "pipeline.config.json");
   let projectDir: string | undefined;
+  const coldRestart = args.includes("--cold-restart") || args.includes("--restart");
 
   for (let i = 0; i < args.length; i++) {
     if (args[i] === "--config" && args[i + 1]) {
@@ -36,7 +38,7 @@ function parseArgs(): { configPath: string; projectDir?: string } {
       projectDir = path.resolve(process.cwd(), args[i + 1]);
     }
   }
-  return { configPath, projectDir };
+  return { configPath, projectDir, coldRestart };
 }
 
 function getAdbPath(): string {
@@ -285,7 +287,7 @@ async function performValidatedLogin(
 }
 
 async function main() {
-  const { configPath, projectDir } = parseArgs();
+  const { configPath, projectDir, coldRestart } = parseArgs();
   if (!fs.existsSync(configPath)) {
     console.error(`[Agent Executor] Configuration file not found at ${configPath}`);
     process.exit(1);
@@ -321,26 +323,44 @@ async function main() {
     console.log(`==========================================================\n`);
 
     let slideIndex = 1;
+    const activePackage = detectActivePackage(adbCmd);
+    const isAlreadyRunning = Boolean(activePackage && activePackage === config.app.appId);
 
-    // Ensure clean state if authentication is requested so splash & pristine login are guaranteed
-    if (config.app.auth?.hasAuth) {
-      console.log(`🧹 Clearing app data to ensure pristine onboarding & login capture...`);
-      try { execSync(`${adbCmd} shell pm clear ${config.app.appId}`, { stdio: "ignore" }); } catch {}
+    if (isAlreadyRunning && !coldRestart) {
+      console.log(`📱 [Live App Detected] "${config.app.appId}" is ALREADY OPEN on screen!`);
+      console.log(`   ⚡ In-Flight Attach: Preserving your active screen, login session & data.`);
+
+      await saveDualScreenshot(adbCmd, slideIndex, projectScreenshotsDir, templateScreenshotsDir, (config.app.platform as "android" | "ios") || "android");
+      console.log(`   ✓ [Active Screen] Captured -> slide-${slideIndex}.png`);
+      slideIndex++;
+    } else {
+      // Ensure clean state if authentication is requested so splash & pristine login are guaranteed
+      if (config.app.auth?.hasAuth && coldRestart) {
+        console.log(`🧹 Clearing app data to ensure pristine onboarding & login capture...`);
+        try { execSync(`${adbCmd} shell pm clear ${config.app.appId}`, { stdio: "ignore" }); } catch {}
+      }
+
+      // 1. Splash Screen
+      console.log(`[Screen ${slideIndex}] Launching app for Splash Screen capture...`);
+      try { execSync(`${adbCmd} shell am force-stop ${config.app.appId}`, { stdio: "ignore" }); } catch {}
+      
+      await watcher.executeAndWaitForNavigation(() => {
+        execSync(`${adbCmd} shell monkey -p ${config.app.appId} -c android.intent.category.LAUNCHER 1`, { stdio: "ignore" });
+      }, 600, 10000);
+
+      await saveDualScreenshot(adbCmd, slideIndex, projectScreenshotsDir, templateScreenshotsDir, (config.app.platform as "android" | "ios") || "android");
+      console.log(`   ✓ [Splash Screen] Captured -> slide-${slideIndex}.png`);
+      slideIndex++;
     }
 
-    // 1. Splash Screen
-    console.log(`[Screen ${slideIndex}] Fresh Launch for Splash Screen capture...`);
-    try { execSync(`${adbCmd} shell am force-stop ${config.app.appId}`, { stdio: "ignore" }); } catch {}
-    
-    await watcher.executeAndWaitForNavigation(() => {
-      execSync(`${adbCmd} shell monkey -p ${config.app.appId} -c android.intent.category.LAUNCHER 1`, { stdio: "ignore" });
-    }, 600, 10000);
+    // Check if app is already past login
+    const currentNodes = dumpCurrentUi(adbCmd);
+    const currentScreenType = identifyScreen(currentNodes);
+    const alreadyAuthenticated = isAlreadyRunning && currentScreenType !== "login" && currentScreenType !== "welcome" && currentScreenType !== "onboarding";
 
-    await saveDualScreenshot(adbCmd, slideIndex, projectScreenshotsDir, templateScreenshotsDir, (config.app.platform as "android" | "ios") || "android");
-    console.log(`   ✓ [Splash Screen] Captured -> slide-${slideIndex}.png`);
-    slideIndex++;
-
-    if (config.app.auth?.hasAuth) {
+    if (alreadyAuthenticated) {
+      console.log(`\n✓ [Active Session Verified] App is already authenticated (Screen: [${currentScreenType.toUpperCase()}]). Skipping login flow.`);
+    } else if (config.app.auth?.hasAuth) {
       // Dynamic screen-aware transition to pristine Login screen
       console.log(`\n🔍 Identifying landing screen after launch...`);
       for (let attempt = 0; attempt < 10; attempt++) {
