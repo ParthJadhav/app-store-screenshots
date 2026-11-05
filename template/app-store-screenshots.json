@@ -1,8 +1,7 @@
 {
-  "schemaVersion": 3,
-  "appName": "Adhkar",
-  "themeId": "emerald-sanctuary",
-  "fontId": "futura",
+  "schemaVersion": 2,
+  "appName": "My App",
+  "themeId": "clean-light",
   "connectedCanvas": true,
   "locales": [
     "en"
@@ -10,313 +9,252 @@
   "locale": "en",
   "device": "iphone",
   "orientation": "portrait",
-  "appIcon": "/mockup.png",
+  "appIcon": "",
   "slidesByDevice": {
     "iphone": [
       {
-        "id": "s_pipeline_1",
+        "id": "s_mppgoot8_1",
         "layout": "device-bottom",
         "label": {
-          "en": "PRAYER TIMES"
+          "en": "FEATURE 01"
         },
         "headline": {
-          "en": "Accurate Prayer Times\nFor Your Exact City"
+          "en": "Your headline\nlives here."
         },
-        "screenshot": "/screenshots/slide-1-ios.png"
-      },
-      {
-        "id": "s_pipeline_2",
-        "layout": "device-top",
-        "label": {
-          "en": "PEACE OF MIND"
-        },
-        "headline": {
-          "en": "Gentle Reminders\nThroughout Your Day"
-        },
-        "screenshot": "/screenshots/slide-2-ios.png"
-      },
-      {
-        "id": "s_pipeline_3",
-        "layout": "device-bottom",
-        "label": {
-          "en": "DAILY DASHBOARD"
-        },
-        "headline": {
-          "en": "Live Prayer Countdown\n& Daily Wird"
-        },
-        "screenshot": "/screenshots/slide-3-ios.png"
-      },
-      {
-        "id": "s_pipeline_4",
-        "layout": "device-top",
-        "label": {
-          "en": "AUTHENTIC ADHKAR"
-        },
-        "headline": {
-          "en": "Morning & Evening\nSupplications with Audio"
-        },
-        "screenshot": "/screenshots/slide-4-ios.png"
-      },
-      {
-        "id": "s_pipeline_5",
-        "layout": "device-bottom",
-        "label": {
-          "en": "HOLY QURAN"
-        },
-        "headline": {
-          "en": "Read & Recite the Quran\nWith Daily Wird"
-        },
-        "screenshot": "/screenshots/slide-5-ios.png"
-      },
-      {
-        "id": "s_pipeline_6",
-        "layout": "device-top",
-        "label": {
-          "en": "PRAYER SCHEDULE"
-        },
-        "headline": {
-          "en": "Complete Timetable\n& Precise Qibla Finder"
-        },
-        "screenshot": "/screenshots/slide-6-ios.png"
-      },
-      {
-        "id": "s_pipeline_8",
-        "layout": "device-bottom",
-        "label": {
-          "en": "DIGITAL TASBIH"
-        },
-        "headline": {
-          "en": "Count Your Dhikr\nAnytime, Anywhere"
-        },
-        "screenshot": "/screenshots/slide-7-ios.png",
+        "screenshot": "",
         "transforms": {
           "device": {
-            "x": 154.08479999999963,
-            "y": 745.68,
-            "width": 1011.8303999999999,
+            "x": -450.80914890045335,
+            "y": 955.2104098119215,
+            "width": 977,
+            "height": 1991,
+            "rotation": 0,
+            "zIndex": 3
+          }
+        }
+      },
+      {
+        "id": "s_mppgoot8_2",
+        "layout": "two-devices",
+        "label": {
+          "en": "FEATURE 02"
+        },
+        "headline": {
+          "en": "Show two\nscreens at once."
+        },
+        "screenshot": "",
+        "screenshotSecondary": "",
+        "transforms": {
+          "deviceSecondary": {
+            "x": 688.4726540204801,
+            "y": 1027.8020089177937,
+            "width": 871.2,
+            "height": 1774.7929549902153,
+            "rotation": 9,
+            "zIndex": 2
+          },
+          "caption": {
+            "x": 112.3403055229146,
+            "y": 87.89358401880148,
+            "width": 1108.8,
+            "height": 803.0400000000001,
+            "rotation": 0,
+            "zIndex": 4
+          },
+          "device": {
+            "x": -499.3230870111943,
+            "y": 928.1034802753068,
+            "width": 912.27195389049,
+            "height": 1858.4640000000002,
+            "rotation": 0,
+            "zIndex": 3
+          }
+        }
+      },
+      {
+        "id": "s_mppgoot8_3",
+        "layout": "device-top",
+        "label": {
+          "en": "FEATURE 03"
+        },
+        "headline": {
+          "en": "Flip the contrast\nfor visual rhythm."
+        },
+        "screenshot": "",
+        "inverted": true,
+        "transforms": {
+          "device": {
+            "x": 741.2739047128944,
+            "y": 899.4937720329012,
+            "width": 1013.6355043227666,
+            "height": 2064.96,
+            "rotation": 0,
+            "zIndex": 3
+          }
+        }
+      },
+      {
+        "id": "s_mppgoot8_4",
+        "layout": "no-device",
+        "label": {
+          "en": "MORE"
+        },
+        "headline": {
+          "en": "And so\nmuch more."
+        },
+        "screenshot": "",
+        "transforms": {
+          "caption": {
+            "x": 190.97767332549847,
+            "y": 2159.762397179791,
+            "width": 1056,
+            "height": 860.4,
+            "rotation": 0,
+            "zIndex": 4
+          }
+        }
+      },
+      {
+        "id": "s_mpptmmaa_i",
+        "layout": "device-bottom",
+        "label": {
+          "en": "NEW"
+        },
+        "headline": {
+          "en": "Edit this\nheadline."
+        },
+        "screenshot": "",
+        "transforms": {
+          "device": {
+            "x": -517.4781516913463,
+            "y": 846.7845828437136,
+            "width": 1013.6355043227666,
             "height": 2064.96,
             "rotation": 0,
             "zIndex": 3
           },
           "caption": {
-            "x": 105.6000988820615,
-            "y": 101.4400018655306,
-            "width": 1109,
-            "height": 774,
+            "x": 103.91492361927885,
+            "y": 195.738472385429,
+            "width": 1108.8,
+            "height": 803.0400000000001,
             "rotation": 0,
             "zIndex": 4
           }
         }
+      },
+      {
+        "id": "s_mpptvxsc_i",
+        "layout": "device-bottom",
+        "label": {
+          "en": "NEW"
+        },
+        "headline": {
+          "en": "Edit this\nheadline."
+        },
+        "screenshot": ""
       }
     ],
     "android": [
       {
-        "id": "s_pipeline_1",
+        "id": "s_mppgoot8_5",
         "layout": "hero",
         "label": {
-          "en": "PRAYER TIMES"
+          "en": "MEET YOUR APP"
         },
         "headline": {
-          "en": "Accurate Prayer Times\nFor Your Exact City"
+          "en": "Sell one\nidea per slide."
         },
-        "screenshot": "/screenshots/slide-1-android.png",
+        "screenshot": "",
         "transforms": {
           "device": {
-            "x": 145,
-            "y": 920,
-            "width": 950,
-            "height": 1950,
+            "x": 221.0133038940457,
+            "y": 677.042167580437,
+            "width": 678.5844380403457,
+            "height": 1470.266282420749,
             "rotation": 0,
             "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1090,
-            "height": 700,
-            "rotation": 0,
-            "zIndex": 4
           }
         }
       },
       {
-        "id": "s_pipeline_2",
+        "id": "s_mppgoot8_6",
         "layout": "device-bottom",
         "label": {
-          "en": "PEACE OF MIND"
+          "en": "FEATURE 01"
         },
         "headline": {
-          "en": "Gentle Reminders\nThroughout Your Day"
+          "en": "Your headline\nlives here."
         },
-        "screenshot": "/screenshots/slide-2-android.png",
+        "screenshot": "",
         "transforms": {
           "device": {
-            "x": -250,
-            "y": 920,
-            "width": 950,
-            "height": 1950,
-            "rotation": 12,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1090,
-            "height": 700,
+            "x": 191.68310412906385,
+            "y": 659.512330975256,
+            "width": 678.5844380403457,
+            "height": 1470.266282420749,
             "rotation": 0,
-            "zIndex": 4
+            "zIndex": 3
           }
         }
       },
       {
-        "id": "s_pipeline_3",
+        "id": "s_mppgoot8_7",
         "layout": "two-devices",
         "label": {
-          "en": "DAILY DASHBOARD"
+          "en": "FEATURE 02"
         },
         "headline": {
-          "en": "Live Prayer Countdown\n& Daily Wird"
+          "en": "Show two\nscreens at once."
         },
-        "screenshot": "/screenshots/slide-3-android.png",
+        "screenshot": "",
+        "screenshotSecondary": "",
         "transforms": {
-          "device": {
-            "x": 450,
-            "y": 920,
-            "width": 950,
-            "height": 1950,
-            "rotation": -12,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1090,
-            "height": 700,
+          "deviceSecondary": {
+            "x": 280.3938895417132,
+            "y": 525.2025777437636,
+            "width": 678.5844380403457,
+            "height": 1470.266282420749,
             "rotation": 0,
-            "zIndex": 4
+            "zIndex": 2
+          },
+          "device": {
+            "x": 143.75673196815296,
+            "y": 569.6411918847805,
+            "width": 610.7259942363112,
+            "height": 1323.239654178674,
+            "rotation": 0,
+            "zIndex": 3
           }
         }
       },
       {
-        "id": "s_pipeline_4",
-        "layout": "two-devices",
+        "id": "s_mppgoot8_8",
+        "layout": "device-top",
         "label": {
-          "en": "AUTHENTIC ADHKAR"
+          "en": "FEATURE 03"
         },
         "headline": {
-          "en": "Morning & Evening\nSupplications with Audio"
+          "en": "Flip the contrast\nfor visual rhythm."
         },
-        "screenshot": "/screenshots/slide-4-android.png",
-        "transforms": {
-          "device": {
-            "x": 200,
-            "y": 920,
-            "width": 950,
-            "height": 1950,
-            "rotation": 6,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1090,
-            "height": 700,
-            "rotation": 0,
-            "zIndex": 4
-          }
-        }
+        "screenshot": "",
+        "inverted": true
       },
       {
-        "id": "s_pipeline_5",
-        "layout": "device-bottom",
+        "id": "s_mppgoot8_9",
+        "layout": "no-device",
         "label": {
-          "en": "HOLY QURAN"
+          "en": "MORE"
         },
         "headline": {
-          "en": "Read & Recite the Quran\nWith Daily Wird"
+          "en": "And so\nmuch more."
         },
-        "screenshot": "/screenshots/slide-5-android.png",
-        "transforms": {
-          "device": {
-            "x": -250,
-            "y": 920,
-            "width": 950,
-            "height": 1950,
-            "rotation": 12,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1090,
-            "height": 700,
-            "rotation": 0,
-            "zIndex": 4
-          }
-        }
-      },
-      {
-        "id": "s_pipeline_6",
-        "layout": "hero",
-        "label": {
-          "en": "PRAYER SCHEDULE"
-        },
-        "headline": {
-          "en": "Complete Timetable\n& Precise Qibla Finder"
-        },
-        "screenshot": "/screenshots/slide-6-android.png",
-        "transforms": {
-          "device": {
-            "x": 145,
-            "y": 920,
-            "width": 950,
-            "height": 1950,
-            "rotation": 0,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1090,
-            "height": 700,
-            "rotation": 0,
-            "zIndex": 4
-          }
-        }
-      },
-      {
-        "id": "s_pipeline_7",
-        "layout": "two-devices",
-        "label": {
-          "en": "DIGITAL TASBIH"
-        },
-        "headline": {
-          "en": "Count Your Dhikr\nAnytime, Anywhere"
-        },
-        "screenshot": "/screenshots/slide-7-android.png",
-        "transforms": {
-          "device": {
-            "x": 450,
-            "y": 920,
-            "width": 950,
-            "height": 1950,
-            "rotation": -12,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 100,
-            "y": 90,
-            "width": 1090,
-            "height": 700,
-            "rotation": 0,
-            "zIndex": 4
-          }
-        }
+        "screenshot": ""
       }
     ],
     "ipad": [
       {
-        "id": "s_mvi6i0ik_a",
+        "id": "s_mppgoot8_a",
         "layout": "hero",
         "label": {
           "en": "MEET YOUR APP"
@@ -324,10 +262,20 @@
         "headline": {
           "en": "Made for\nthe big screen."
         },
-        "screenshot": ""
+        "screenshot": "",
+        "transforms": {
+          "device": {
+            "x": 68.64736263219729,
+            "y": 818.7701245593419,
+            "width": 1525.7087999999999,
+            "height": 1981.4399999999998,
+            "rotation": 0,
+            "zIndex": 3
+          }
+        }
       },
       {
-        "id": "s_mvi6i0ik_b",
+        "id": "s_mppgoot8_b",
         "layout": "device-bottom",
         "label": {
           "en": "FEATURE 01"
@@ -338,7 +286,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mvi6i0ik_c",
+        "id": "s_mppgoot8_c",
         "layout": "device-top",
         "label": {
           "en": "FEATURE 02"
@@ -350,187 +298,9 @@
         "inverted": true
       }
     ],
-    "tvos": [
-      {
-        "id": "s_mvi6i0ik_d",
-        "layout": "hero",
-        "label": {
-          "en": "MEET YOUR APP"
-        },
-        "headline": {
-          "en": "Made for\nthe living room."
-        },
-        "screenshot": ""
-      },
-      {
-        "id": "s_mvi6i0ik_e",
-        "layout": "split-landscape",
-        "label": {
-          "en": "FEATURE 01"
-        },
-        "headline": {
-          "en": "One idea\nper screen."
-        },
-        "screenshot": ""
-      },
-      {
-        "id": "s_mvi6i0ik_f",
-        "layout": "device-top",
-        "label": {
-          "en": "FEATURE 02"
-        },
-        "headline": {
-          "en": "Flip the contrast."
-        },
-        "screenshot": "",
-        "inverted": true
-      },
-      {
-        "id": "s_mvi6i0ik_g",
-        "layout": "no-device",
-        "label": {
-          "en": "MORE"
-        },
-        "headline": {
-          "en": "And so\nmuch more."
-        },
-        "screenshot": ""
-      }
-    ],
-    "watchos": [
-      {
-        "id": "s_mvi6i0ik_h",
-        "layout": "hero",
-        "label": {
-          "en": "MEET YOUR APP"
-        },
-        "headline": {
-          "en": "On your\nwrist."
-        },
-        "screenshot": ""
-      },
-      {
-        "id": "s_mvi6i0ik_i",
-        "layout": "device-bottom",
-        "label": {
-          "en": "FEATURE 01"
-        },
-        "headline": {
-          "en": "One glance.\nDone."
-        },
-        "screenshot": ""
-      },
-      {
-        "id": "s_mvi6i0ik_j",
-        "layout": "device-top",
-        "label": {
-          "en": "FEATURE 02"
-        },
-        "headline": {
-          "en": "Always\nwith you."
-        },
-        "screenshot": "",
-        "inverted": true
-      }
-    ],
-    "carplay": [
-      {
-        "id": "s_mvi6i0ik_k",
-        "layout": "split-landscape",
-        "label": {
-          "en": "CARPLAY"
-        },
-        "headline": {
-          "en": "Eyes on\nthe road."
-        },
-        "screenshot": ""
-      },
-      {
-        "id": "s_mvi6i0ik_l",
-        "layout": "device-bottom",
-        "label": {
-          "en": "FEATURE 01"
-        },
-        "headline": {
-          "en": "Everything, one tap away."
-        },
-        "screenshot": ""
-      },
-      {
-        "id": "s_mvi6i0ik_m",
-        "layout": "device-top",
-        "label": {
-          "en": "FEATURE 02"
-        },
-        "headline": {
-          "en": "Made for every drive."
-        },
-        "screenshot": "",
-        "inverted": true
-      }
-    ],
-    "mac": [
-      {
-        "id": "s_mvi6i0ik_n",
-        "layout": "hero",
-        "label": {
-          "en": "MEET YOUR APP"
-        },
-        "headline": {
-          "en": "Made for\nyour Mac."
-        },
-        "screenshot": ""
-      },
-      {
-        "id": "s_mvi6i0ik_o",
-        "layout": "split-landscape",
-        "label": {
-          "en": "FEATURE 01"
-        },
-        "headline": {
-          "en": "Everything in\none window."
-        },
-        "screenshot": ""
-      },
-      {
-        "id": "s_mvi6i0ik_p",
-        "layout": "device-top",
-        "label": {
-          "en": "FEATURE 02"
-        },
-        "headline": {
-          "en": "One shortcut away."
-        },
-        "screenshot": "",
-        "inverted": true
-      },
-      {
-        "id": "s_mvi6i0ik_q",
-        "layout": "two-devices",
-        "label": {
-          "en": "FEATURE 03"
-        },
-        "headline": {
-          "en": "Work across windows."
-        },
-        "screenshot": "",
-        "screenshotSecondary": ""
-      },
-      {
-        "id": "s_mvi6i0ik_r",
-        "layout": "no-device",
-        "label": {
-          "en": "MORE"
-        },
-        "headline": {
-          "en": "And so\nmuch more."
-        },
-        "screenshot": ""
-      }
-    ],
     "android-7": [
       {
-        "id": "s_mvi6i0ik_s",
+        "id": "s_mppgoot8_d",
         "layout": "hero",
         "label": {
           "en": "MEET YOUR APP"
@@ -541,7 +311,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mvi6i0ik_t",
+        "id": "s_mppgoot8_e",
         "layout": "split-landscape",
         "label": {
           "en": "FEATURE 01"
@@ -554,7 +324,7 @@
     ],
     "android-10": [
       {
-        "id": "s_mvi6i0ik_u",
+        "id": "s_mppgoot8_f",
         "layout": "hero",
         "label": {
           "en": "MEET YOUR APP"
@@ -565,7 +335,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mvi6i0ik_v",
+        "id": "s_mppgoot8_g",
         "layout": "split-landscape",
         "label": {
           "en": "FEATURE 01"
@@ -578,7 +348,7 @@
     ],
     "feature-graphic": [
       {
-        "id": "s_mvi6i0ik_w",
+        "id": "s_mppgoot8_h",
         "layout": "feature-graphic",
         "label": {},
         "headline": {
@@ -586,408 +356,14 @@
         },
         "screenshot": ""
       }
-    ],
-    "duo-outer": [
-      {
-        "id": "s_mvi6i0ik_x",
-        "layout": "hero",
-        "label": {
-          "en": "MEET YOUR APP"
-        },
-        "headline": {
-          "en": "Everything,\none hand."
-        },
-        "screenshot": ""
-      },
-      {
-        "id": "s_mvi6i0ik_y",
-        "layout": "device-bottom",
-        "label": {
-          "en": "FEATURE 01"
-        },
-        "headline": {
-          "en": "One idea\nper screen."
-        },
-        "screenshot": ""
-      },
-      {
-        "id": "s_mvi6i0ik_z",
-        "layout": "two-devices",
-        "label": {
-          "en": "OPEN IT"
-        },
-        "headline": {
-          "en": "Open it for\nthe full view."
-        },
-        "screenshot": "",
-        "screenshotSecondary": ""
-      },
-      {
-        "id": "s_mvi6i0ik_10",
-        "layout": "device-top",
-        "label": {
-          "en": "FEATURE 02"
-        },
-        "headline": {
-          "en": "Flip the contrast."
-        },
-        "screenshot": "",
-        "inverted": true
-      },
-      {
-        "id": "s_mvi6i0ik_11",
-        "layout": "no-device",
-        "label": {
-          "en": "MORE"
-        },
-        "headline": {
-          "en": "And so\nmuch more."
-        },
-        "screenshot": ""
-      }
-    ],
-    "duo-outer-landscape": [
-      {
-        "id": "s_mvi6i0ik_12",
-        "layout": "hero",
-        "label": {
-          "en": "TURN IT"
-        },
-        "headline": {
-          "en": "Made for the wide view."
-        },
-        "screenshot": ""
-      },
-      {
-        "id": "s_mvi6i0ik_13",
-        "layout": "split-landscape",
-        "label": {
-          "en": "FEATURE 01"
-        },
-        "headline": {
-          "en": "One idea\nper screen."
-        },
-        "screenshot": ""
-      },
-      {
-        "id": "s_mvi6i0ik_14",
-        "layout": "device-top",
-        "label": {
-          "en": "FEATURE 02"
-        },
-        "headline": {
-          "en": "Flip the contrast."
-        },
-        "screenshot": "",
-        "inverted": true
-      }
-    ],
-    "duo-inner": [
-      {
-        "id": "s_mvi6i0ik_15",
-        "layout": "hero",
-        "label": {
-          "en": "UNFOLD IT"
-        },
-        "headline": {
-          "en": "Room for\nthe whole view."
-        },
-        "screenshot": ""
-      },
-      {
-        "id": "s_mvi6i0ik_16",
-        "layout": "device-bottom",
-        "label": {
-          "en": "FEATURE 01"
-        },
-        "headline": {
-          "en": "One idea\nper screen."
-        },
-        "screenshot": ""
-      },
-      {
-        "id": "s_mvi6i0ik_17",
-        "layout": "two-devices",
-        "label": {
-          "en": "FOLDED + OPEN"
-        },
-        "headline": {
-          "en": "Turn it, open it,\nkeep going."
-        },
-        "screenshot": "",
-        "screenshotSecondary": ""
-      },
-      {
-        "id": "s_mvi6i0ik_18",
-        "layout": "device-top",
-        "label": {
-          "en": "FEATURE 02"
-        },
-        "headline": {
-          "en": "Flip the contrast."
-        },
-        "screenshot": "",
-        "inverted": true
-      }
-    ],
-    "duo-inner-landscape": [
-      {
-        "id": "s_mvi6i0ik_19",
-        "layout": "hero",
-        "label": {
-          "en": "UNFOLD IT"
-        },
-        "headline": {
-          "en": "Lead with the two-pane view."
-        },
-        "screenshot": ""
-      },
-      {
-        "id": "s_mvi6i0ik_1a",
-        "layout": "two-devices",
-        "label": {
-          "en": "FOLDED + OPEN"
-        },
-        "headline": {
-          "en": "Same moment, closed and open."
-        },
-        "screenshot": "",
-        "screenshotSecondary": ""
-      },
-      {
-        "id": "s_mvi6i0ik_1b",
-        "layout": "split-landscape",
-        "label": {
-          "en": "FEATURE 02"
-        },
-        "headline": {
-          "en": "One idea\nper screen."
-        },
-        "screenshot": ""
-      },
-      {
-        "id": "s_mvi6i0ik_1c",
-        "layout": "device-top",
-        "label": {
-          "en": "FEATURE 03"
-        },
-        "headline": {
-          "en": "Show what only the wide screen can."
-        },
-        "screenshot": "",
-        "inverted": true
-      },
-      {
-        "id": "s_mvi6i0ik_1d",
-        "layout": "no-device",
-        "label": {
-          "en": "MORE"
-        },
-        "headline": {
-          "en": "And so much more."
-        },
-        "screenshot": ""
-      }
-    ],
-    "creative-universal": [
-      {
-        "id": "s_mvi6i0ik_1e",
-        "layout": "split-landscape",
-        "label": {
-          "en": "NEW"
-        },
-        "headline": {
-          "en": "Your app,\nat a glance."
-        },
-        "screenshot": ""
-      }
-    ],
-    "creative-header": [
-      {
-        "id": "s_mvi6i0ik_1f",
-        "layout": "split-landscape",
-        "label": {
-          "en": "NEW"
-        },
-        "headline": {
-          "en": "Your app,\nat a glance."
-        },
-        "screenshot": ""
-      }
-    ],
-    "creative-search": [
-      {
-        "id": "s_mvi6i0ik_1g",
-        "layout": "split-landscape",
-        "label": {
-          "en": "NEW"
-        },
-        "headline": {
-          "en": "Your app,\nat a glance."
-        },
-        "screenshot": ""
-      }
     ]
   },
-  "meta": {
-    "appName": "Roamlu",
-    "lastModified": "2026-10-21T13:55:52.111Z",
-    "stylePreset": "clean-light",
-    "appId": "com.app.roamlu"
-  },
-  "globalStyles": {
-    "fontFamily": "Inter",
-    "backgroundColor": "#F8FAFC",
-    "primaryColor": "#EA580C",
-    "accentColor": "#EA580C",
-    "deviceFrame": "iphone-16-pro",
-    "showAppIcon": true,
-    "appIconPath": "/mockup.png"
-  },
-  "slides": [
-    {
-      "id": "slide_1",
-      "index": 0,
-      "screenshot": "/screenshots/slide-1.png",
-      "typography": {
-        "topLabel": "ROAMLU",
-        "headline": "Welcome to\nRoamlu",
-        "subtext": "Stay connected worldwide with high-speed travel eSIMs, international calling, and secure VPN."
-      },
-      "composition": {
-        "layout": "device-center",
-        "tiltAngle": 0,
-        "scale": 0.92,
-        "offsetY": 40,
-        "spanNextSlide": false,
-        "calloutBadge": null
-      }
-    },
-    {
-      "id": "slide_2",
-      "index": 1,
-      "screenshot": "/screenshots/slide-2.png",
-      "typography": {
-        "topLabel": "SECURE ACCESS",
-        "headline": "Seamless Sign-In &\nAccount Security",
-        "subtext": "Fast, protected authentication tailored for effortless daily workflow."
-      },
-      "composition": {
-        "layout": "device-tilt-right",
-        "tiltAngle": 14,
-        "scale": 0.92,
-        "offsetY": 40,
-        "spanNextSlide": true,
-        "calloutBadge": null
-      }
-    },
-    {
-      "id": "slide_3",
-      "index": 2,
-      "screenshot": "/screenshots/slide-3.png",
-      "typography": {
-        "topLabel": "OVERVIEW",
-        "headline": "Live Activity &\nInstant Insights",
-        "subtext": "Keep track of daily updates, personalized feeds, and key metrics in real time."
-      },
-      "composition": {
-        "layout": "device-tilt-left",
-        "tiltAngle": -14,
-        "scale": 0.92,
-        "offsetY": 40,
-        "spanNextSlide": true,
-        "calloutBadge": null
-      }
-    },
-    {
-      "id": "slide_4",
-      "index": 3,
-      "screenshot": "/screenshots/slide-4.png",
-      "typography": {
-        "topLabel": "GLOBAL ESIM DATA",
-        "headline": "Instant High-Speed Data\nIn 150+ Countries",
-        "subtext": "Browse verified regional and global data plans with instant zero-fuss activation."
-      },
-      "composition": {
-        "layout": "device-overlap",
-        "tiltAngle": 0,
-        "scale": 0.92,
-        "offsetY": 40,
-        "spanNextSlide": false,
-        "calloutBadge": null
-      }
-    },
-    {
-      "id": "slide_5",
-      "index": 4,
-      "screenshot": "/screenshots/slide-5.png",
-      "typography": {
-        "topLabel": "INTERNATIONAL CALLS",
-        "headline": "Get Local Numbers\nWithout a SIM Swap",
-        "subtext": "Receive SMS verification OTPs, business calls, and family contacts from anywhere."
-      },
-      "composition": {
-        "layout": "device-tilt-right",
-        "tiltAngle": 14,
-        "scale": 0.92,
-        "offsetY": 40,
-        "spanNextSlide": true,
-        "calloutBadge": null
-      }
-    },
-    {
-      "id": "slide_6",
-      "index": 5,
-      "screenshot": "/screenshots/slide-6.png",
-      "typography": {
-        "topLabel": "GLOBAL KEYPAD",
-        "headline": "Crystal-Clear VoIP\n& Low-Cost Calls",
-        "subtext": "Dial any mobile or landline worldwide with local rates and zero roaming surprises."
-      },
-      "composition": {
-        "layout": "device-center",
-        "tiltAngle": 0,
-        "scale": 0.92,
-        "offsetY": 40,
-        "spanNextSlide": false,
-        "calloutBadge": null
-      }
-    },
-    {
-      "id": "slide_7",
-      "index": 6,
-      "screenshot": "/screenshots/slide-7.png",
-      "typography": {
-        "topLabel": "BUILT-IN VPN",
-        "headline": "Encrypted Privacy On\nAny Public Wi-Fi",
-        "subtext": "Protect your sensitive logins and browse securely across global airport and hotel networks."
-      },
-      "composition": {
-        "layout": "device-tilt-left",
-        "tiltAngle": -14,
-        "scale": 0.92,
-        "offsetY": 40,
-        "spanNextSlide": true,
-        "calloutBadge": null
-      }
-    },
-    {
-      "id": "slide_8",
-      "index": 7,
-      "screenshot": "/screenshots/slide-8.png",
-      "typography": {
-        "topLabel": "ACCOUNT & SETTINGS",
-        "headline": "Manage eSIMs, Wallets\n& Roaming Controls",
-        "subtext": "Check active data balances, reload credits, and personalize your account anytime."
-      },
-      "composition": {
-        "layout": "device-tilt-right",
-        "tiltAngle": 14,
-        "scale": 0.92,
-        "offsetY": 40,
-        "spanNextSlide": false,
-        "calloutBadge": null
-      }
-    }
-  ]
+  "crossScreenMockupsByDevice": {
+    "iphone": [],
+    "ipad": [],
+    "android": [],
+    "android-7": [],
+    "android-10": [],
+    "feature-graphic": []
+  }
 }

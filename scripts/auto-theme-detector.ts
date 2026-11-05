@@ -71,9 +71,9 @@ export async function detectAppPalette(screenshotsDir: string): Promise<Extracte
   }
 
   const sorted = Array.from(colorMap.entries()).sort((a, b) => b[1] - a[1]);
-  let dominantBrand = sorted.length > 0 ? sorted[0][0] : "#14503C";
+  let dominantBrand = sorted.length > 0 ? sorted[0][0] : "#4F46E5";
 
-  // Check green tones (Adhkar/Islamic/Finance/Health)
+  // Check green tones (Nature/Finance/Health)
   const isGreen =
     parseInt(dominantBrand.slice(3, 5), 16) > parseInt(dominantBrand.slice(1, 3), 16) &&
     parseInt(dominantBrand.slice(3, 5), 16) > parseInt(dominantBrand.slice(5, 7), 16);

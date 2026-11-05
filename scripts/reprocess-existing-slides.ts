@@ -3,8 +3,9 @@ import * as path from 'path';
 import { processScreenshotCrossPlatform } from './system-bar-cropper.js';
 
 async function main() {
-  const pDir = path.resolve('projects/com.app.roamlu/screenshots');
-  const tDir = path.resolve('template/public/screenshots');
+  const targetApp = process.argv[2] || 'my-app';
+  const pDir = path.resolve(process.cwd(), 'projects', targetApp, 'screenshots');
+  const tDir = path.resolve(process.cwd(), 'template/public/screenshots');
 
   for (let i = 1; i <= 8; i++) {
     const raw = path.join(pDir, `slide-${i}.png`);
@@ -47,10 +48,10 @@ async function main() {
     }
   }
 
-  const roamluJsonPath = path.resolve('projects/com.app.roamlu/app-store-screenshots.json');
-  if (fs.existsSync(roamluJsonPath) && fs.existsSync(appJsonPath)) {
-    fs.copyFileSync(appJsonPath, roamluJsonPath);
-    console.log('✓ Synced projects/com.app.roamlu/app-store-screenshots.json');
+  const projectJsonPath = path.resolve(process.cwd(), 'projects', targetApp, 'app-store-screenshots.json');
+  if (fs.existsSync(projectJsonPath) && fs.existsSync(appJsonPath)) {
+    fs.copyFileSync(appJsonPath, projectJsonPath);
+    console.log(`✓ Synced projects/${targetApp}/app-store-screenshots.json`);
   }
 }
 

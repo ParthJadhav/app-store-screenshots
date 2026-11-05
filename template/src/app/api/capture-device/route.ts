@@ -79,7 +79,7 @@ export async function POST(req: Request) {
       } catch {}
     }
 
-    let appId = "com.app.roamlu";
+    let appId = "my-app";
     const rootConfigPath = path.resolve(process.cwd(), "..", "pipeline.config.json");
     if (fsSync.existsSync(rootConfigPath)) {
       try {

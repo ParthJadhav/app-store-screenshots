@@ -52,7 +52,7 @@ export async function POST() {
     }
 
     const sorted = Array.from(colorMap.entries()).sort((a, b) => b[1] - a[1]);
-    const dominantBrand = sorted.length > 0 ? sorted[0][0] : "#14503C";
+    const dominantBrand = sorted.length > 0 ? sorted[0][0] : "#4F46E5";
 
     const isGreen =
       parseInt(dominantBrand.slice(3, 5), 16) > parseInt(dominantBrand.slice(1, 3), 16) &&
@@ -78,7 +78,7 @@ export async function POST() {
     await fs.writeFile(projectFilePath, JSON.stringify(state, null, 2), "utf-8");
 
     // Also update in projects/<appId> if it exists
-    let appId = state.appName ? state.appName.toLowerCase().replace(/[^a-z0-9]/g, "-") : "adhkar";
+    let appId = state.appName ? state.appName.toLowerCase().replace(/[^a-z0-9]/g, "-") : "my-app";
     const projectFolder = path.resolve(process.cwd(), "..", "projects", appId);
     if (fsSync.existsSync(projectFolder)) {
       const destJson = path.join(projectFolder, "app-store-screenshots.json");

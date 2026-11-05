@@ -104,7 +104,7 @@ export async function promptPipelineConfig(
   const activeSaved = existingConfig;
   const inferredAppName =
     activeSaved?.marketing?.appName ||
-    (detectedPackage ? formatDefaultAppName(detectedPackage) : "Adhkar");
+    (detectedPackage ? formatDefaultAppName(detectedPackage) : "My App");
 
   let targetAppId = detectedPackage || activeSaved?.app?.appId || "";
   let captureMode: PipelineConfig["captureMode"] = "manual";
@@ -153,7 +153,7 @@ export async function promptPipelineConfig(
         appName,
         shortDescription,
         themePreset: activeSaved?.marketing?.themePreset || "clean-light",
-        accentColor: activeSaved?.marketing?.accentColor || "#14503C",
+        accentColor: activeSaved?.marketing?.accentColor || "#4F46E5",
       },
     };
 

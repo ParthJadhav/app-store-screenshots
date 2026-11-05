@@ -1,7 +1,7 @@
 {
   "app": {
     "platform": "android",
-    "appId": "adhkar",
+    "appId": "com.example.app",
     "auth": {
       "hasAuth": false,
       "hints": "Manual operator mode: user controls device directly."
@@ -10,9 +10,9 @@
   "captureMode": "manual",
   "captureGoals": [],
   "marketing": {
-    "appName": "Adhkar",
-    "shortDescription": "Accurate prayer times, daily wird, and authentic Islamic adhkar.",
-    "themePreset": "emerald-sanctuary",
-    "accentColor": "#14503C"
+    "appName": "My App",
+    "shortDescription": "Fast, intuitive, and modern mobile experience.",
+    "themePreset": "clean-light",
+    "accentColor": "#4F46E5"
   }
 }

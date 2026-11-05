@@ -284,7 +284,7 @@ export function identifyScreen(elements: UiElement[], screenHeight?: number): De
     n.clickable && (/i have an account|create account|continue as guest/i.test(n.contentDesc) ||
                     /i have an account|create account|continue as guest/i.test(n.text))
   );
-  const hasWelcomeText = elements.some(n => /welcome to roamlu|welcome to/i.test(n.contentDesc) || /welcome to roamlu|welcome to/i.test(n.text));
+  const hasWelcomeText = elements.some(n => /\bwelcome\b/i.test(n.contentDesc) || /\bwelcome\b/i.test(n.text));
   if (hasIHaveAccount || hasWelcomeText) {
     return "welcome";
   }

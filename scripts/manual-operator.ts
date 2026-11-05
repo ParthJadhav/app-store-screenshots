@@ -81,7 +81,7 @@ async function runManualOperator() {
     } catch {}
   }
 
-  const appId = config?.app?.appId || "com.app.roamlu";
+  const appId = config?.app?.appId || "my-app";
   const appName = config?.marketing?.appName || "App";
   const projectDir = argProjectDir || path.resolve(process.cwd(), "projects", appId);
   const projectScreenshotsDir = path.join(projectDir, "screenshots");

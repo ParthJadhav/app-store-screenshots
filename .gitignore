@@ -26,6 +26,13 @@ next-env.d.ts
 !.env.example
 !.env.*.example
 
+# Per-user active pipeline config
+pipeline.config.json
+
+# Individual user projects and generated run artifacts
+projects/*
+!projects/.gitkeep
+
 # Logs
 logs/
 *.log
@@ -47,15 +54,34 @@ Thumbs.db
 !.vscode/extensions.json
 !.vscode/settings.json
 
+# Template public user screenshots generated during runs
+template/public/screenshots/*.png
+template/public/screenshots/**/*.png
+!template/public/screenshots/**/.gitkeep
+template/public/screenshots/uploaded/
+template/public/app-icon.png
+template/public/fonts/imported/*
+!template/public/fonts/imported/.gitkeep
+
 # Skill template user assets
 skills/app-store-screenshots/template/public/app-icon.png
 skills/app-store-screenshots/template/public/screenshots/**/*.png
 skills/app-store-screenshots/template/public/screenshots/uploaded/
+.agents/skills/app-store-screenshots/template/public/screenshots/**/*.png
+.agents/skills/app-store-screenshots/template/public/screenshots/uploaded/
+.claude/skills/app-store-screenshots/template/public/screenshots/**/*.png
+.claude/skills/app-store-screenshots/template/public/screenshots/uploaded/
 
-# Temporary files
+# Temporary files & root debug screen captures
 *.tmp
 *.temp
 .cache/
+calls_screen.png
+dialer_keypad.png
+dialer_screen.png
+postlogin_*.png
+test_*.png
+snap_*.png
 
 # Tester Army reports and recordings
 .e2e/
