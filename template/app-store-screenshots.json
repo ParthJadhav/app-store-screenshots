@@ -1,9 +1,9 @@
 {
   "schemaVersion": 3,
-  "appName": "Qas Sales Force",
+  "appName": "Techovia Qas",
   "themeId": "ocean-fresh",
   "fontId": "helvetica-neue",
-  "connectedCanvas": true,
+  "connectedCanvas": false,
   "locales": [
     "en"
   ],
@@ -17,16 +17,16 @@
         "id": "s_pipeline_1",
         "layout": "hero",
         "label": {
-          "en": "QAS SALES FORCE"
+          "en": "TECHOVIA QAS"
         },
         "headline": {
-          "en": "Welcome to\nQas Sales Force"
+          "en": "Smart Attendance &\nGPS Check-In"
         },
         "screenshot": "/screenshots/slide-1-ios.png",
         "transforms": {
           "device": {
-            "x": 120.21078425196856,
-            "y": 649.8391181102352,
+            "x": 154.08480000000003,
+            "y": 728.8784881889744,
             "width": 1011.8303999999999,
             "height": 2064.96,
             "rotation": 0,
@@ -38,28 +38,56 @@
         "id": "s_pipeline_2",
         "layout": "two-devices",
         "label": {
-          "en": "FEATURE 2"
+          "en": "SMART DASHBOARD"
         },
         "headline": {
-          "en": "Powerful Feature 2\nMade Effortless"
+          "en": "Live Targets &\nQuick Actions"
         },
         "screenshot": "/screenshots/slide-2-ios.png",
         "screenshotSecondary": "/screenshots/slide-1-ios.png",
-        "dualDeviceStyle": "stagger-right"
+        "transforms": {
+          "device": {
+            "x": 409.24395388976393,
+            "y": 867.0061858267693,
+            "width": 829.7009279999999,
+            "height": 1693.2671999999998,
+            "rotation": 0,
+            "zIndex": 3
+          },
+          "deviceSecondary": {
+            "x": 9.543307086614188,
+            "y": 713.00946167443,
+            "width": 766.6560000000001,
+            "height": 1564.604081632653,
+            "rotation": 0,
+            "zIndex": 2
+          }
+        }
       },
       {
         "id": "s_pipeline_3",
         "layout": "device-bottom",
         "label": {
-          "en": "FEATURE 3"
+          "en": "CLIENT DIRECTORY"
         },
         "headline": {
-          "en": "Powerful Feature 3\nMade Effortless"
+          "en": "Manage Every Client\nIn One Place"
         },
-        "screenshot": "/screenshots/slide-3-ios.png",
+        "screenshot": "/screenshots/slide-3-ios.png"
+      },
+      {
+        "id": "s_pipeline_4",
+        "layout": "device-bottom",
+        "label": {
+          "en": "FIELD VISITS"
+        },
+        "headline": {
+          "en": "Track Visits &\nCheck-In Live"
+        },
+        "screenshot": "/screenshots/slide-4-ios.png",
         "transforms": {
           "device": {
-            "x": 154.0848000000001,
+            "x": 154.08480000000003,
             "y": 803.0400000000001,
             "width": 1011.8303999999999,
             "height": 2064.96,
@@ -69,67 +97,27 @@
         }
       },
       {
-        "id": "s_pipeline_4",
-        "layout": "device-bottom",
-        "label": {
-          "en": "FEATURE 4"
-        },
-        "headline": {
-          "en": "Powerful Feature 4\nMade Effortless"
-        },
-        "screenshot": "/screenshots/slide-4-ios.png"
-      },
-      {
         "id": "s_pipeline_5",
         "layout": "two-devices",
         "label": {
-          "en": "FEATURE 5"
+          "en": "PRODUCT CATALOG"
         },
         "headline": {
-          "en": "Powerful Feature 5\nMade Effortless"
+          "en": "Browse Live Stock &\nSmart Pricing"
         },
         "screenshot": "/screenshots/slide-5-ios.png",
         "screenshotSecondary": "/screenshots/slide-6-ios.png"
       },
       {
         "id": "s_pipeline_6",
-        "layout": "device-bottom",
-        "label": {
-          "en": "FEATURE 6"
-        },
-        "headline": {
-          "en": "Powerful Feature 6\nMade Effortless"
-        },
-        "screenshot": "/screenshots/slide-6-ios.png"
-      },
-      {
-        "id": "s_pipeline_7",
         "layout": "hero",
         "label": {
-          "en": "FEATURE 7"
+          "en": "ORDER TRACKING"
         },
         "headline": {
-          "en": "Powerful Feature 7\nMade Effortless"
+          "en": "Create & Track Orders\nEffortlessly"
         },
-        "screenshot": "/screenshots/slide-7-ios.png",
-        "transforms": {
-          "device": {
-            "x": 154.08479999999963,
-            "y": 976.5539999999997,
-            "width": 1011.8303999999999,
-            "height": 2064.96,
-            "rotation": 0,
-            "zIndex": 3
-          },
-          "caption": {
-            "x": 105.60000000000036,
-            "y": 258.12,
-            "width": 1108.8,
-            "height": 803.0400000000001,
-            "rotation": 0,
-            "zIndex": 4
-          }
-        }
+        "screenshot": "/screenshots/slide-6-ios.png"
       }
     ],
     "android": [
@@ -137,10 +125,10 @@
         "id": "s_pipeline_1",
         "layout": "hero",
         "label": {
-          "en": "QAS SALES FORCE"
+          "en": "TECHOVIA QAS"
         },
         "headline": {
-          "en": "Welcome to\nQas Sales Force"
+          "en": "Smart Attendance &\nGPS Check-In"
         },
         "screenshot": "/screenshots/slide-1-android.png"
       },
@@ -148,10 +136,10 @@
         "id": "s_pipeline_2",
         "layout": "two-devices",
         "label": {
-          "en": "FEATURE 2"
+          "en": "SMART DASHBOARD"
         },
         "headline": {
-          "en": "Powerful Feature 2\nMade Effortless"
+          "en": "Live Targets &\nQuick Actions"
         },
         "screenshot": "/screenshots/slide-2-android.png",
         "screenshotSecondary": "/screenshots/slide-1-android.png"
@@ -160,10 +148,10 @@
         "id": "s_pipeline_3",
         "layout": "device-bottom",
         "label": {
-          "en": "FEATURE 3"
+          "en": "CLIENT DIRECTORY"
         },
         "headline": {
-          "en": "Powerful Feature 3\nMade Effortless"
+          "en": "Manage Every Client\nIn One Place"
         },
         "screenshot": "/screenshots/slide-3-android.png"
       },
@@ -171,10 +159,10 @@
         "id": "s_pipeline_4",
         "layout": "device-bottom",
         "label": {
-          "en": "FEATURE 4"
+          "en": "FIELD VISITS"
         },
         "headline": {
-          "en": "Powerful Feature 4\nMade Effortless"
+          "en": "Track Visits &\nCheck-In Live"
         },
         "screenshot": "/screenshots/slide-4-android.png"
       },
@@ -182,35 +170,24 @@
         "id": "s_pipeline_5",
         "layout": "two-devices",
         "label": {
-          "en": "FEATURE 5"
+          "en": "PRODUCT CATALOG"
         },
         "headline": {
-          "en": "Powerful Feature 5\nMade Effortless"
+          "en": "Browse Live Stock &\nSmart Pricing"
         },
         "screenshot": "/screenshots/slide-5-android.png",
         "screenshotSecondary": "/screenshots/slide-6-android.png"
       },
       {
         "id": "s_pipeline_6",
-        "layout": "device-bottom",
-        "label": {
-          "en": "FEATURE 6"
-        },
-        "headline": {
-          "en": "Powerful Feature 6\nMade Effortless"
-        },
-        "screenshot": "/screenshots/slide-6-android.png"
-      },
-      {
-        "id": "s_pipeline_7",
         "layout": "hero",
         "label": {
-          "en": "FEATURE 7"
+          "en": "ORDER TRACKING"
         },
         "headline": {
-          "en": "Powerful Feature 7\nMade Effortless"
+          "en": "Create & Track Orders\nEffortlessly"
         },
-        "screenshot": "/screenshots/slide-7-android.png"
+        "screenshot": "/screenshots/slide-6-android.png"
       }
     ],
     "ipad": [
@@ -218,10 +195,10 @@
         "id": "s_pipeline_1",
         "layout": "hero",
         "label": {
-          "en": "QAS SALES FORCE"
+          "en": "TECHOVIA QAS"
         },
         "headline": {
-          "en": "Welcome to\nQas Sales Force"
+          "en": "Smart Attendance &\nGPS Check-In"
         },
         "screenshot": "/screenshots/slide-1-ios.png"
       },
@@ -229,10 +206,10 @@
         "id": "s_pipeline_2",
         "layout": "two-devices",
         "label": {
-          "en": "FEATURE 2"
+          "en": "SMART DASHBOARD"
         },
         "headline": {
-          "en": "Powerful Feature 2\nMade Effortless"
+          "en": "Live Targets &\nQuick Actions"
         },
         "screenshot": "/screenshots/slide-2-ios.png",
         "screenshotSecondary": "/screenshots/slide-1-ios.png"
@@ -241,10 +218,10 @@
         "id": "s_pipeline_3",
         "layout": "device-bottom",
         "label": {
-          "en": "FEATURE 3"
+          "en": "CLIENT DIRECTORY"
         },
         "headline": {
-          "en": "Powerful Feature 3\nMade Effortless"
+          "en": "Manage Every Client\nIn One Place"
         },
         "screenshot": "/screenshots/slide-3-ios.png"
       },
@@ -252,10 +229,10 @@
         "id": "s_pipeline_4",
         "layout": "device-bottom",
         "label": {
-          "en": "FEATURE 4"
+          "en": "FIELD VISITS"
         },
         "headline": {
-          "en": "Powerful Feature 4\nMade Effortless"
+          "en": "Track Visits &\nCheck-In Live"
         },
         "screenshot": "/screenshots/slide-4-ios.png"
       },
@@ -263,40 +240,29 @@
         "id": "s_pipeline_5",
         "layout": "two-devices",
         "label": {
-          "en": "FEATURE 5"
+          "en": "PRODUCT CATALOG"
         },
         "headline": {
-          "en": "Powerful Feature 5\nMade Effortless"
+          "en": "Browse Live Stock &\nSmart Pricing"
         },
         "screenshot": "/screenshots/slide-5-ios.png",
         "screenshotSecondary": "/screenshots/slide-6-ios.png"
       },
       {
         "id": "s_pipeline_6",
-        "layout": "device-bottom",
-        "label": {
-          "en": "FEATURE 6"
-        },
-        "headline": {
-          "en": "Powerful Feature 6\nMade Effortless"
-        },
-        "screenshot": "/screenshots/slide-6-ios.png"
-      },
-      {
-        "id": "s_pipeline_7",
         "layout": "hero",
         "label": {
-          "en": "FEATURE 7"
+          "en": "ORDER TRACKING"
         },
         "headline": {
-          "en": "Powerful Feature 7\nMade Effortless"
+          "en": "Create & Track Orders\nEffortlessly"
         },
-        "screenshot": "/screenshots/slide-7-ios.png"
+        "screenshot": "/screenshots/slide-6-ios.png"
       }
     ],
     "tvos": [
       {
-        "id": "s_mwda3o0z_d",
+        "id": "s_mwdchbpq_d",
         "layout": "hero",
         "label": {
           "en": "MEET YOUR APP"
@@ -307,7 +273,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mwda3o0z_e",
+        "id": "s_mwdchbpq_e",
         "layout": "split-landscape",
         "label": {
           "en": "FEATURE 01"
@@ -318,7 +284,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mwda3o0z_f",
+        "id": "s_mwdchbpq_f",
         "layout": "device-top",
         "label": {
           "en": "FEATURE 02"
@@ -330,7 +296,7 @@
         "inverted": true
       },
       {
-        "id": "s_mwda3o0z_g",
+        "id": "s_mwdchbpq_g",
         "layout": "no-device",
         "label": {
           "en": "MORE"
@@ -343,7 +309,7 @@
     ],
     "watchos": [
       {
-        "id": "s_mwda3o0z_h",
+        "id": "s_mwdchbpq_h",
         "layout": "hero",
         "label": {
           "en": "MEET YOUR APP"
@@ -354,7 +320,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mwda3o0z_i",
+        "id": "s_mwdchbpq_i",
         "layout": "device-bottom",
         "label": {
           "en": "FEATURE 01"
@@ -365,7 +331,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mwda3o0z_j",
+        "id": "s_mwdchbpq_j",
         "layout": "device-top",
         "label": {
           "en": "FEATURE 02"
@@ -379,7 +345,7 @@
     ],
     "carplay": [
       {
-        "id": "s_mwda3o0z_k",
+        "id": "s_mwdchbpq_k",
         "layout": "split-landscape",
         "label": {
           "en": "CARPLAY"
@@ -390,7 +356,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mwda3o0z_l",
+        "id": "s_mwdchbpq_l",
         "layout": "device-bottom",
         "label": {
           "en": "FEATURE 01"
@@ -401,7 +367,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mwda3o0z_m",
+        "id": "s_mwdchbpq_m",
         "layout": "device-top",
         "label": {
           "en": "FEATURE 02"
@@ -415,7 +381,7 @@
     ],
     "mac": [
       {
-        "id": "s_mwda3o0z_n",
+        "id": "s_mwdchbpq_n",
         "layout": "hero",
         "label": {
           "en": "MEET YOUR APP"
@@ -426,7 +392,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mwda3o0z_o",
+        "id": "s_mwdchbpq_o",
         "layout": "split-landscape",
         "label": {
           "en": "FEATURE 01"
@@ -437,7 +403,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mwda3o0z_p",
+        "id": "s_mwdchbpq_p",
         "layout": "device-top",
         "label": {
           "en": "FEATURE 02"
@@ -449,7 +415,7 @@
         "inverted": true
       },
       {
-        "id": "s_mwda3o0z_q",
+        "id": "s_mwdchbpq_q",
         "layout": "two-devices",
         "label": {
           "en": "FEATURE 03"
@@ -461,7 +427,7 @@
         "screenshotSecondary": ""
       },
       {
-        "id": "s_mwda3o0z_r",
+        "id": "s_mwdchbpq_r",
         "layout": "no-device",
         "label": {
           "en": "MORE"
@@ -477,10 +443,10 @@
         "id": "s_pipeline_1",
         "layout": "hero",
         "label": {
-          "en": "QAS SALES FORCE"
+          "en": "TECHOVIA QAS"
         },
         "headline": {
-          "en": "Welcome to\nQas Sales Force"
+          "en": "Smart Attendance &\nGPS Check-In"
         },
         "screenshot": "/screenshots/slide-1-android.png"
       },
@@ -488,10 +454,10 @@
         "id": "s_pipeline_2",
         "layout": "two-devices",
         "label": {
-          "en": "FEATURE 2"
+          "en": "SMART DASHBOARD"
         },
         "headline": {
-          "en": "Powerful Feature 2\nMade Effortless"
+          "en": "Live Targets &\nQuick Actions"
         },
         "screenshot": "/screenshots/slide-2-android.png",
         "screenshotSecondary": "/screenshots/slide-1-android.png"
@@ -500,10 +466,10 @@
         "id": "s_pipeline_3",
         "layout": "device-bottom",
         "label": {
-          "en": "FEATURE 3"
+          "en": "CLIENT DIRECTORY"
         },
         "headline": {
-          "en": "Powerful Feature 3\nMade Effortless"
+          "en": "Manage Every Client\nIn One Place"
         },
         "screenshot": "/screenshots/slide-3-android.png"
       },
@@ -511,10 +477,10 @@
         "id": "s_pipeline_4",
         "layout": "device-bottom",
         "label": {
-          "en": "FEATURE 4"
+          "en": "FIELD VISITS"
         },
         "headline": {
-          "en": "Powerful Feature 4\nMade Effortless"
+          "en": "Track Visits &\nCheck-In Live"
         },
         "screenshot": "/screenshots/slide-4-android.png"
       },
@@ -522,35 +488,24 @@
         "id": "s_pipeline_5",
         "layout": "two-devices",
         "label": {
-          "en": "FEATURE 5"
+          "en": "PRODUCT CATALOG"
         },
         "headline": {
-          "en": "Powerful Feature 5\nMade Effortless"
+          "en": "Browse Live Stock &\nSmart Pricing"
         },
         "screenshot": "/screenshots/slide-5-android.png",
         "screenshotSecondary": "/screenshots/slide-6-android.png"
       },
       {
         "id": "s_pipeline_6",
-        "layout": "device-bottom",
-        "label": {
-          "en": "FEATURE 6"
-        },
-        "headline": {
-          "en": "Powerful Feature 6\nMade Effortless"
-        },
-        "screenshot": "/screenshots/slide-6-android.png"
-      },
-      {
-        "id": "s_pipeline_7",
         "layout": "hero",
         "label": {
-          "en": "FEATURE 7"
+          "en": "ORDER TRACKING"
         },
         "headline": {
-          "en": "Powerful Feature 7\nMade Effortless"
+          "en": "Create & Track Orders\nEffortlessly"
         },
-        "screenshot": "/screenshots/slide-7-android.png"
+        "screenshot": "/screenshots/slide-6-android.png"
       }
     ],
     "android-10": [
@@ -558,10 +513,10 @@
         "id": "s_pipeline_1",
         "layout": "hero",
         "label": {
-          "en": "QAS SALES FORCE"
+          "en": "TECHOVIA QAS"
         },
         "headline": {
-          "en": "Welcome to\nQas Sales Force"
+          "en": "Smart Attendance &\nGPS Check-In"
         },
         "screenshot": "/screenshots/slide-1-android.png"
       },
@@ -569,10 +524,10 @@
         "id": "s_pipeline_2",
         "layout": "two-devices",
         "label": {
-          "en": "FEATURE 2"
+          "en": "SMART DASHBOARD"
         },
         "headline": {
-          "en": "Powerful Feature 2\nMade Effortless"
+          "en": "Live Targets &\nQuick Actions"
         },
         "screenshot": "/screenshots/slide-2-android.png",
         "screenshotSecondary": "/screenshots/slide-1-android.png"
@@ -581,10 +536,10 @@
         "id": "s_pipeline_3",
         "layout": "device-bottom",
         "label": {
-          "en": "FEATURE 3"
+          "en": "CLIENT DIRECTORY"
         },
         "headline": {
-          "en": "Powerful Feature 3\nMade Effortless"
+          "en": "Manage Every Client\nIn One Place"
         },
         "screenshot": "/screenshots/slide-3-android.png"
       },
@@ -592,10 +547,10 @@
         "id": "s_pipeline_4",
         "layout": "device-bottom",
         "label": {
-          "en": "FEATURE 4"
+          "en": "FIELD VISITS"
         },
         "headline": {
-          "en": "Powerful Feature 4\nMade Effortless"
+          "en": "Track Visits &\nCheck-In Live"
         },
         "screenshot": "/screenshots/slide-4-android.png"
       },
@@ -603,40 +558,29 @@
         "id": "s_pipeline_5",
         "layout": "two-devices",
         "label": {
-          "en": "FEATURE 5"
+          "en": "PRODUCT CATALOG"
         },
         "headline": {
-          "en": "Powerful Feature 5\nMade Effortless"
+          "en": "Browse Live Stock &\nSmart Pricing"
         },
         "screenshot": "/screenshots/slide-5-android.png",
         "screenshotSecondary": "/screenshots/slide-6-android.png"
       },
       {
         "id": "s_pipeline_6",
-        "layout": "device-bottom",
-        "label": {
-          "en": "FEATURE 6"
-        },
-        "headline": {
-          "en": "Powerful Feature 6\nMade Effortless"
-        },
-        "screenshot": "/screenshots/slide-6-android.png"
-      },
-      {
-        "id": "s_pipeline_7",
         "layout": "hero",
         "label": {
-          "en": "FEATURE 7"
+          "en": "ORDER TRACKING"
         },
         "headline": {
-          "en": "Powerful Feature 7\nMade Effortless"
+          "en": "Create & Track Orders\nEffortlessly"
         },
-        "screenshot": "/screenshots/slide-7-android.png"
+        "screenshot": "/screenshots/slide-6-android.png"
       }
     ],
     "feature-graphic": [
       {
-        "id": "s_mwda3o10_w",
+        "id": "s_mwdchbpq_w",
         "layout": "feature-graphic",
         "label": {},
         "headline": {
@@ -647,7 +591,7 @@
     ],
     "duo-outer": [
       {
-        "id": "s_mwda3o10_x",
+        "id": "s_mwdchbpq_x",
         "layout": "hero",
         "label": {
           "en": "MEET YOUR APP"
@@ -658,7 +602,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mwda3o10_y",
+        "id": "s_mwdchbpq_y",
         "layout": "device-bottom",
         "label": {
           "en": "FEATURE 01"
@@ -669,7 +613,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mwda3o10_z",
+        "id": "s_mwdchbpq_z",
         "layout": "two-devices",
         "label": {
           "en": "OPEN IT"
@@ -681,7 +625,7 @@
         "screenshotSecondary": ""
       },
       {
-        "id": "s_mwda3o10_10",
+        "id": "s_mwdchbpq_10",
         "layout": "device-top",
         "label": {
           "en": "FEATURE 02"
@@ -693,7 +637,7 @@
         "inverted": true
       },
       {
-        "id": "s_mwda3o10_11",
+        "id": "s_mwdchbpq_11",
         "layout": "no-device",
         "label": {
           "en": "MORE"
@@ -706,7 +650,7 @@
     ],
     "duo-outer-landscape": [
       {
-        "id": "s_mwda3o10_12",
+        "id": "s_mwdchbpq_12",
         "layout": "hero",
         "label": {
           "en": "TURN IT"
@@ -717,7 +661,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mwda3o10_13",
+        "id": "s_mwdchbpq_13",
         "layout": "split-landscape",
         "label": {
           "en": "FEATURE 01"
@@ -728,7 +672,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mwda3o10_14",
+        "id": "s_mwdchbpq_14",
         "layout": "device-top",
         "label": {
           "en": "FEATURE 02"
@@ -742,7 +686,7 @@
     ],
     "duo-inner": [
       {
-        "id": "s_mwda3o10_15",
+        "id": "s_mwdchbpq_15",
         "layout": "hero",
         "label": {
           "en": "UNFOLD IT"
@@ -753,7 +697,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mwda3o10_16",
+        "id": "s_mwdchbpq_16",
         "layout": "device-bottom",
         "label": {
           "en": "FEATURE 01"
@@ -764,7 +708,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mwda3o10_17",
+        "id": "s_mwdchbpq_17",
         "layout": "two-devices",
         "label": {
           "en": "FOLDED + OPEN"
@@ -776,7 +720,7 @@
         "screenshotSecondary": ""
       },
       {
-        "id": "s_mwda3o10_18",
+        "id": "s_mwdchbpq_18",
         "layout": "device-top",
         "label": {
           "en": "FEATURE 02"
@@ -790,7 +734,7 @@
     ],
     "duo-inner-landscape": [
       {
-        "id": "s_mwda3o10_19",
+        "id": "s_mwdchbpq_19",
         "layout": "hero",
         "label": {
           "en": "UNFOLD IT"
@@ -801,7 +745,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mwda3o10_1a",
+        "id": "s_mwdchbpq_1a",
         "layout": "two-devices",
         "label": {
           "en": "FOLDED + OPEN"
@@ -813,7 +757,7 @@
         "screenshotSecondary": ""
       },
       {
-        "id": "s_mwda3o10_1b",
+        "id": "s_mwdchbpq_1b",
         "layout": "split-landscape",
         "label": {
           "en": "FEATURE 02"
@@ -824,7 +768,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mwda3o10_1c",
+        "id": "s_mwdchbpq_1c",
         "layout": "device-top",
         "label": {
           "en": "FEATURE 03"
@@ -836,7 +780,7 @@
         "inverted": true
       },
       {
-        "id": "s_mwda3o10_1d",
+        "id": "s_mwdchbpq_1d",
         "layout": "no-device",
         "label": {
           "en": "MORE"
@@ -849,7 +793,7 @@
     ],
     "creative-universal": [
       {
-        "id": "s_mwda3o10_1e",
+        "id": "s_mwdchbpq_1e",
         "layout": "split-landscape",
         "label": {
           "en": "NEW"
@@ -862,7 +806,7 @@
     ],
     "creative-header": [
       {
-        "id": "s_mwda3o10_1f",
+        "id": "s_mwdchbpq_1f",
         "layout": "split-landscape",
         "label": {
           "en": "NEW"
@@ -875,7 +819,7 @@
     ],
     "creative-search": [
       {
-        "id": "s_mwda3o10_1g",
+        "id": "s_mwdchbpq_1g",
         "layout": "split-landscape",
         "label": {
           "en": "NEW"
@@ -888,18 +832,31 @@
     ]
   },
   "meta": {
-    "appName": "Qas Sales Force",
-    "appId": "qas-sales-force",
-    "lastModified": "2026-11-12T08:20:57.322Z",
-    "stylePreset": "clean-light"
+    "appName": "Techovia Qas",
+    "appId": "com.techovia.qas",
+    "lastModified": "2026-11-12T09:26:48.617Z",
+    "stylePreset": "ocean-fresh"
   },
   "globalStyles": {
     "fontFamily": "Inter",
     "backgroundColor": "#F2F1EC",
-    "primaryColor": "#4F46E5",
-    "accentColor": "#4F46E5",
+    "primaryColor": "#1e3a8a",
+    "accentColor": "#1e3a8a",
     "deviceFrame": "iphone-16-pro",
     "showAppIcon": true,
     "appIconPath": "/mockup.png"
+  },
+  "scene": {
+    "backdrop": "gradient",
+    "span": false,
+    "decoration": "blobs",
+    "shadow": 0,
+    "glow": 0,
+    "tilt": 0,
+    "headlineWeight": 700,
+    "headlineScale": 1,
+    "headlineCase": "as-typed",
+    "captionAlign": "auto",
+    "iphoneFrame": "dynamic-island"
   }
 }

@@ -286,12 +286,20 @@ function deriveSemanticVisionCopy(
   totalSlides: number,
   appName: string,
   marketing?: any,
-  goal?: { target: string; instruction: string }
+  goal?: { target: string; instruction: string; primaryText?: string }
 ): ScreenVisionResult {
   const shortDesc = marketing?.shortDescription || "Fast, intuitive, and modern mobile experience.";
   const target = (goal?.target || "").toLowerCase();
+  const primary = (goal?.primaryText || goal?.target || "").toLowerCase();
   const instruction = (goal?.instruction || "").toLowerCase();
-  const context = `${target} ${instruction} ${fileName}`.toLowerCase();
+  // Strip noisy generic app-footer nav bar labels if present so active screen heading wins
+  const filteredBody = instruction
+    .split("|")
+    .map((s) => s.trim())
+    .filter((s) => s && !/^(dash|home|clients|visits|catalog|orders|scan|history|favorites|profile|settings)$/i.test(s))
+    .join(" | ");
+  const focusContext = `${target} ${primary} ${filteredBody}`.trim();
+  const context = `${focusContext} ${fileName}`.toLowerCase();
 
   // Layouts conform 100% to Apple App Store Review Guidelines:
   // Clean hero on first and last slide; clean upright device-bottom on feature slides.
@@ -300,8 +308,16 @@ function deriveSemanticVisionCopy(
 
   const cleanTarget = goal?.target || (slideIndex === 0 ? "Welcome" : `Feature ${slideIndex + 1}`);
 
-  // 1. Initial Launch / Splash Screen / Welcome
-  if (slideIndex === 0 || context.includes("splash") || context.includes("launch") || context.includes("welcome")) {
+  // 1. Initial Launch / Splash Screen / Check-in Hero
+  if (slideIndex === 0) {
+    if (/\b(check[- ]?in|office hours|gps location|shift)\b/i.test(context)) {
+      return {
+        topLabel: `${appName.toUpperCase()}`,
+        headline: `Smart Attendance &\nGPS Check-In`,
+        subtext: shortDesc || `Start your workday in one tap with verified GPS attendance.`,
+        layoutVariant: "device-center"
+      };
+    }
     return {
       topLabel: `${appName.toUpperCase()}`,
       headline: `Welcome to\n${appName}`,
@@ -310,8 +326,92 @@ function deriveSemanticVisionCopy(
     };
   }
 
-  // 2. Scanner / Camera / Barcode Recognition
-  if (/scan|camera|capture|reticle|barcode|finder|qr/i.test(context)) {
+  // 2. Match primary screen title / user hint FIRST (prevents secondary buttons like "Add Client" on dashboard from stealing focus)
+  if (/\b(dashboard|overview|performance|achievement|quick actions?|target met|analytics|report)\b/i.test(primary)) {
+    return {
+      topLabel: "SMART DASHBOARD",
+      headline: "Live Targets &\nQuick Actions",
+      subtext: "Track daily achievements, check-ins, and key shortcuts at a glance.",
+      layoutVariant: "device-bottom"
+    };
+  }
+  if (/\b(product catalog|catalog|sku|stock status|distributor|inventory|nutraceutical)\b/i.test(primary)) {
+    return {
+      topLabel: "PRODUCT CATALOG",
+      headline: "Browse Live Stock &\nSmart Pricing",
+      subtext: "Search SKUs by distributor or category with instant stock visibility.",
+      layoutVariant: "device-bottom"
+    };
+  }
+  if (/\b(clients?|all clients|customer|pharma|trader|dealer|balance|credit)\b/i.test(primary)) {
+    return {
+      topLabel: "CLIENT DIRECTORY",
+      headline: "Manage Every Client\nIn One Place",
+      subtext: "Filter accounts, check outstanding balances, and view visit history in seconds.",
+      layoutVariant: "device-bottom"
+    };
+  }
+  if (/\b(my visits|visits?|visit type|check[- ]?in|approval|field|route|schedule)\b/i.test(primary)) {
+    return {
+      topLabel: "FIELD VISITS",
+      headline: "Track Visits &\nCheck-In Live",
+      subtext: "Log field check-ins, review approvals, and capture visit proof in real time.",
+      layoutVariant: "device-bottom"
+    };
+  }
+  if (/\b(orders?|ord-\d+|invoices?|cart|checkout|delivery)\b/i.test(primary)) {
+    return {
+      topLabel: "ORDER TRACKING",
+      headline: "Create & Track Orders\nEffortlessly",
+      subtext: "Monitor every order status, item count, and fulfillment update from anywhere.",
+      layoutVariant: "device-bottom"
+    };
+  }
+
+  // 3. Fallback scan across full extracted screen context
+  if (/\b(dashboard|overview|performance|achievement|quick actions?|target met|analytics|report)\b/i.test(focusContext)) {
+    return {
+      topLabel: "SMART DASHBOARD",
+      headline: "Live Targets &\nQuick Actions",
+      subtext: "Track daily achievements, check-ins, and key shortcuts at a glance.",
+      layoutVariant: "device-bottom"
+    };
+  }
+  if (/\b(product catalog|catalog|sku|stock status|distributor|inventory|nutraceutical)\b/i.test(focusContext)) {
+    return {
+      topLabel: "PRODUCT CATALOG",
+      headline: "Browse Live Stock &\nSmart Pricing",
+      subtext: "Search SKUs by distributor or category with instant stock visibility.",
+      layoutVariant: "device-bottom"
+    };
+  }
+  if (/\b(clients?|all clients|customer|pharma|trader|dealer|balance|credit)\b/i.test(focusContext)) {
+    return {
+      topLabel: "CLIENT DIRECTORY",
+      headline: "Manage Every Client\nIn One Place",
+      subtext: "Filter accounts, check outstanding balances, and view visit history in seconds.",
+      layoutVariant: "device-bottom"
+    };
+  }
+  if (/\b(my visits|visits?|visit type|check[- ]?in|approval|field|route|schedule)\b/i.test(focusContext)) {
+    return {
+      topLabel: "FIELD VISITS",
+      headline: "Track Visits &\nCheck-In Live",
+      subtext: "Log field check-ins, review approvals, and capture visit proof in real time.",
+      layoutVariant: "device-bottom"
+    };
+  }
+  if (/\b(orders?|ord-\d+|invoices?|cart|checkout|delivery)\b/i.test(focusContext)) {
+    return {
+      topLabel: "ORDER TRACKING",
+      headline: "Create & Track Orders\nEffortlessly",
+      subtext: "Monitor every order status, item count, and fulfillment update from anywhere.",
+      layoutVariant: "device-bottom"
+    };
+  }
+
+  // 7. Scanner / Camera / Barcode Recognition
+  if (/\b(scan|scanner|camera|capture|reticle|barcode|finder|qr)\b/i.test(context)) {
     return {
       topLabel: "INSTANT SCANNER",
       headline: "Smart Camera &\nInstant Detection",
@@ -320,8 +420,8 @@ function deriveSemanticVisionCopy(
     };
   }
 
-  // 3. Scan History / Past Logs / Recents
-  if (/history|recent|older|log|record/i.test(context)) {
+  // 8. Scan History / Past Logs / Recents (strict word boundaries so "catalog"/"login" never match "log")
+  if (/\b(scan history|history|recent|older|activity log|logs|record|records)\b/i.test(context)) {
     return {
       topLabel: "SCAN HISTORY",
       headline: "Organize & Review\nEvery Scan",
@@ -330,8 +430,8 @@ function deriveSemanticVisionCopy(
     };
   }
 
-  // 4. Favorites / Bookmarks / Saved Items
-  if (/fav|favorite|bookmark|saved|starred/i.test(context)) {
+  // 9. Favorites / Bookmarks / Saved Items
+  if (/\b(fav|favorite|favorites|bookmark|saved|starred)\b/i.test(context)) {
     return {
       topLabel: "FAVORITES",
       headline: "Instant Access To\nYour Favorites",
@@ -340,8 +440,8 @@ function deriveSemanticVisionCopy(
     };
   }
 
-  // 5. Product Safety / Ingredient Insights
-  if (/safety|safe|ingredient|cleaner|water|nutrition|food|analysis/i.test(context)) {
+  // 10. Product Safety / Ingredient Insights
+  if (/\b(safety|safe|ingredient|cleaner|water|nutrition|food|analysis)\b/i.test(context)) {
     return {
       topLabel: "SAFETY ANALYSIS",
       headline: "Instant Health &\nSafety Insights",
@@ -350,8 +450,8 @@ function deriveSemanticVisionCopy(
     };
   }
 
-  // 6. Settings / Account / Preferences / Profile
-  if (/setting|pref|account|profile|config|user|privacy/i.test(context)) {
+  // 11. Settings / Account / Preferences / Profile
+  if (/\b(settings?|preferences?|account|profile|config|privacy)\b/i.test(context)) {
     return {
       topLabel: "SETTINGS & CONTROLS",
       headline: "Personalized Controls\n& Preferences",
@@ -360,30 +460,25 @@ function deriveSemanticVisionCopy(
     };
   }
 
-  // 7. Authentication / Login Screen
-  if (context.includes("login") || context.includes("auth") || context.includes("sign")) {
+  // 12. Authentication / Login Screen
+  if (/\b(login|log in|sign[- ]?in|auth|password|welcome back)\b/i.test(context)) {
     return {
       topLabel: "SECURE ACCESS",
-      headline: "Seamless Sign-In &\nAccount Security",
-      subtext: "Fast, protected authentication tailored for effortless daily workflow.",
+      headline: "Fast Sign-In For\nYour Entire Team",
+      subtext: "Protected authentication tailored for quick daily access on the go.",
       layoutVariant: "device-bottom"
     };
   }
 
-  // 8. Home / Dashboard Screen
-  if (context.includes("dash") || context.includes("home") || context.includes("overview")) {
-    return {
-      topLabel: "OVERVIEW",
-      headline: "Live Activity &\nInstant Insights",
-      subtext: "Keep track of daily updates, personalized feeds, and key metrics in real time.",
-      layoutVariant: "device-bottom"
-    };
-  }
+  // Dynamic fallback using extracted UI heading if available
+  const detectedHeading = cleanTarget && !/^screen\s+\d+$/i.test(cleanTarget)
+    ? cleanTarget.split(/\s+/).slice(0, 3).join(" ")
+    : `Feature ${slideIndex + 1}`;
+  const titleHeading = detectedHeading.replace(/\b\w/g, (c) => c.toUpperCase());
 
-  // Dynamic fallback for any screen
   return {
-    topLabel: cleanTarget.toUpperCase(),
-    headline: `Powerful ${cleanTarget}\nMade Effortless`,
+    topLabel: detectedHeading.toUpperCase(),
+    headline: `${titleHeading}\nBuilt For Speed`,
     subtext: shortDesc || `Designed for seamless performance and rapid daily execution.`,
     layoutVariant: "device-bottom"
   };
@@ -422,7 +517,20 @@ export async function generateVisionMarketingCopy(
   for (let i = 0; i < files.length; i++) {
     const fileName = files[i];
     const imagePath = path.join(screenshotsDir, fileName);
-    const goal = goals[i];
+    let goal: { target: string; instruction: string; primaryText?: string } | undefined = goals[i];
+    const metaPath = path.join(screenshotsDir, fileName.replace(/\.png$/i, ".meta.json"));
+    if (fs.existsSync(metaPath)) {
+      try {
+        const meta = JSON.parse(fs.readFileSync(metaPath, "utf-8"));
+        const uiList: string[] = Array.isArray(meta.uiTexts) ? meta.uiTexts : [];
+        const primaryText = uiList.slice(0, 4).join(" | ");
+        const target = meta.hint || uiList[0] || goal?.target || `Screen ${i + 1}`;
+        const instruction = [meta.hint, ...uiList].filter(Boolean).join(" | ");
+        if (instruction || meta.hint) {
+          goal = { target, instruction, primaryText };
+        }
+      } catch {}
+    }
     const screenHint = goal ? `${goal.target}: ${goal.instruction}` : `Screen ${i + 1}`;
 
     let result: ScreenVisionResult | null = null;
