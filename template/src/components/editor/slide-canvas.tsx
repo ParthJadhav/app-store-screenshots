@@ -230,7 +230,6 @@ type DeckCanvasProps = {
   showGuides?: boolean;
   scene?: Scene;
   /** When `slides` is a slice of a longer deck: its first index and the deck length. */
-  lockHorizontal?: boolean;
   stripStart?: number;
   stripCount?: number;
 };
@@ -922,7 +921,6 @@ export function DeckCanvas({
   hideEmpty,
   showGuides = false,
   scene: rawScene,
-  lockHorizontal = true,
   stripStart = 0,
   stripCount,
 }: DeckCanvasProps) {
@@ -1038,8 +1036,7 @@ export function DeckCanvas({
             boundsW={connectedCanvas ? totalW : cW}
             boundsH={cH}
             allowCrossScreen={connectedCanvas}
-            lockHorizontal={lockHorizontal}
-          />
+            />
         );
         if (connectedCanvas) return elements;
         return (
@@ -1341,7 +1338,6 @@ function SlideElements({
   boundsW,
   boundsH,
   allowCrossScreen,
-  lockHorizontal = true,
 }: {
   slide: Slide;
   scene: Scene;
@@ -1358,7 +1354,6 @@ function SlideElements({
   boundsW: number;
   boundsH: number;
   allowCrossScreen: boolean;
-  lockHorizontal?: boolean;
 }) {
   const screenshot = resolveScreenshot(slide.screenshot, locale);
   const screenshotSecondary = resolveScreenshot(slide.screenshotSecondary, locale);
@@ -1409,7 +1404,6 @@ function SlideElements({
         editable={editable}
         previewScale={previewScale}
         rotation={rotation}
-        lockHorizontal={lockHorizontal}
         screenX={screenX}
         screenWidth={cW}
         onChange={(t) =>
@@ -1458,7 +1452,6 @@ function SlideElements({
         editable={editable}
         previewScale={previewScale}
         rotation={rotation}
-        lockHorizontal={lockHorizontal}
         screenX={screenX}
         screenWidth={cW}
         onChange={(t) =>
@@ -1697,7 +1690,6 @@ function Movable({
   selected = false,
   onSelect,
   onDelete,
-  lockHorizontal = false,
   screenX = 0,
   screenWidth = 0,
 }: {
@@ -1810,7 +1802,7 @@ function Movable({
 
   return (
     <Rnd
-      dragAxis={lockHorizontal ? "y" : "both"}
+      dragAxis="both"
       bounds={allowOverflow ? undefined : "parent"}
       scale={previewScale}
       lockAspectRatio={lockAspectRatio}
@@ -1819,13 +1811,20 @@ function Movable({
       onDragStart={() => onSelect?.()}
       onResizeStart={() => onSelect?.()}
       onDragStop={(_e, d) => {
-        let finalX = lockHorizontal ? display.x : d.x;
+        let finalX = d.x;
 
-        // Auto-fix / magnetic snap to screen horizontal center
-        if (!lockHorizontal && screenWidth > 0) {
-          const idealCenter = screenX + (screenWidth - display.width) / 2;
-          if (Math.abs(d.x - idealCenter) < 40) {
-            finalX = idealCenter;
+        // Canva-style smart magnetic snapping (smooth pull-through)
+        if (screenWidth > 0) {
+          const screenCenter = screenX + (screenWidth - display.width) / 2;
+          const splitRight = screenX + screenWidth - display.width / 2;
+          const splitLeft = screenX - display.width / 2;
+
+          if (Math.abs(d.x - screenCenter) < 22) {
+            finalX = screenCenter;
+          } else if (Math.abs(d.x - splitRight) < 22) {
+            finalX = splitRight;
+          } else if (Math.abs(d.x - splitLeft) < 22) {
+            finalX = splitLeft;
           }
         }
 

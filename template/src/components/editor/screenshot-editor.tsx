@@ -44,7 +44,6 @@ import { Toolbar } from "./toolbar";
 export function ScreenshotEditor() {
   const { state, setState, hydrated, savedAt, saveError, retrySave, reset, resetDevice, undo, redo, canUndo, canRedo } = useProject();
   const [activeSlideId, setActiveSlideId] = React.useState<string | null>(null);
-  const [lockHorizontal, setLockHorizontal] = React.useState(true);
   const [selectedElement, setSelectedElement] = React.useState<SelectedElement | null>(null);
   const [exporting, setExporting] = React.useState<string | null>(null);
   const [snapping, setSnapping] = React.useState(false);

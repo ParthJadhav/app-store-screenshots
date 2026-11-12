@@ -37,8 +37,6 @@ type Props = {
   onDeleteDevice?: (slideId: string, id: "device" | "deviceSecondary") => void;
   onDeleteElement?: (slideId: string, id: ElementId) => void;
   onToggleTwoDevices?: (slideId: string) => void;
-  lockHorizontal?: boolean;
-  onToggleLockHorizontal?: () => void;
 };
 
 // Fits one full-resolution screen inside the viewport while keeping the whole
@@ -65,8 +63,6 @@ export function PreviewStage({
   onDeleteDevice,
   onDeleteElement,
   onToggleTwoDevices,
-  lockHorizontal = true,
-  onToggleLockHorizontal,
 }: Props) {
   const containerRef = React.useRef<HTMLDivElement>(null);
   const scrollerRef = React.useRef<HTMLDivElement>(null);
@@ -160,7 +156,6 @@ export function PreviewStage({
               fontFamily={fontFamily}
               connectedCanvas={connectedCanvas}
               scene={scene}
-              lockHorizontal={lockHorizontal}
               editable
               previewScale={scale}
               selectedElement={selectedElement}
@@ -240,34 +235,7 @@ export function PreviewStage({
       )}
 
       
-      {onToggleLockHorizontal && (
-        <div className="absolute bottom-4 left-4 z-20 flex items-center gap-1.5 rounded-md bg-background/90 px-2 py-1 text-[11px] text-muted-foreground shadow-sm backdrop-blur border border-border/50">
-          <Button
-            type="button"
-            variant={lockHorizontal ? "secondary" : "ghost"}
-            size="sm"
-            className="h-6 gap-1 px-2 text-[10px] font-medium"
-            onClick={onToggleLockHorizontal}
-            title={
-              lockHorizontal
-                ? "Horizontal movement is auto-fixed (vertical drag only). Click to allow free 2D movement."
-                : "Free 2D drag active. Click to auto-fix horizontal axis."
-            }
-          >
-            {lockHorizontal ? (
-              <>
-                <Lock className="h-3 w-3 text-primary" />
-                <span className="font-semibold text-foreground">X Axis Auto-Fixed</span>
-              </>
-            ) : (
-              <>
-                <Unlock className="h-3 w-3 text-muted-foreground" />
-                <span>Free Drag</span>
-              </>
-            )}
-          </Button>
-        </div>
-      )}
+
 
       <div className="absolute bottom-4 right-4 flex items-center gap-1.5 rounded-md bg-background/85 px-1.5 py-1 text-[10px] tabular-nums text-muted-foreground shadow-sm backdrop-blur">
         <span className="px-1">{slides.length}× {cW}×{cH}</span>

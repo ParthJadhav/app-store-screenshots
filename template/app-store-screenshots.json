@@ -1,8 +1,8 @@
 {
   "schemaVersion": 3,
   "appName": "Faap Chassinc",
-  "themeId": "app-blinkist",
-  "fontId": "system-sans",
+  "themeId": "app-revolut",
+  "fontId": "helvetica-neue",
   "connectedCanvas": true,
   "locales": [
     "en"
@@ -85,14 +85,25 @@
       },
       {
         "id": "s_mw3mzjym_6",
-        "layout": "device-bottom",
+        "layout": "two-devices",
         "label": {
           "en": "FEATURE 01"
         },
         "headline": {
           "en": "Your headline\nlives here."
         },
-        "screenshot": ""
+        "screenshot": "",
+        "transforms": {
+          "deviceSecondary": {
+            "x": 54,
+            "y": 585.3485953002614,
+            "width": 551.232,
+            "height": 1194.3359999999998,
+            "rotation": 0,
+            "zIndex": 2
+          }
+        },
+        "screenshotSecondary": ""
       },
       {
         "id": "s_mw3mzjym_7",
@@ -106,27 +117,27 @@
         "screenshot": "",
         "screenshotSecondary": "",
         "transforms": {
-          "deviceSecondary": {
-            "x": 54,
-            "y": 670.5705274151439,
-            "width": 551.232,
-            "height": 1194.3359999999998,
+          "caption": {
+            "x": 86.40000000000009,
+            "y": 172.79999999999998,
+            "width": 907.2,
+            "height": 537.6,
+            "rotation": 0,
+            "zIndex": 4
+          },
+          "device": {
+            "x": 151.19999999999982,
+            "y": 537.5999999999999,
+            "width": 777.6,
+            "height": 1684.8,
             "rotation": 0,
             "zIndex": 3
           },
-          "device": {
-            "x": 388.36800000000005,
-            "y": 576.8640000000001,
-            "width": 637.632,
-            "height": 1381.5359999999998,
-            "rotation": 0,
-            "zIndex": 1
-          },
-          "caption": {
-            "x": 86.4,
-            "y": 153.6,
-            "width": 907.1999999999999,
-            "height": 537.6,
+          "deviceSecondary": {
+            "x": 54,
+            "y": 374.80029242819876,
+            "width": 551.232,
+            "height": 1194.3359999999998,
             "rotation": 0,
             "zIndex": 2
           }
@@ -134,15 +145,14 @@
       },
       {
         "id": "s_mw3mzjym_8",
-        "layout": "device-top",
+        "layout": "hero",
         "label": {
           "en": "FEATURE 03"
         },
         "headline": {
           "en": "Flip the contrast\nfor visual rhythm."
         },
-        "screenshot": "",
-        "inverted": true
+        "screenshot": ""
       },
       {
         "id": "s_mw3mzjym_9",
@@ -685,5 +695,17 @@
     "deviceFrame": "iphone-16-pro",
     "showAppIcon": true,
     "appIconPath": "/mockup.png"
+  },
+  "scene": {
+    "backdrop": "aurora",
+    "span": false,
+    "decoration": "none",
+    "shadow": 69,
+    "glow": 44,
+    "tilt": 0,
+    "headlineWeight": 800,
+    "headlineScale": 0.95,
+    "headlineCase": "upper",
+    "captionAlign": "center"
   }
 }
