@@ -190,7 +190,7 @@ export async function applyAutoThemeToProject(projectDir: string, templateDir: s
   const screenshotsDir = path.join(projectDir, "screenshots");
   const palette = await detectAppPalette(screenshotsDir);
 
-  console.log(`\n🎨 AI Palette Extractor: Detected Brand Tone -> ${palette.themeName} (${palette.brandColor})`);
+  console.log(`\n[Auto Theme] Detected brand tone: ${palette.themeName} (${palette.brandColor})`);
 
   const templateJsonPath = path.join(templateDir, "app-store-screenshots.json");
   const projectJsonPath = path.join(projectDir, "app-store-screenshots.json");

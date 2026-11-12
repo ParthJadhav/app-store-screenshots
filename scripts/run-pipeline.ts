@@ -80,7 +80,7 @@ async function run() {
   }
 
   console.log("\n==========================================================");
-  console.log("🚀 Starting Autonomous Mobile App Store Screenshot Pipeline");
+  console.log("Starting Mobile App Store Screenshot Pipeline");
   console.log(`App: ${config.app.appId} (${config.app.platform})`);
   console.log(`Project Folder: ${projectDir}`);
   console.log("==========================================================\n");
@@ -88,7 +88,7 @@ async function run() {
   console.log("=== Step 1: Initiating Dynamic Mobile Navigation ===");
   try {
     if (config.captureMode === "manual") {
-      console.log("🎮 Manual Operator Mode: Browse the app freely on your device and snap screens.\n");
+      console.log("Manual Operator Mode: Browse the app on your device and snap screens.\n");
       execSync(`npx tsx ./scripts/manual-operator.ts --config "${configPath}" --projectDir "${projectDir}" --captureOnly`, { stdio: "inherit" });
     } else {
       execSync(`npx tsx ./scripts/agent-executor.ts --config "${configPath}" --projectDir "${projectDir}"`, { stdio: "inherit" });
@@ -145,7 +145,7 @@ async function run() {
   } catch {}
 
   console.log("\n==========================================================");
-  console.log("✨ Pipeline Generated Successfully!");
+  console.log("Pipeline completed.");
   console.log(`📁 Project Folder: ${projectDir}`);
   console.log(`🖼 Screenshots: ${screenshotFiles.length} rendered & saved`);
   console.log(`📄 State Config: ${path.join(projectDir, "app-store-screenshots.json")}`);
@@ -168,7 +168,7 @@ async function run() {
 
   const templateDir = path.resolve(process.cwd(), "template");
   console.log("\n==========================================================");
-  console.log("🚀 Editor starting at: http://localhost:3000");
+  console.log("Editor starting at: http://localhost:3000");
   console.log("All screenshots, connected layouts, and text are preloaded.");
   console.log("Press [Ctrl+C] in this terminal to stop the editor.");
   console.log("==========================================================\n");

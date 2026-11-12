@@ -317,7 +317,7 @@ async function main() {
     if (!fs.existsSync(templateScreenshotsDir)) fs.mkdirSync(templateScreenshotsDir, { recursive: true });
 
     console.log(`\n==========================================================`);
-    console.log(`📱 Running Validated Pipeline on Device: ${deviceName}`);
+    console.log(`Running Pipeline on Device: ${deviceName}`);
     console.log(`Target: ${config.app.appId}`);
     console.log(`Saving to: ${projectScreenshotsDir}`);
     console.log(`==========================================================\n`);
@@ -327,7 +327,7 @@ async function main() {
     const isAlreadyRunning = Boolean(activePackage && activePackage === config.app.appId);
 
     if (isAlreadyRunning && !coldRestart) {
-      console.log(`📱 [Live App Detected] "${config.app.appId}" is ALREADY OPEN on screen!`);
+      console.log(`[Live App Detected] "${config.app.appId}" is already open on screen.`);
       console.log(`   ⚡ In-Flight Attach: Preserving your active screen, login session & data.`);
 
       await saveDualScreenshot(adbCmd, slideIndex, projectScreenshotsDir, templateScreenshotsDir, (config.app.platform as "android" | "ios") || "android");

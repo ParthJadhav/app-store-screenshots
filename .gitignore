@@ -25,6 +25,19 @@ next-env.d.ts
 .env.*
 !.env.example
 !.env.*.example
+template/.env
+template/.env.*
+!template/.env.example
+
+# Keys and signing artifacts
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+
+# Agent runtime directories
+.gemini/
 
 # Per-user active pipeline config
 pipeline.config.json
@@ -85,3 +98,6 @@ snap_*.png
 
 # Tester Army reports and recordings
 .e2e/
+current_screen.xml
+template/public/screenshots/*.xml
+template/public/screenshots/*.meta.json

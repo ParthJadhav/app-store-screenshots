@@ -76,13 +76,13 @@ export async function promptPipelineConfig(
   const rl = readline.createInterface({ input, output });
 
   console.log("\n==========================================================");
-  console.log("🚀 Autonomous Mobile Pipeline — Project Setup Wizard");
+  console.log("Screenshot Pipeline - Project Setup Wizard");
   console.log("==========================================================");
 
   // Auto-detect active app from connected phone
   const detectedPackage = detectActivePackage(adbCmd);
   if (detectedPackage) {
-    console.log(`📱 Live Device Active App Detected: ${detectedPackage}`);
+    console.log(`Live Device Active App Detected: ${detectedPackage}`);
     console.log(`   ⚡ Zero-Restart Attach: We'll snap your running app directly — session & active screen are preserved!`);
   }
 
@@ -120,7 +120,7 @@ export async function promptPipelineConfig(
     captureMode = "manual";
     captureGoals = [];
 
-    console.log(`\n🎮 Selected Manual Operator Mode — No bundle ID or credentials needed.`);
+    console.log(`\nSelected Manual Operator Mode - no bundle ID or credentials needed.`);
 
     // Simply ask for App Display Name
     const appNameAnswer = await rl.question(`\n[2/3] App Display Name for Store Screenshots [${inferredAppName}]: `);

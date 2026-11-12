@@ -1,6 +1,6 @@
 # App Store & Google Play Screenshots Generator
 
-A skill for AI coding agents that scaffolds a production-ready Next.js editor for App Store and Google Play marketing screenshots. It gives you a connected canvas, real device frames, inspector controls, persistent project state, and one-click export bundles at store-ready sizes.
+A Next.js visual editor and mobile capture pipeline for creating App Store and Google Play marketing screenshots. Includes live ADB screen capture, cross-platform system-bar sanitization, multiple iPhone hardware frames, a connected 2D canvas, automated palette and copy generation, and multi-resolution ZIP bundle export.
 
 <p align="center">
   <a href="https://www.skills.sh/parthjadhav/app-store-screenshots/app-store-screenshots"><img src="assets/badges/skills-installs.svg" alt="14.1K installs on skills.sh" width="32%" /></a>
@@ -10,200 +10,122 @@ A skill for AI coding agents that scaffolds a production-ready Next.js editor fo
 
 ![Current connected-canvas editor showing a Bloom screenshot deck](example.png)
 
-Example screenshots generated with this skill were accepted for [Bloom Coffee Shelf Recipe on the App Store](https://apps.apple.com/us/app/bloom-coffee-shelf-recipe/id6759914524).
+Example screenshots generated with this tool were accepted for [Bloom Coffee Shelf Recipe on the App Store](https://apps.apple.com/us/app/bloom-coffee-shelf-recipe/id6759914524).
 
-## What It Does
+---
 
-- Builds a full screenshot editor instead of a static one-off page
-- Turns raw app captures into ad-style slides with big readable copy
-- Lets phones, captions, and decorative elements span adjacent screenshots on one connected canvas
-- Keeps older projects safe with isolated-screen export mode until you opt into connected crops
-- Saves every deck to `app-store-screenshots.json`, so the project is git-trackable and resumable
-- Uploads picked screenshots into `public/screenshots/uploaded/<hash>.png`
-- Supports iPhone, iPhone Duo (outer and inner displays, portrait and landscape), iPad, Apple TV, Apple Watch, CarPlay, Mac, Android phone, Android tablet, and Play Store feature graphic decks
-- Makes App Store creative assets for the product page header and search results (one universal 5244 x 2950 asset, or separate header and search assets)
-- Exports exact PNG bundles for all required App Store, Mac App Store, and Google Play sizes
-- Supports locales, RTL-aware copy/layout guidance, reusable themes, and in-place project migration
-- Ships 18 named visual styles with deep specs and a headline copy library
+## Quick Start
 
-## Current Editor UI
-
-- **Connected canvas** - view the whole screenshot strip at once, drag elements across screen boundaries, then export each screen as a precise crop.
-- **Isolated mode** - preserve legacy decks where offscreen elements should not leak into neighboring exports.
-- **Screen sidebar** - add, select, and drag-to-reorder screens with live thumbnails.
-- **Inspector** - edit layout, labels, headlines, screenshots, element stacking, and transforms from the right panel. A **Copy ideas** menu next to the headline drops in a proven formula to rewrite.
-- **Theme picker** - switch palette presets from the toolbar, including one preset per named style.
-- **Style Lab** - see four complete looks for your deck side by side (palette, type, layout rhythm and scene), keep the parts you like with Colors/Type/Layout/Scene locks, shuffle or remix the rest, save favourites, apply one as a single undoable edit, and export a comparison image.
-- **Scene Playground** - restyle every screen at once: backdrops (gradient, solid, aurora, spotlight, grid, dots, ruled) that can flow across the whole strip, decorations, device shadow, glow and 3D tilt, and headline weight, case and alignment.
-- **Magnifier** - add a loupe to any screen that zooms into one detail of its screenshot; aim it on a thumbnail, set the zoom and shape, and drag it anywhere.
-- **Platform switcher** - iOS, Mac, and Android tabs keep every deck side by side while sharing the same editor workflow.
-- **Device selector** - iPhone, iPad, iPhone Duo outer and inner, Apple TV, Apple Watch, CarPlay, and App Store creative assets under iOS; Android phone, Android tablets, and the feature graphic under Android. The Mac tab is a single 16:10 Mac deck.
-- **Autosave** - writes to disk through `/api/project`, mirrors to `localStorage`, and detects newer disk revisions before overwriting work from another tab or agent. Failed saves can be retried; unsaved edits trigger a warning before leaving.
-- **Export bundle** - downloads a zip organized by platform, device, resolution, and locale.
-
-Tip: when capturing source iPhone screenshots, the 6.1-inch simulator is usually the easiest starting point because it reduces manual image adjustment inside the frames.
-
-## 🤖 Universal AI Coding Agent & IDE Support
-
-This skill is designed as an agent-agnostic system standard conforming to the Open Skills specification. It runs natively across any modern AI coding assistant or IDE:
-
-| AI Agent / IDE | Discovery Path | Supported Multimodal Vision | Trigger Instruction |
-| :--- | :--- | :--- | :--- |
-| **Claude Code** (Anthropic) | `.claude/skills/app-store-screenshots` | Anthropic Claude 3.5 / 3.7 (`ANTHROPIC_API_KEY`) | *"Build App Store screenshots for my app"* |
-| **OpenAI Codex / ChatGPT** | `.agents/skills/app-store-screenshots` | OpenAI GPT-4o / GPT-4o-mini (`OPENAI_API_KEY`) | *"Generate screenshots with appstore-screenshot-generator"* |
-| **Cursor / Windsurf** | `.agents/skills/app-store-screenshots` | Claude, GPT-4o, or Gemini | In Composer / Cascade: *"Run screenshot pipeline"* |
-| **Google Antigravity / Gemini** | `.agents/skills/` or `~/.gemini/config/skills` | Google Gemini 1.5 / 2.0 Flash (`GEMINI_API_KEY`) | *"Launch appstore-screenshot-generator"* |
-| **OpenCode / Aider / GitHub Copilot** | Workspace root CLI | Offline Semantic Engine (Zero-API-key fallback) | `npm run pipeline` or `npm run capture:manual` |
-
-### Multi-Provider Environment Setup (`.env`)
-You can supply an API key from **any** major provider, or use the tool completely offline:
-```env
-# Choose any provider (auto-detected):
-ANTHROPIC_API_KEY=your_claude_key
-OPENAI_API_KEY=your_openai_key
-GEMINI_API_KEY=your_gemini_key
-```
-
-## Install
-
-### Using npx skills
+**Requirements:** Node.js `20.9+`, `npm`, and (for live Android capture) `adb` with USB debugging enabled.
 
 ```bash
+# 1. Install root pipeline and editor dependencies
+npm install
+npm --prefix template install
+
+# 2. Start the visual editor at http://localhost:3000
+npm run editor:dev
+
+# Or capture directly from a connected Android device by package ID:
+npm run capture:manual -- --appId com.example.app
+```
+
+---
+
+## Modes of Usage
+
+Choose the workflow that fits your release process. Full flags, API routes, and troubleshooting live in **[docs/USAGE_MODES.md](docs/USAGE_MODES.md)**.
+
+| Mode | Command | Best For |
+|---|---|---|
+| **1. Automated Capture Pipeline** | `npm run pipeline` (`--quick` / `--no-server`) | Guided setup, UI tree navigation, capture, sanitization, copy & theme generation |
+| **2. Manual Terminal Capture** | `npm run capture:manual -- --appId <pkg>` | Navigating on a real phone/emulator and snapping screens with `+` or `Enter` |
+| **3. Web Visual Editor** | `npm run editor:dev` -> `http://localhost:3000` | Interactive layout, 2D drag across screens, Style Lab, Dual Devices, ZIP export |
+| **4. Batch Reprocess Static PNGs** | `npx tsx scripts/reprocess-existing-slides.ts <appId>` | Converting existing captures into clean iOS/Android assets and updating decks |
+
+### Capture & Copy Pipeline Details
+
+- **Local UI-Metadata Copy Engine (Default):** `manual-operator.ts` and `vision-copywriter.ts` extract visible on-screen UI hierarchy text (`slide-*.meta.json` via `uiautomator`) and derive screen-specific labels and headlines offline with no external API keys required.
+- **Optional Cloud Vision Copywriting:** Add `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, or `GEMINI_API_KEY` in `.env` (see `.env.example`) to use external vision models instead of the offline engine.
+- **Cross-Platform Sanitization (`scripts/system-bar-cropper.ts`):** Removes Android status bar icons, preserves bottom navigation tabs, extends the clean header seamlessly to Apple's `1320/2868` screen aspect (`1080×2347`) with no black letterbox padding, and composites a contrast-aware `9:41` status bar.
+
+---
+
+## Editor Features
+
+- **Connected Canvas & 2D Drag** — drag devices, captions, images, and badges freely across screen boundaries with subtle magnetic snapping to screen centers and shared seams, or switch to **Isolated** mode.
+- **Multiple iPhone Hardware Frames (`Auto` + 4 Styles)** — set deck-wide in the toolbar or per screen in the inspector:
+  - `Auto (Smart Fit)` — inspects each screenshot's top center and selects notch-free **`Clean Pro`** whenever logos or tight headers would collide with the Dynamic Island.
+  - `Clean Pro (No Notch)` — edge-to-edge dark titanium bezel with speaker slit tucked inside the frame rim.
+  - `Silver Titanium (No Notch)` — brushed silver aluminum bezel with zero screen cutout.
+  - `Matte Studio (No Notch)` — minimalist ceramic matte unibody bezel.
+  - `Dynamic Island` — Apple's `public/frames/iphone-portrait.png` bezel.
+- **Dual-Device Layouts Per Screen** — switch any slide between `1 Device` and `2 Devices` with `Front Right`, `Front Left`, `Side by Side`, and `3D Stacked` presets plus device opacity (`40%–100%`).
+- **Auto Theme & App Presets** — detect a matching palette and backdrop from captured screenshots (`/api/auto-theme`) or apply 7 built-in presets (`Yuka`, `Revolut`, `Linear`, `Blinkist`, `Duolingo`, `Airbnb`, `Raycast`).
+- **Style Lab & Scene Playground** — preview 4 complete looks side by side, lock Colors / Type / Layout / Scene individually, save favorites, and tune backdrop, glow, shadow, 3D tilt, headline scale, weight, and case globally.
+- **Callouts, Overlays & Localization** — circular/rounded zoom loupes, PNG/JPG overlays with directional edge fades, WOFF2/WOFF/TTF/OTF font imports, multi-locale decks with RTL-aware layout, and 50-step Undo/Redo.
+- **Store Export Bundle** — exports opaque 24-bit RGB PNGs bundled as a ZIP organized by `platform/device/WxH/locale/`, waiting for full image decode before writing frames.
+- **Autosave & Multi-Project Sync** — persists `schemaVersion: 3` state to `template/app-store-screenshots.json` (plus `localStorage` mirror and ETag conflict protection) alongside `projects/<appId>/`.
+
+---
+
+## Optional Skill & MCP Integration
+
+Conforms to the `SKILL.md` package format (`skills/app-store-screenshots/`) and includes a Model Context Protocol server (`tools/mobile-capture-mcp/`):
+
+```bash
+# Install the skill package
 npx skills add ParthJadhav/app-store-screenshots
+
+# Build and start the local capture MCP server
+npm run mcp:build
+npm run mcp:start
 ```
 
-Install globally:
+---
 
-```bash
-npx skills add ParthJadhav/app-store-screenshots -g
-```
-
-Install for a specific agent:
-
-```bash
-npx skills add ParthJadhav/app-store-screenshots -a claude-code
-```
-
-This works with Claude Code, Cursor, Windsurf, OpenCode, Codex, and other agents supported by [`skills`](https://github.com/vercel-labs/skills).
-
-### Manual install
-
-```bash
-git clone https://github.com/ParthJadhav/app-store-screenshots ~/.claude/skills/app-store-screenshots
-```
-
-## Usage
-
-Once installed, ask your coding agent for store screenshots:
+## Repository Structure
 
 ```text
-Build App Store and Google Play screenshots for my app.
+.
+├── docs/
+│   ├── USAGE_MODES.md                 # Full CLI, API, editor, and troubleshooting guide
+│   └── retrospectives/navigation.md
+├── scripts/
+│   ├── run-pipeline.ts                # Interactive & quick capture pipeline orchestrator
+│   ├── manual-operator.ts             # Live ADB terminal snapper (+) with UI XML extraction
+│   ├── agent-executor.ts              # Headless device navigation & capture runner
+│   ├── system-bar-cropper.ts          # Cross-platform iOS 9:41 safe-area & Android cropper
+│   ├── vision-copywriter.ts           # Offline UI XML + optional Vision API copywriter
+│   ├── auto-theme-detector.ts         # Palette & scene extractor from captured screenshots
+│   ├── generate-project-state.ts      # Balanced slide deck builder (schemaVersion 3)
+│   ├── reprocess-existing-slides.ts   # Batch iOS/Android sanitizer for existing PNGs
+│   └── kill-server.ts                 # Port-3000 process cleanup helper
+├── template/                          # Next.js 16 + Tailwind + shadcn/ui visual editor
+│   ├── app-store-screenshots.json     # Active deck state
+│   ├── public/frames/                 # Apple Design Resources bezels
+│   └── src/
+│       ├── app/api/                   # /project, /frames, /capture-device, /auto-theme, /upload
+│       ├── components/editor/         # Toolbar, Canvas, Device Frames, Inspector, Style Lab
+│       └── lib/                       # Constants, Contrast, Export, Scene, Validation, Storage
+├── tools/mobile-capture-mcp/          # MCP server for mobile navigation & capture
+├── projects/<appId>/                  # Isolated per-app captures & saved decks (gitignored)
+├── skills/app-store-screenshots/      # Canonical skill definition, copy formulas & style specs
+├── CREDITS.md                         # Attribution, bezel license notice & open-source stack
+├── CONTRIBUTING.md                    # Contributor guidelines & test workflows
+└── LICENSE                            # MIT License
 ```
 
-The skill guides the agent to ask for your app context, source screenshots, platforms, locales, visual direction, and slide count before generating the editor project.
+See [template/README.md](template/README.md) for editor internals and iPhone Duo documentation.
 
-## Example Prompts
-
-```text
-Build App Store screenshots for my habit tracker.
-The app helps people stay consistent with simple daily routines.
-I want 6 slides, clean minimal style, warm neutrals, and a calm premium feel.
-```
-
-```text
-Generate App Store screenshots for my personal finance app.
-The main strengths are fast expense capture, clear monthly trends, and shared budgets.
-I want a sharp modern style with high contrast and 7 slides.
-```
-
-```text
-Build Mac App Store screenshots for my menu-bar utility.
-The app lives in the menu bar and finds files on this Mac instantly.
-I want 5 slides, a dark Mac window frame, and a calm desktop feel.
-```
-
-```text
-Build App Store screenshots for my language learning app.
-I need English, German, and Arabic screenshot sets.
-Use two reusable themes: clean-light and dark-bold.
-Make sure Arabic slides feel RTL-native, not just translated.
-```
-
-## Better Prompt Tips
-
-- Say what the app does in one sentence
-- List the top 3-5 features in priority order
-- Mention the platforms and devices you need
-- Describe the visual style you want
-- Say how many slides you want
-- Mention required locales or RTL languages
-- Provide source screenshot paths, app icon, and style references when available
-
-## What Gets Scaffolded
-
-If starting from an empty folder, the skill creates a Next.js project like this:
-
-```text
-project/
-├── public/
-│   ├── mockup.png
-│   ├── app-icon.png
-│   ├── frames/                 # Apple's device bezels (bundled)
-│   └── screenshots/
-│       ├── apple/
-│       │   ├── iphone/{locale}/01.png
-│       │   ├── ipad/{locale}/01.png
-│       │   ├── tvos/{locale}/01.png
-│       │   ├── watchos/{locale}/01.png
-│       │   ├── carplay/{locale}/01.png
-│       │   └── mac/{locale}/01.png
-│       └── android/
-│           ├── phone/{locale}/01.png
-│           ├── tablet-7/portrait/{locale}/01.png
-│           ├── tablet-10/landscape/{locale}/01.png
-│           └── feature-graphic/{locale}/01.png
-├── app-store-screenshots.json
-├── src/app/
-│   ├── layout.tsx
-│   └── page.tsx
-├── src/components/editor/
-│   ├── screenshot-editor.tsx
-│   ├── toolbar.tsx
-│   ├── sidebar.tsx
-│   ├── inspector.tsx
-│   ├── preview-stage.tsx
-│   ├── slide-canvas.tsx
-│   ├── screenshot-picker.tsx
-│   └── device-frames.tsx
-└── src/lib/
-    ├── constants.ts
-    ├── defaults.ts
-    ├── storage.ts
-    ├── image-cache.ts
-    ├── export-render.ts
-    └── types.ts
-```
-
-The template README inside `skills/app-store-screenshots/template/README.md` documents the editor internals in more detail.
-
-## Editor Workflow
-
-1. Capture real app screenshots from a simulator, emulator, or device.
-2. Ask your agent to scaffold or migrate the screenshot project.
-3. Run the dev server and open the editor.
-4. Use the sidebar to organize screens and the inspector to edit copy, layouts, screenshots, and elements.
-5. Choose Connected or Isolated mode depending on whether elements should cross screen boundaries.
-6. Open **Style Lab** to compare complete looks, or **Scene** to tune backdrop, depth and headline style by hand.
-7. Click **Export bundle** to download store-ready PNGs.
-
-Uploaded files are saved under `public/screenshots/uploaded/`, and the canonical deck state is saved in `app-store-screenshots.json`. Commit both to make the deck reproducible after a fresh clone.
+---
 
 ## Export Sizes
 
 ### Apple App Store
 
 | Device | Resolution |
-|--------|------------|
+|---|---|
 | iPhone 6.9" | 1320 x 2868 |
 | iPhone 6.5" | 1284 x 2778 |
 | iPhone 6.3" | 1206 x 2622 |
@@ -212,122 +134,60 @@ Uploaded files are saved under `public/screenshots/uploaded/`, and the canonical
 | iPad Pro 12.9" | 2048 x 2732 |
 | Apple TV | 3840 x 2160, 1920 x 1080 |
 | Apple Watch Ultra | 422 x 514, 410 x 502 |
-| Apple Watch Series 10 | 416 x 496 |
-| Apple Watch Series 7 | 396 x 484 |
-| Apple Watch Series 4 | 368 x 448 |
-| Apple Watch Series 3 | 312 x 390 |
+| Apple Watch Series 10 / 7 / 4 / 3 | 416 x 496, 396 x 484, 368 x 448, 312 x 390 |
 | CarPlay (iPhone slot, landscape) | 2868 x 1320, 2778 x 1284, 2622 x 1206, 2436 x 1125 |
 | iPhone Duo outer display | 1398 x 2034 portrait, 2034 x 1398 landscape |
 | iPhone Duo inner display | 2007 x 2853 portrait, 2853 x 2007 landscape |
 
-App Store Connect has no CarPlay screenshot slot: CarPlay shots are uploaded into the iPhone slot, so the CarPlay deck exports landscape iPhone sizes with a head-unit frame.
+[`skills/app-store-screenshots/iphone-duo.md`](skills/app-store-screenshots/iphone-duo.md) documents iPhone Duo display pairings (`Folded + open`) and placement rules. Apple's product bezels in `template/public/frames/` are licensed by Apple for mock-ups of apps for Apple platforms only.
 
-Each iPhone Duo display and orientation has its own deck, so portrait and landscape keep independent compositions. Landscape decks make the device the hero under a one-line headline, and **Folded + open** pairs the closed phone with the opened one. [`iphone-duo.md`](skills/app-store-screenshots/iphone-duo.md) has the design research and the rules the skill follows: the displays, what real Duo captures look like, and what the first published sets do. Use real captures from each display: a capture from another display is letterboxed, never cropped or stretched, and the editor says so. Apple's product bezels from [Apple Design Resources](https://developer.apple.com/design/resources/) ship in the template's `public/frames/`, so iPhone, iPad, Apple Watch, Apple TV, Mac and iPhone Duo are drawn in Apple's own frames. The editor measures each frame's screen cutout. Swap a file for another finish from Apple's pack. Apple licenses the bezels for mock-ups of apps for Apple platforms only. See the [template README](skills/app-store-screenshots/template/README.md#iphone-duo) for the file names.
-
-### App Store creative assets
+### App Store Creative Assets & Mac App Store
 
 | Asset | Resolution |
-|-------|------------|
+|---|---|
 | Universal (header + search results) | 5244 x 2950 |
 | Product page header | 3840 x 1646 |
 | Search results (3:2) | 3840 x 2560, 1920 x 1280 |
-
-Creative assets use the deck's theme, font, scene and editable copy, with layouts kept inside the art safe area measured from Apple's templates. The editor shows non-exporting safe-area guides and, for the universal asset, estimated header and search crops with live previews. Check final placement in App Store Connect's Preview tool.
-
-### Mac App Store
-
-| Device | Resolution |
-|--------|------------|
 | Mac (16:10) | 2880 x 1800, 2560 x 1600, 1440 x 900, 1280 x 800 |
-
-Mac has its own **Mac** tab because App Store Connect lists macOS as a separate platform from the iOS app. Its bundle exports to `macos/mac/<WxH>/<locale>/`, next to `ios/...` and `android/...`. The Mac window frame has a 16:10 content area, so a full-screen 16:10 capture fills it without cropping.
 
 ### Google Play Store
 
 | Device | Resolution |
-|--------|------------|
+|---|---|
 | Phone portrait | 1080 x 1920 |
-| 7" tablet portrait | 1200 x 1920 |
-| 7" tablet landscape | 1920 x 1200 |
-| 10" tablet portrait | 1600 x 2560 |
-| 10" tablet landscape | 2560 x 1600 |
+| 7" tablet portrait / landscape | 1200 x 1920 / 1920 x 1200 |
+| 10" tablet portrait / landscape | 1600 x 2560 / 2560 x 1600 |
 | Feature graphic | 1024 x 500 |
 
-Screenshots are designed at the largest size for each device and scaled down for smaller exports. Every export waits until each screenshot has actually painted (Safari/WebKit decodes them asynchronously) and warns instead of silently writing a blank device. Android, iPad, Apple TV, Apple Watch, CarPlay and Mac frames are CSS-rendered, iPhone uses the included `mockup.png` bezel, and Apple devices use Apple's bundled bezels. Every PNG is opaque 24-bit RGB with no alpha channel.
+---
 
-## Project State
+## Styles & Copywriting
 
-- `app-store-screenshots.json` is the source of truth for app name, active platform, active device, locales, theme, connected-canvas mode, scene, saved Style Lab looks, slides, screenshot paths, magnifiers, and transforms.
-- Runtime uploads are written to `public/screenshots/uploaded/<hash>.png`.
-- The editor reads `localStorage` first for fast paint, then reconciles with the project file.
-- Older project files are migrated to schema v2 on load while keeping legacy decks isolated unless connected mode was already enabled.
-- Custom themes live in `src/lib/constants.ts`; unknown theme ids fall back to `clean-light`.
+Ships with **18 named visual styles** in [`skills/app-store-screenshots/style-prompts/`](skills/app-store-screenshots/style-prompts/) and category copy formulas in [`skills/app-store-screenshots/copy-ideas.md`](skills/app-store-screenshots/copy-ideas.md) (also available inside the editor's **Copy ideas** menu).
 
-## Styles and Copy
+---
 
-The skill ships 18 named visual styles. Each one has a deep spec in `skills/app-store-screenshots/style-prompts/` covering palette, typography, headline emphasis, layout rhythm, decoration density, cross-screen moments, and copy voice. Browse rendered samples and copy-paste prompts in the [style gallery](https://www.parthjadhav.com/products/app-store-screenshots/styles).
+## Verification & Production Checks
 
-| Style | Good for |
-|-------|----------|
-| Hand-Drawn Editorial Tasks | Productivity, tasks, notes with designer taste |
-| Retro Rubberhose Mascot | Cozy habit and wellness apps with a mascot |
-| Moody Curated Dating | Members-only dating, dinner clubs, premium lifestyle |
-| Paper Sticker Skeuomorphic | Student organizers, notes, hobby apps |
-| Dreamy Pastel Couples | Couples, long-distance, pet companions |
-| Glossy 3D K-Beauty Creator | Creator economy, fan communities, beauty |
-| Liquid Glass Aurora | Premium iOS-native utilities, AI assistants |
-| Swiss Grid Bold | Finance, dev tools, analytics, B2B |
-| Neon Athletic Night | Fitness, running, strength, recovery |
-| Magazine Cover Editorial | Food, recipes, reading, travel, coffee |
-| Candy Pop Social | Social, friends, events, gen-Z consumer |
-| Soft Clay Wellness | Meditation, sleep, journaling, health |
-| Midnight Glow Pro | AI, dev tools, pro productivity, power-user finance |
-| Risograph Zine | Music, events, podcasts, indie creative apps |
-| Bento Keynote Grid | Feature-dense productivity, health, finance, utilities |
-| Toybox Primary | Kids learning, families, beginners, casual games |
-| Quiet Japandi | Notes, calendars, reading, tea, minimalist utilities |
-| Vintage Travel Poster | Travel, maps, outdoors, weather, road trips |
+```bash
+# Root TypeScript check
+npx tsc --noEmit
 
-Name a style in your prompt ("use Swiss Grid Bold") and the agent applies the whole spec. Every named style also has a matching palette preset in the editor's toolbar theme picker.
+# Editor TypeScript check + production build
+npm --prefix template run typecheck
+npm --prefix template run build
 
-For headlines, `skills/app-store-screenshots/copy-ideas.md` has formulas per slide role, ready lines for 13 app categories, eyebrow labels, a weak-to-better table, deck arcs, and localization notes. The same formulas sit in the inspector's **Copy ideas** menu next to the headline field.
+# MCP server build
+npm run mcp:build
+```
 
-## Design Standards
-
-- Screenshots are ads, not documentation
-- Each slide should sell one clear user outcome
-- Headlines should pass the one-second thumbnail test
-- Adjacent slides should vary layout and device placement
-- Cross-screen elements should never split required text or critical UI
-- Exported crops must still work as standalone screenshots
-
-## Tech Stack
-
-| Dependency | Purpose |
-|------------|---------|
-| Next.js | Dev server and app shell |
-| React | Editor UI |
-| TypeScript | Project and slide state safety |
-| Tailwind CSS | Styling |
-| shadcn/ui + Radix | Controls, dialogs, selects, tooltips |
-| html-to-image | Exact PNG rendering |
-| JSZip | Bundle downloads |
-| dnd-kit | Screen reordering |
-| react-rnd | Draggable and resizable canvas elements |
-
-## Requirements
-
-- Node.js 20.9+
-- One of bun, pnpm, yarn, or npm
+---
 
 ## Contributing
 
-Contributions are welcome, especially around export reliability, screenshot design guidance, migrations, and cross-agent compatibility. Start with `CONTRIBUTING.md`.
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a PR.
 
-## License
+## Credits & License
 
-MIT
-
-## Author
-
-Created by [Parth Jadhav](https://www.parthjadhav.com/).
+- Created by **[Parth Jadhav](https://www.parthjadhav.com/)** — licensed under the **[MIT License](LICENSE)**.
+- Full attributions, Apple Design Resources bezel licensing notice, and third-party open-source credits are listed in **[CREDITS.md](CREDITS.md)**.

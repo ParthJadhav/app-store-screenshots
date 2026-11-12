@@ -212,9 +212,8 @@ async function callGeminiVision(
 }
 
 /**
- * Universal Multi-Provider Vision AI Dispatcher:
- * Automatically uses Claude (Anthropic), Codex/ChatGPT (OpenAI), or Gemini (Google),
- * according to which API keys are set in the environment.
+ * Multi-provider vision dispatcher:
+ * Uses Anthropic, OpenAI, or Google Gemini when API keys are set in environment.
  */
 async function callUniversalVision(
   env: Record<string, string | undefined>,
@@ -231,7 +230,7 @@ async function callUniversalVision(
       .toBuffer();
     const base64Data = optimizedBuffer.toString("base64");
 
-    const prompt = `You are a world-class App Store marketing copywriter.
+    const prompt = `You are a mobile App Store marketing copywriter.
 Analyze this mobile application screenshot for "${appName}".
 This is Slide ${slideIndex + 1} of ${totalSlides}.
 Context/Goal: "${screenHint || "Core app feature"}".
@@ -251,19 +250,19 @@ Return strictly valid JSON:
   "layoutVariant": "device-bottom"
 }`;
 
-    // 1. Anthropic Claude (Claude Code / Cursor)
+    // 1. Anthropic Vision API
     if (env.ANTHROPIC_API_KEY) {
       const result = await callClaudeVision(env.ANTHROPIC_API_KEY, base64Data, prompt);
       if (result) return result;
     }
 
-    // 2. OpenAI (Codex / Cursor / Windsurf)
+    // 2. OpenAI Vision API
     if (env.OPENAI_API_KEY) {
       const result = await callOpenAIVision(env.OPENAI_API_KEY, base64Data, prompt);
       if (result) return result;
     }
 
-    // 3. Google Gemini (Antigravity / Gemini CLI)
+    // 3. Google Gemini Vision API
     const geminiKey = env.GEMINI_API_KEY || env.GOOGLE_API_KEY;
     if (geminiKey) {
       const result = await callGeminiVision(geminiKey, base64Data, prompt);
@@ -485,9 +484,9 @@ function deriveSemanticVisionCopy(
 }
 
 /**
- * Main Vision AI Copywriter entry point.
- * Prioritizes Claude (Anthropic), Codex/ChatGPT (OpenAI), or Gemini (Google) when API keys are available,
- * and seamlessly provides high-conversion Semantic Vision copy otherwise.
+ * Main copywriter entry point.
+ * Uses Anthropic, OpenAI, or Google Vision when API keys are present,
+ * and falls back to the local UI-metadata semantic engine offline.
  */
 export async function generateVisionMarketingCopy(
   files: string[],
@@ -509,7 +508,7 @@ export async function generateVisionMarketingCopy(
   } else if (hasGemini) {
     console.log(`[Vision Model] Google Gemini Vision API detected! Generating AI copy for ${files.length} screenshots...`);
   } else {
-    console.log(`[Vision Model] 🔒 100% Private Offline Mode active: Analyzing ${files.length} screenshots with local semantic engine (Zero API keys required, zero leak risk).`);
+    console.log(`[Copywriter] Offline mode active: analyzing ${files.length} screenshot(s) from UI metadata.`);
   }
 
   const slides: SlideConfig[] = [];

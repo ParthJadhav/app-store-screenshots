@@ -199,7 +199,7 @@ export function PreviewStage({
                 onClick={() => onToggleTwoDevices(activeSlide.id)}
                 title={activeSlide.layout === "two-devices" ? "Switch this screen back to single phone" : "Add a 2nd phone to this screen"}
               >
-                {activeSlide.layout === "two-devices" ? "📱📱 2 Phones" : "📱 + 2nd Phone"}
+                {activeSlide.layout === "two-devices" ? "2 Devices" : "+ 2nd Device"}
               </Button>
             )}
           </>

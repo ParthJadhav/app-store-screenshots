@@ -853,7 +853,7 @@ export const TOP_APP_PRESETS: TopAppPreset[] = [
 ];
 
 export const IPHONE_FRAMES: { id: IphoneFrameStyle; name: string; description: string }[] = [
-  { id: "auto", name: "✨ Auto (Smart per SS)", description: "Avoids Dynamic Island whenever a screenshot has top-center logos or icons" },
+  { id: "auto", name: "Auto (Smart Fit)", description: "Avoids Dynamic Island whenever a screenshot has top-center logos or icons" },
   { id: "minimal-clean", name: "Clean Pro (No Notch)", description: "Edge-to-edge midnight titanium bezel, zero screen notch" },
   { id: "sleek-silver", name: "Silver Titanium (No Notch)", description: "Brushed natural silver bezel, zero screen notch" },
   { id: "clay-matte", name: "Matte Studio (No Notch)", description: "Minimalist matte unibody bezel, zero screen notch" },

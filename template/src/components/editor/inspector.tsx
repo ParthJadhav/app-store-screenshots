@@ -276,7 +276,7 @@ export function Inspector({
                   }
                 }}
               >
-                📱 1 Phone
+                1 Device
               </Button>
               <Button
                 type="button"
@@ -292,7 +292,7 @@ export function Inspector({
                   }
                 }}
               >
-                📱📱 2 Phones
+                2 Devices
               </Button>
             </div>
             {slide.layout === "two-devices" && (
@@ -312,7 +312,7 @@ export function Inspector({
                     onClick={() => onChange({ dualDeviceStyle: "stagger-right", transforms: undefined })}
                     title="Classic stagger: Front phone on right, back phone on left"
                   >
-                    📱📱 Front Right
+                    Front Right
                   </Button>
                   <Button
                     type="button"
@@ -322,7 +322,7 @@ export function Inspector({
                     onClick={() => onChange({ dualDeviceStyle: "stagger-left", transforms: undefined })}
                     title="Reverse stagger: Front phone on left, back phone on right"
                   >
-                    📱📱 Front Left
+                    Front Left
                   </Button>
                   <Button
                     type="button"
@@ -332,7 +332,7 @@ export function Inspector({
                     onClick={() => onChange({ dualDeviceStyle: "side-by-side", transforms: undefined })}
                     title="Side-by-side: Equal twins standing side by side"
                   >
-                    📱↔️📱 Side-by-Side
+                    Side by Side
                   </Button>
                   <Button
                     type="button"
@@ -342,7 +342,7 @@ export function Inspector({
                     onClick={() => onChange({ dualDeviceStyle: "stacked", transforms: undefined })}
                     title="3D Stacked: Centered front phone overlapping back phone"
                   >
-                    🗂️ 3D Stacked
+                    3D Stacked
                   </Button>
                 </div>
               </div>

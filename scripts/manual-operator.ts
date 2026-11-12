@@ -164,18 +164,18 @@ async function runManualOperator() {
   let slideIndex = 1;
 
   console.log("\n==========================================================");
-  console.log("🎮 MANUAL OPERATOR MODE — LIVE SCREEN SNAPPER");
+  console.log("MANUAL OPERATOR MODE - LIVE SCREEN SNAPPER");
   console.log("==========================================================");
-  console.log(`📱 Connected Device : ${deviceName}`);
-  console.log(`📦 Target Project    : ${appId} (${appName})`);
-  console.log(`📁 Save Directory   : ${projectScreenshotsDir}`);
+  console.log(`Connected Device : ${deviceName}`);
+  console.log(`Target Project   : ${appId} (${appName})`);
+  console.log(`Save Directory   : ${projectScreenshotsDir}`);
   console.log("----------------------------------------------------------");
-  console.log("👉 Instructions:");
-  console.log("   • Navigate to any screen on your phone or emulator.");
-  console.log("   • Press [+] or [Enter] in this terminal to SNAP the screen.");
-  console.log("   • (Optional) Type a quick screen name (e.g. 'clients') + [Enter] to guide copy.");
-  console.log("   • When finished, type [done] (or [d]) to generate labels & launch editor.");
-  console.log("   • Type [q] to quit without saving.");
+  console.log("Instructions:");
+  console.log("  - Navigate to any screen on your phone or emulator.");
+  console.log("  - Press [+] or [Enter] in this terminal to snap the screen.");
+  console.log("  - (Optional) Type a short screen name (e.g. 'clients') + [Enter].");
+  console.log("  - When finished, type [done] (or [d]) to generate labels & launch editor.");
+  console.log("  - Type [q] to quit without saving.");
   console.log("==========================================================\n");
 
   const rl = readline.createInterface({ input, output });
@@ -226,7 +226,7 @@ async function runManualOperator() {
     const userHint = rawTrimmed && rawTrimmed !== "+" && rawTrimmed !== "s" && rawTrimmed !== "snap" ? rawTrimmed : "";
 
     // Capture screen & live Android UI XML context
-    console.log(`   📸 Snapping screen from device ${deviceName}...`);
+    console.log(`   Snapping screen from device ${deviceName}...`);
     const fileName = `slide-${slideIndex}.png`;
     const projectDest = path.join(projectScreenshotsDir, fileName);
     const templateDest = path.join(templateScreenshotsDir, fileName);
@@ -270,7 +270,7 @@ async function runManualOperator() {
         console.log(`   ✓ [Captured slide-${slideIndex}.png]${uiTexts.length ? ` (detected: "${uiTexts.slice(0, 3).join(' · ')}")` : ""}`);
         console.log(`     • Clean iOS variant generated (9:41 safe-area + status bar)`);
         console.log(`     • Native Android variant saved`);
-        console.log(`   👉 Total captured: ${capturedSlides.length} screen(s).\n`);
+        console.log(`   Total captured: ${capturedSlides.length} screen(s).\n`);
         slideIndex++;
       } else {
         console.error("   ❌ Capture failed. Ensure your screen is unlocked.");
@@ -297,7 +297,7 @@ async function runManualOperator() {
   }
 
   console.log(`\n==========================================================`);
-  console.log(`✨ Captured ${capturedSlides.length} Screens! Generating Connected Copy...`);
+  console.log(`Captured ${capturedSlides.length} screens. Generating copy...`);
   console.log(`==========================================================\n`);
 
   const generatedSlides = await generateVisionMarketingCopy(capturedSlides, projectScreenshotsDir, config);
@@ -325,7 +325,7 @@ async function runManualOperator() {
     }
   } catch {}
 
-  console.log("\n🎉 Manual Capture Complete! Booting Next.js editor at http://localhost:3000 ...");
+  console.log("\nManual capture complete. Starting editor at http://localhost:3000 ...");
   try {
     execSync(`npm run editor:dev`, { stdio: "inherit" });
   } catch {}
