@@ -1,5 +1,5 @@
 import { SCREENSHOT_FONTS, THEMES } from "./constants";
-import type { Callout, Look, Scene, SceneBackdrop, SceneDecoration, ScreenshotFontId, SlideLayout } from "./types";
+import type { Callout, IphoneFrameStyle, Look, Scene, SceneBackdrop, SceneDecoration, ScreenshotFontId, SlideLayout } from "./types";
 
 // The classic look every deck had before scenes existed. A project without a
 // `scene` renders exactly like this, so older decks don't shift.
@@ -40,6 +40,7 @@ export const DEFAULT_CALLOUT: Callout = { focusX: 0.5, focusY: 0.32, zoom: 2, sh
 
 const BACKDROP_IDS = new Set(BACKDROPS.map((b) => b.id));
 const DECORATION_IDS = new Set(DECORATIONS.map((d) => d.id));
+const IPHONE_FRAME_IDS = new Set<IphoneFrameStyle>(["auto", "dynamic-island", "minimal-clean", "sleek-silver", "clay-matte"]);
 const LAYOUTS: ReadonlySet<SlideLayout> = new Set([
   "hero", "device-bottom", "device-top", "two-devices", "no-device", "split-landscape", "feature-graphic",
 ]);
@@ -72,6 +73,9 @@ export function cleanScene(value: unknown): Scene | undefined {
     headlineScale: Math.round(clampNumber(value.headlineScale, 0.5, 2, DEFAULT_SCENE.headlineScale) * 20) / 20,
     headlineCase: value.headlineCase === "upper" ? "upper" : "as-typed",
     captionAlign: value.captionAlign === "left" || value.captionAlign === "center" ? value.captionAlign : "auto",
+    ...(typeof value.iphoneFrame === "string" && IPHONE_FRAME_IDS.has(value.iphoneFrame as IphoneFrameStyle)
+      ? { iphoneFrame: value.iphoneFrame as IphoneFrameStyle }
+      : {}),
   };
 }
 

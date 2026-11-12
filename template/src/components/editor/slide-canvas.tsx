@@ -9,6 +9,7 @@ import type {
   ElementId,
   ElementTransform,
   ImageElement,
+  IphoneFrameStyle,
   Orientation,
   Scene,
   SelectedElement,
@@ -68,6 +69,7 @@ type FrameComp = React.ComponentType<{
   alt?: string;
   style?: React.CSSProperties;
   hideEmpty?: boolean;
+  frameStyle?: IphoneFrameStyle;
 }>;
 
 export function getCanvas(device: Device, orientation: Orientation) {
@@ -194,6 +196,7 @@ type Props = {
   previewScale?: number;
   /** When true, suppress the "Drop a screenshot here" placeholder. Used for export. */
   hideEmpty?: boolean;
+  frameStyle?: IphoneFrameStyle;
   scene?: Scene;
   /** Where this screen sits in the full deck, for backdrops that span the strip. */
   stripIndex?: number;
@@ -227,6 +230,7 @@ type DeckCanvasProps = {
   activeSlideId?: string | null;
   previewScale?: number;
   hideEmpty?: boolean;
+  frameStyle?: IphoneFrameStyle;
   showGuides?: boolean;
   scene?: Scene;
   /** When `slides` is a slice of a longer deck: its first index and the deck length. */
@@ -1350,6 +1354,7 @@ function SlideElements({
   selectedElementId: ElementId | null;
   previewScale: number;
   hideEmpty?: boolean;
+  frameStyle?: IphoneFrameStyle;
   screenX: number;
   boundsW: number;
   boundsH: number;
@@ -1476,6 +1481,7 @@ function SlideElements({
             <DeviceFrame
               src={src}
               hideEmpty={hideEmpty}
+              frameStyle={slide.iphoneFrame ?? scene.iphoneFrame ?? "auto"}
               style={{ width: "100%", height: "100%", ...extraStyle }}
             />
           </DeviceDepth>

@@ -1,210 +1,302 @@
 {
   "schemaVersion": 3,
-  "appName": "Faap Chassinc",
-  "themeId": "app-revolut",
+  "appName": "Qas Sales Force",
+  "themeId": "ocean-fresh",
   "fontId": "helvetica-neue",
   "connectedCanvas": true,
   "locales": [
     "en"
   ],
   "locale": "en",
-  "device": "android",
+  "device": "iphone",
   "orientation": "portrait",
   "appIcon": "/mockup.png",
   "slidesByDevice": {
     "iphone": [
       {
-        "id": "s_mw3mzjym_0",
+        "id": "s_pipeline_1",
         "layout": "hero",
         "label": {
-          "en": "MEET YOUR APP"
+          "en": "QAS SALES FORCE"
         },
         "headline": {
-          "en": "Sell one\nidea per slide."
+          "en": "Welcome to\nQas Sales Force"
         },
-        "screenshot": ""
-      },
-      {
-        "id": "s_mw3mzjym_1",
-        "layout": "device-bottom",
-        "label": {
-          "en": "FEATURE 01"
-        },
-        "headline": {
-          "en": "Your headline\nlives here."
-        },
-        "screenshot": ""
-      },
-      {
-        "id": "s_mw3mzjym_2",
-        "layout": "two-devices",
-        "label": {
-          "en": "FEATURE 02"
-        },
-        "headline": {
-          "en": "Show two\nscreens at once."
-        },
-        "screenshot": "",
-        "screenshotSecondary": ""
-      },
-      {
-        "id": "s_mw3mzjym_3",
-        "layout": "device-top",
-        "label": {
-          "en": "FEATURE 03"
-        },
-        "headline": {
-          "en": "Flip the contrast\nfor visual rhythm."
-        },
-        "screenshot": "",
-        "inverted": true
-      },
-      {
-        "id": "s_mw3mzjym_4",
-        "layout": "no-device",
-        "label": {
-          "en": "MORE"
-        },
-        "headline": {
-          "en": "And so\nmuch more."
-        },
-        "screenshot": ""
-      }
-    ],
-    "android": [
-      {
-        "id": "s_mw3mzjym_5",
-        "layout": "hero",
-        "label": {
-          "en": "MEET YOUR APP"
-        },
-        "headline": {
-          "en": "Sell one\nidea per slide."
-        },
-        "screenshot": ""
-      },
-      {
-        "id": "s_mw3mzjym_6",
-        "layout": "two-devices",
-        "label": {
-          "en": "FEATURE 01"
-        },
-        "headline": {
-          "en": "Your headline\nlives here."
-        },
-        "screenshot": "",
+        "screenshot": "/screenshots/slide-1-ios.png",
         "transforms": {
-          "deviceSecondary": {
-            "x": 54,
-            "y": 585.3485953002614,
-            "width": 551.232,
-            "height": 1194.3359999999998,
-            "rotation": 0,
-            "zIndex": 2
-          }
-        },
-        "screenshotSecondary": ""
-      },
-      {
-        "id": "s_mw3mzjym_7",
-        "layout": "two-devices",
-        "label": {
-          "en": "FEATURE 02"
-        },
-        "headline": {
-          "en": "Show two\nscreens at once."
-        },
-        "screenshot": "",
-        "screenshotSecondary": "",
-        "transforms": {
-          "caption": {
-            "x": 86.40000000000009,
-            "y": 172.79999999999998,
-            "width": 907.2,
-            "height": 537.6,
-            "rotation": 0,
-            "zIndex": 4
-          },
           "device": {
-            "x": 151.19999999999982,
-            "y": 537.5999999999999,
-            "width": 777.6,
-            "height": 1684.8,
+            "x": 120.21078425196856,
+            "y": 649.8391181102352,
+            "width": 1011.8303999999999,
+            "height": 2064.96,
             "rotation": 0,
             "zIndex": 3
-          },
-          "deviceSecondary": {
-            "x": 54,
-            "y": 374.80029242819876,
-            "width": 551.232,
-            "height": 1194.3359999999998,
-            "rotation": 0,
-            "zIndex": 2
           }
         }
       },
       {
-        "id": "s_mw3mzjym_8",
-        "layout": "hero",
+        "id": "s_pipeline_2",
+        "layout": "two-devices",
         "label": {
-          "en": "FEATURE 03"
+          "en": "FEATURE 2"
         },
         "headline": {
-          "en": "Flip the contrast\nfor visual rhythm."
+          "en": "Powerful Feature 2\nMade Effortless"
         },
-        "screenshot": ""
+        "screenshot": "/screenshots/slide-2-ios.png",
+        "screenshotSecondary": "/screenshots/slide-1-ios.png",
+        "dualDeviceStyle": "stagger-right"
       },
       {
-        "id": "s_mw3mzjym_9",
-        "layout": "no-device",
+        "id": "s_pipeline_3",
+        "layout": "device-bottom",
         "label": {
-          "en": "MORE"
+          "en": "FEATURE 3"
         },
         "headline": {
-          "en": "And so\nmuch more."
+          "en": "Powerful Feature 3\nMade Effortless"
         },
-        "screenshot": ""
+        "screenshot": "/screenshots/slide-3-ios.png",
+        "transforms": {
+          "device": {
+            "x": 154.0848000000001,
+            "y": 803.0400000000001,
+            "width": 1011.8303999999999,
+            "height": 2064.96,
+            "rotation": 0,
+            "zIndex": 3
+          }
+        }
+      },
+      {
+        "id": "s_pipeline_4",
+        "layout": "device-bottom",
+        "label": {
+          "en": "FEATURE 4"
+        },
+        "headline": {
+          "en": "Powerful Feature 4\nMade Effortless"
+        },
+        "screenshot": "/screenshots/slide-4-ios.png"
+      },
+      {
+        "id": "s_pipeline_5",
+        "layout": "two-devices",
+        "label": {
+          "en": "FEATURE 5"
+        },
+        "headline": {
+          "en": "Powerful Feature 5\nMade Effortless"
+        },
+        "screenshot": "/screenshots/slide-5-ios.png",
+        "screenshotSecondary": "/screenshots/slide-6-ios.png"
+      },
+      {
+        "id": "s_pipeline_6",
+        "layout": "device-bottom",
+        "label": {
+          "en": "FEATURE 6"
+        },
+        "headline": {
+          "en": "Powerful Feature 6\nMade Effortless"
+        },
+        "screenshot": "/screenshots/slide-6-ios.png"
+      },
+      {
+        "id": "s_pipeline_7",
+        "layout": "hero",
+        "label": {
+          "en": "FEATURE 7"
+        },
+        "headline": {
+          "en": "Powerful Feature 7\nMade Effortless"
+        },
+        "screenshot": "/screenshots/slide-7-ios.png",
+        "transforms": {
+          "device": {
+            "x": 154.08479999999963,
+            "y": 976.5539999999997,
+            "width": 1011.8303999999999,
+            "height": 2064.96,
+            "rotation": 0,
+            "zIndex": 3
+          },
+          "caption": {
+            "x": 105.60000000000036,
+            "y": 258.12,
+            "width": 1108.8,
+            "height": 803.0400000000001,
+            "rotation": 0,
+            "zIndex": 4
+          }
+        }
+      }
+    ],
+    "android": [
+      {
+        "id": "s_pipeline_1",
+        "layout": "hero",
+        "label": {
+          "en": "QAS SALES FORCE"
+        },
+        "headline": {
+          "en": "Welcome to\nQas Sales Force"
+        },
+        "screenshot": "/screenshots/slide-1-android.png"
+      },
+      {
+        "id": "s_pipeline_2",
+        "layout": "two-devices",
+        "label": {
+          "en": "FEATURE 2"
+        },
+        "headline": {
+          "en": "Powerful Feature 2\nMade Effortless"
+        },
+        "screenshot": "/screenshots/slide-2-android.png",
+        "screenshotSecondary": "/screenshots/slide-1-android.png"
+      },
+      {
+        "id": "s_pipeline_3",
+        "layout": "device-bottom",
+        "label": {
+          "en": "FEATURE 3"
+        },
+        "headline": {
+          "en": "Powerful Feature 3\nMade Effortless"
+        },
+        "screenshot": "/screenshots/slide-3-android.png"
+      },
+      {
+        "id": "s_pipeline_4",
+        "layout": "device-bottom",
+        "label": {
+          "en": "FEATURE 4"
+        },
+        "headline": {
+          "en": "Powerful Feature 4\nMade Effortless"
+        },
+        "screenshot": "/screenshots/slide-4-android.png"
+      },
+      {
+        "id": "s_pipeline_5",
+        "layout": "two-devices",
+        "label": {
+          "en": "FEATURE 5"
+        },
+        "headline": {
+          "en": "Powerful Feature 5\nMade Effortless"
+        },
+        "screenshot": "/screenshots/slide-5-android.png",
+        "screenshotSecondary": "/screenshots/slide-6-android.png"
+      },
+      {
+        "id": "s_pipeline_6",
+        "layout": "device-bottom",
+        "label": {
+          "en": "FEATURE 6"
+        },
+        "headline": {
+          "en": "Powerful Feature 6\nMade Effortless"
+        },
+        "screenshot": "/screenshots/slide-6-android.png"
+      },
+      {
+        "id": "s_pipeline_7",
+        "layout": "hero",
+        "label": {
+          "en": "FEATURE 7"
+        },
+        "headline": {
+          "en": "Powerful Feature 7\nMade Effortless"
+        },
+        "screenshot": "/screenshots/slide-7-android.png"
       }
     ],
     "ipad": [
       {
-        "id": "s_mw3mzjym_a",
+        "id": "s_pipeline_1",
         "layout": "hero",
         "label": {
-          "en": "MEET YOUR APP"
+          "en": "QAS SALES FORCE"
         },
         "headline": {
-          "en": "Made for\nthe big screen."
+          "en": "Welcome to\nQas Sales Force"
         },
-        "screenshot": ""
+        "screenshot": "/screenshots/slide-1-ios.png"
       },
       {
-        "id": "s_mw3mzjym_b",
+        "id": "s_pipeline_2",
+        "layout": "two-devices",
+        "label": {
+          "en": "FEATURE 2"
+        },
+        "headline": {
+          "en": "Powerful Feature 2\nMade Effortless"
+        },
+        "screenshot": "/screenshots/slide-2-ios.png",
+        "screenshotSecondary": "/screenshots/slide-1-ios.png"
+      },
+      {
+        "id": "s_pipeline_3",
         "layout": "device-bottom",
         "label": {
-          "en": "FEATURE 01"
+          "en": "FEATURE 3"
         },
         "headline": {
-          "en": "Built for\nfocus."
+          "en": "Powerful Feature 3\nMade Effortless"
         },
-        "screenshot": ""
+        "screenshot": "/screenshots/slide-3-ios.png"
       },
       {
-        "id": "s_mw3mzjym_c",
-        "layout": "device-top",
+        "id": "s_pipeline_4",
+        "layout": "device-bottom",
         "label": {
-          "en": "FEATURE 02"
+          "en": "FEATURE 4"
         },
         "headline": {
-          "en": "Always within reach."
+          "en": "Powerful Feature 4\nMade Effortless"
         },
-        "screenshot": "",
-        "inverted": true
+        "screenshot": "/screenshots/slide-4-ios.png"
+      },
+      {
+        "id": "s_pipeline_5",
+        "layout": "two-devices",
+        "label": {
+          "en": "FEATURE 5"
+        },
+        "headline": {
+          "en": "Powerful Feature 5\nMade Effortless"
+        },
+        "screenshot": "/screenshots/slide-5-ios.png",
+        "screenshotSecondary": "/screenshots/slide-6-ios.png"
+      },
+      {
+        "id": "s_pipeline_6",
+        "layout": "device-bottom",
+        "label": {
+          "en": "FEATURE 6"
+        },
+        "headline": {
+          "en": "Powerful Feature 6\nMade Effortless"
+        },
+        "screenshot": "/screenshots/slide-6-ios.png"
+      },
+      {
+        "id": "s_pipeline_7",
+        "layout": "hero",
+        "label": {
+          "en": "FEATURE 7"
+        },
+        "headline": {
+          "en": "Powerful Feature 7\nMade Effortless"
+        },
+        "screenshot": "/screenshots/slide-7-ios.png"
       }
     ],
     "tvos": [
       {
-        "id": "s_mw3mzjym_d",
+        "id": "s_mwda3o0z_d",
         "layout": "hero",
         "label": {
           "en": "MEET YOUR APP"
@@ -215,7 +307,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mw3mzjym_e",
+        "id": "s_mwda3o0z_e",
         "layout": "split-landscape",
         "label": {
           "en": "FEATURE 01"
@@ -226,7 +318,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mw3mzjym_f",
+        "id": "s_mwda3o0z_f",
         "layout": "device-top",
         "label": {
           "en": "FEATURE 02"
@@ -238,7 +330,7 @@
         "inverted": true
       },
       {
-        "id": "s_mw3mzjym_g",
+        "id": "s_mwda3o0z_g",
         "layout": "no-device",
         "label": {
           "en": "MORE"
@@ -251,7 +343,7 @@
     ],
     "watchos": [
       {
-        "id": "s_mw3mzjym_h",
+        "id": "s_mwda3o0z_h",
         "layout": "hero",
         "label": {
           "en": "MEET YOUR APP"
@@ -262,7 +354,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mw3mzjym_i",
+        "id": "s_mwda3o0z_i",
         "layout": "device-bottom",
         "label": {
           "en": "FEATURE 01"
@@ -273,7 +365,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mw3mzjym_j",
+        "id": "s_mwda3o0z_j",
         "layout": "device-top",
         "label": {
           "en": "FEATURE 02"
@@ -287,7 +379,7 @@
     ],
     "carplay": [
       {
-        "id": "s_mw3mzjym_k",
+        "id": "s_mwda3o0z_k",
         "layout": "split-landscape",
         "label": {
           "en": "CARPLAY"
@@ -298,7 +390,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mw3mzjym_l",
+        "id": "s_mwda3o0z_l",
         "layout": "device-bottom",
         "label": {
           "en": "FEATURE 01"
@@ -309,7 +401,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mw3mzjym_m",
+        "id": "s_mwda3o0z_m",
         "layout": "device-top",
         "label": {
           "en": "FEATURE 02"
@@ -323,7 +415,7 @@
     ],
     "mac": [
       {
-        "id": "s_mw3mzjym_n",
+        "id": "s_mwda3o0z_n",
         "layout": "hero",
         "label": {
           "en": "MEET YOUR APP"
@@ -334,7 +426,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mw3mzjym_o",
+        "id": "s_mwda3o0z_o",
         "layout": "split-landscape",
         "label": {
           "en": "FEATURE 01"
@@ -345,7 +437,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mw3mzjym_p",
+        "id": "s_mwda3o0z_p",
         "layout": "device-top",
         "label": {
           "en": "FEATURE 02"
@@ -357,7 +449,7 @@
         "inverted": true
       },
       {
-        "id": "s_mw3mzjym_q",
+        "id": "s_mwda3o0z_q",
         "layout": "two-devices",
         "label": {
           "en": "FEATURE 03"
@@ -369,7 +461,7 @@
         "screenshotSecondary": ""
       },
       {
-        "id": "s_mw3mzjym_r",
+        "id": "s_mwda3o0z_r",
         "layout": "no-device",
         "label": {
           "en": "MORE"
@@ -382,55 +474,169 @@
     ],
     "android-7": [
       {
-        "id": "s_mw3mzjym_s",
+        "id": "s_pipeline_1",
         "layout": "hero",
         "label": {
-          "en": "MEET YOUR APP"
+          "en": "QAS SALES FORCE"
         },
         "headline": {
-          "en": "Pocket-sized\npower."
+          "en": "Welcome to\nQas Sales Force"
         },
-        "screenshot": ""
+        "screenshot": "/screenshots/slide-1-android.png"
       },
       {
-        "id": "s_mw3mzjym_t",
-        "layout": "split-landscape",
+        "id": "s_pipeline_2",
+        "layout": "two-devices",
         "label": {
-          "en": "FEATURE 01"
+          "en": "FEATURE 2"
         },
         "headline": {
-          "en": "Wide canvas,\nbigger ideas."
+          "en": "Powerful Feature 2\nMade Effortless"
         },
-        "screenshot": ""
+        "screenshot": "/screenshots/slide-2-android.png",
+        "screenshotSecondary": "/screenshots/slide-1-android.png"
+      },
+      {
+        "id": "s_pipeline_3",
+        "layout": "device-bottom",
+        "label": {
+          "en": "FEATURE 3"
+        },
+        "headline": {
+          "en": "Powerful Feature 3\nMade Effortless"
+        },
+        "screenshot": "/screenshots/slide-3-android.png"
+      },
+      {
+        "id": "s_pipeline_4",
+        "layout": "device-bottom",
+        "label": {
+          "en": "FEATURE 4"
+        },
+        "headline": {
+          "en": "Powerful Feature 4\nMade Effortless"
+        },
+        "screenshot": "/screenshots/slide-4-android.png"
+      },
+      {
+        "id": "s_pipeline_5",
+        "layout": "two-devices",
+        "label": {
+          "en": "FEATURE 5"
+        },
+        "headline": {
+          "en": "Powerful Feature 5\nMade Effortless"
+        },
+        "screenshot": "/screenshots/slide-5-android.png",
+        "screenshotSecondary": "/screenshots/slide-6-android.png"
+      },
+      {
+        "id": "s_pipeline_6",
+        "layout": "device-bottom",
+        "label": {
+          "en": "FEATURE 6"
+        },
+        "headline": {
+          "en": "Powerful Feature 6\nMade Effortless"
+        },
+        "screenshot": "/screenshots/slide-6-android.png"
+      },
+      {
+        "id": "s_pipeline_7",
+        "layout": "hero",
+        "label": {
+          "en": "FEATURE 7"
+        },
+        "headline": {
+          "en": "Powerful Feature 7\nMade Effortless"
+        },
+        "screenshot": "/screenshots/slide-7-android.png"
       }
     ],
     "android-10": [
       {
-        "id": "s_mw3mzjym_u",
+        "id": "s_pipeline_1",
         "layout": "hero",
         "label": {
-          "en": "MEET YOUR APP"
+          "en": "QAS SALES FORCE"
         },
         "headline": {
-          "en": "Made for\nthe big screen."
+          "en": "Welcome to\nQas Sales Force"
         },
-        "screenshot": ""
+        "screenshot": "/screenshots/slide-1-android.png"
       },
       {
-        "id": "s_mw3mzjym_v",
-        "layout": "split-landscape",
+        "id": "s_pipeline_2",
+        "layout": "two-devices",
         "label": {
-          "en": "FEATURE 01"
+          "en": "FEATURE 2"
         },
         "headline": {
-          "en": "Wide canvas,\nbigger ideas."
+          "en": "Powerful Feature 2\nMade Effortless"
         },
-        "screenshot": ""
+        "screenshot": "/screenshots/slide-2-android.png",
+        "screenshotSecondary": "/screenshots/slide-1-android.png"
+      },
+      {
+        "id": "s_pipeline_3",
+        "layout": "device-bottom",
+        "label": {
+          "en": "FEATURE 3"
+        },
+        "headline": {
+          "en": "Powerful Feature 3\nMade Effortless"
+        },
+        "screenshot": "/screenshots/slide-3-android.png"
+      },
+      {
+        "id": "s_pipeline_4",
+        "layout": "device-bottom",
+        "label": {
+          "en": "FEATURE 4"
+        },
+        "headline": {
+          "en": "Powerful Feature 4\nMade Effortless"
+        },
+        "screenshot": "/screenshots/slide-4-android.png"
+      },
+      {
+        "id": "s_pipeline_5",
+        "layout": "two-devices",
+        "label": {
+          "en": "FEATURE 5"
+        },
+        "headline": {
+          "en": "Powerful Feature 5\nMade Effortless"
+        },
+        "screenshot": "/screenshots/slide-5-android.png",
+        "screenshotSecondary": "/screenshots/slide-6-android.png"
+      },
+      {
+        "id": "s_pipeline_6",
+        "layout": "device-bottom",
+        "label": {
+          "en": "FEATURE 6"
+        },
+        "headline": {
+          "en": "Powerful Feature 6\nMade Effortless"
+        },
+        "screenshot": "/screenshots/slide-6-android.png"
+      },
+      {
+        "id": "s_pipeline_7",
+        "layout": "hero",
+        "label": {
+          "en": "FEATURE 7"
+        },
+        "headline": {
+          "en": "Powerful Feature 7\nMade Effortless"
+        },
+        "screenshot": "/screenshots/slide-7-android.png"
       }
     ],
     "feature-graphic": [
       {
-        "id": "s_mw3mzjym_w",
+        "id": "s_mwda3o10_w",
         "layout": "feature-graphic",
         "label": {},
         "headline": {
@@ -441,7 +647,7 @@
     ],
     "duo-outer": [
       {
-        "id": "s_mw3mzjym_x",
+        "id": "s_mwda3o10_x",
         "layout": "hero",
         "label": {
           "en": "MEET YOUR APP"
@@ -452,7 +658,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mw3mzjym_y",
+        "id": "s_mwda3o10_y",
         "layout": "device-bottom",
         "label": {
           "en": "FEATURE 01"
@@ -463,7 +669,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mw3mzjym_z",
+        "id": "s_mwda3o10_z",
         "layout": "two-devices",
         "label": {
           "en": "OPEN IT"
@@ -475,7 +681,7 @@
         "screenshotSecondary": ""
       },
       {
-        "id": "s_mw3mzjym_10",
+        "id": "s_mwda3o10_10",
         "layout": "device-top",
         "label": {
           "en": "FEATURE 02"
@@ -487,7 +693,7 @@
         "inverted": true
       },
       {
-        "id": "s_mw3mzjym_11",
+        "id": "s_mwda3o10_11",
         "layout": "no-device",
         "label": {
           "en": "MORE"
@@ -500,7 +706,7 @@
     ],
     "duo-outer-landscape": [
       {
-        "id": "s_mw3mzjym_12",
+        "id": "s_mwda3o10_12",
         "layout": "hero",
         "label": {
           "en": "TURN IT"
@@ -511,7 +717,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mw3mzjym_13",
+        "id": "s_mwda3o10_13",
         "layout": "split-landscape",
         "label": {
           "en": "FEATURE 01"
@@ -522,7 +728,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mw3mzjym_14",
+        "id": "s_mwda3o10_14",
         "layout": "device-top",
         "label": {
           "en": "FEATURE 02"
@@ -536,7 +742,7 @@
     ],
     "duo-inner": [
       {
-        "id": "s_mw3mzjym_15",
+        "id": "s_mwda3o10_15",
         "layout": "hero",
         "label": {
           "en": "UNFOLD IT"
@@ -547,7 +753,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mw3mzjym_16",
+        "id": "s_mwda3o10_16",
         "layout": "device-bottom",
         "label": {
           "en": "FEATURE 01"
@@ -558,7 +764,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mw3mzjym_17",
+        "id": "s_mwda3o10_17",
         "layout": "two-devices",
         "label": {
           "en": "FOLDED + OPEN"
@@ -570,7 +776,7 @@
         "screenshotSecondary": ""
       },
       {
-        "id": "s_mw3mzjym_18",
+        "id": "s_mwda3o10_18",
         "layout": "device-top",
         "label": {
           "en": "FEATURE 02"
@@ -584,7 +790,7 @@
     ],
     "duo-inner-landscape": [
       {
-        "id": "s_mw3mzjym_19",
+        "id": "s_mwda3o10_19",
         "layout": "hero",
         "label": {
           "en": "UNFOLD IT"
@@ -595,7 +801,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mw3mzjym_1a",
+        "id": "s_mwda3o10_1a",
         "layout": "two-devices",
         "label": {
           "en": "FOLDED + OPEN"
@@ -607,7 +813,7 @@
         "screenshotSecondary": ""
       },
       {
-        "id": "s_mw3mzjym_1b",
+        "id": "s_mwda3o10_1b",
         "layout": "split-landscape",
         "label": {
           "en": "FEATURE 02"
@@ -618,7 +824,7 @@
         "screenshot": ""
       },
       {
-        "id": "s_mw3mzjym_1c",
+        "id": "s_mwda3o10_1c",
         "layout": "device-top",
         "label": {
           "en": "FEATURE 03"
@@ -630,7 +836,7 @@
         "inverted": true
       },
       {
-        "id": "s_mw3mzjym_1d",
+        "id": "s_mwda3o10_1d",
         "layout": "no-device",
         "label": {
           "en": "MORE"
@@ -643,7 +849,7 @@
     ],
     "creative-universal": [
       {
-        "id": "s_mw3mzjym_1e",
+        "id": "s_mwda3o10_1e",
         "layout": "split-landscape",
         "label": {
           "en": "NEW"
@@ -656,7 +862,7 @@
     ],
     "creative-header": [
       {
-        "id": "s_mw3mzjym_1f",
+        "id": "s_mwda3o10_1f",
         "layout": "split-landscape",
         "label": {
           "en": "NEW"
@@ -669,7 +875,7 @@
     ],
     "creative-search": [
       {
-        "id": "s_mw3mzjym_1g",
+        "id": "s_mwda3o10_1g",
         "layout": "split-landscape",
         "label": {
           "en": "NEW"
@@ -682,30 +888,18 @@
     ]
   },
   "meta": {
-    "appName": "Faap Chassinc",
-    "appId": "com.faap.Chassinc",
-    "lastModified": "2026-11-05T13:17:39.155Z",
-    "stylePreset": "emerald-sanctuary"
+    "appName": "Qas Sales Force",
+    "appId": "qas-sales-force",
+    "lastModified": "2026-11-12T08:20:57.322Z",
+    "stylePreset": "clean-light"
   },
   "globalStyles": {
     "fontFamily": "Inter",
-    "backgroundColor": "#FBF8F2",
-    "primaryColor": "#10B981",
-    "accentColor": "#10B981",
+    "backgroundColor": "#F2F1EC",
+    "primaryColor": "#4F46E5",
+    "accentColor": "#4F46E5",
     "deviceFrame": "iphone-16-pro",
     "showAppIcon": true,
     "appIconPath": "/mockup.png"
-  },
-  "scene": {
-    "backdrop": "aurora",
-    "span": false,
-    "decoration": "none",
-    "shadow": 69,
-    "glow": 44,
-    "tilt": 0,
-    "headlineWeight": 800,
-    "headlineScale": 0.95,
-    "headlineCase": "upper",
-    "captionAlign": "center"
   }
 }

@@ -48,6 +48,7 @@ export function projectValidationError(value: unknown): string | null {
       if (!localized(slide.label) || !localized(slide.headline)) return `${device}: copy must be text or a locale-to-text object`;
       if (slide.inverted !== undefined && typeof slide.inverted !== "boolean") return `${device}: inverted must be a boolean`;
       if (slide.dualDeviceStyle !== undefined && typeof slide.dualDeviceStyle !== "string") return `${device}: dualDeviceStyle must be a string`;
+      if (slide.iphoneFrame !== undefined && typeof slide.iphoneFrame !== "string") return `${device}: iphoneFrame must be a string`;
       // Missing or out-of-range magnifier values are defaulted and clamped on load.
       if (slide.callout !== undefined && (!record(slide.callout) ||
         [slide.callout.focusX, slide.callout.focusY, slide.callout.zoom].some(n => n !== undefined && !finite(n)))) return `${device}: invalid callout`;

@@ -36,7 +36,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { CANVAS, DEVICE_LABEL, LAYOUT_LABEL, isCreative, layoutHint, layoutLabel } from "@/lib/constants";
+import { CANVAS, DEVICE_LABEL, IPHONE_FRAMES, LAYOUT_LABEL, isCreative, layoutHint, layoutLabel } from "@/lib/constants";
 import { DUO_COMPANION, duoGeometry, isDuoDevice } from "@/lib/frame-assets";
 import { COPY_IDEA_SLOTS } from "@/lib/copy-ideas";
 import { nid } from "@/lib/defaults";
@@ -65,6 +65,7 @@ import {
 import type {
   BuiltInElementId,
   DualDeviceStyle,
+  IphoneFrameStyle,
   Device,
   ElementId,
   ElementTransform,
@@ -221,6 +222,37 @@ export function Inspector({
             </SelectContent>
           </Select>
         </div>
+        {(device === "iphone" || isCreative(device)) && !isFeatureGraphic && (
+          <div className="space-y-1.5 rounded-lg border border-border/70 bg-card p-2.5 shadow-sm">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold">iPhone Frame (This Screen)</span>
+              <span className="text-[10px] text-muted-foreground font-medium">
+                {slide.iphoneFrame ? "Custom" : "Deck Default"}
+              </span>
+            </div>
+            <Select
+              value={slide.iphoneFrame ?? "deck"}
+              onValueChange={(v) =>
+                onChange({
+                  iphoneFrame: v === "deck" ? undefined : (v as IphoneFrameStyle),
+                })
+              }
+            >
+              <SelectTrigger aria-label="Screen iPhone Frame" className="h-8 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="deck">Follow Deck Frame (Auto / Top Bar)</SelectItem>
+                {IPHONE_FRAMES.map((frame) => (
+                  <SelectItem key={frame.id} value={frame.id}>
+                    {frame.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+
         {!isFeatureGraphic && (
           <div className="space-y-1.5 rounded-lg border border-border/70 bg-card p-2.5 shadow-sm">
             <div className="flex items-center justify-between">

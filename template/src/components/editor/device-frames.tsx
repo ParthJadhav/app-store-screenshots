@@ -2,7 +2,7 @@
 import * as React from "react";
 import { MAC_RATIO, MAC_TITLE_BAR, PHONE_SCREEN } from "@/lib/constants";
 import { bezelGeometry, isDuoDevice, type DuoDevice } from "@/lib/frame-assets";
-import type { Device } from "@/lib/types";
+import type { Device, IphoneFrameStyle } from "@/lib/types";
 import { img, imgSize } from "@/lib/image-cache";
 
 type FrameProps = {
@@ -11,7 +11,113 @@ type FrameProps = {
   style?: React.CSSProperties;
   /** When true, hide EmptySlot placeholder (so it doesn't bake into exports). */
   hideEmpty?: boolean;
+  /** iPhone hardware frame variant ("auto" avoids Dynamic Island overlap per screenshot). */
+  frameStyle?: IphoneFrameStyle;
 };
+
+type ResolvedIphoneStyle = Exclude<IphoneFrameStyle, "auto">;
+const smartFrameCache = new Map<string, "dynamic-island" | "minimal-clean">();
+
+function analyzeIphoneFrameForSrc(src: string, rawSrc: string): Promise<"dynamic-island" | "minimal-clean"> {
+  if (!src) return Promise.resolve("minimal-clean");
+  const cacheKey = `${rawSrc}::${src.slice(0, 64)}:${src.length}`;
+  const hit = smartFrameCache.get(cacheKey);
+  if (hit) return Promise.resolve(hit);
+
+  return new Promise((resolve) => {
+    const image = new Image();
+    image.crossOrigin = "anonymous";
+    image.onload = () => {
+      try {
+        const W = 45;
+        const H = 98;
+        const canvas = document.createElement("canvas");
+        canvas.width = W;
+        canvas.height = H;
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
+        if (!ctx) {
+          resolve("minimal-clean");
+          return;
+        }
+        ctx.drawImage(image, 0, 0, W, H);
+        const { data } = ctx.getImageData(0, 0, W, H);
+
+        // Sample top corners (avoiding 9:41 left ear & icons right ear) for background tone
+        const corners = [
+          [1, 0], [2, 0], [3, 0], [41, 0], [42, 0], [43, 0],
+          [1, 2], [43, 2],
+        ];
+        let bgR = 0, bgG = 0, bgB = 0;
+        for (const [cx, cy] of corners) {
+          const idx = (cy * W + cx) * 4;
+          bgR += data[idx];
+          bgG += data[idx + 1];
+          bgB += data[idx + 2];
+        }
+        bgR /= corners.length;
+        bgG /= corners.length;
+        bgB /= corners.length;
+
+        const diff = (x: number, y: number) => {
+          const idx = (y * W + x) * 4;
+          return (
+            Math.abs(data[idx] - bgR) > 22 ||
+            Math.abs(data[idx + 1] - bgG) > 22 ||
+            Math.abs(data[idx + 2] - bgB) > 22
+          );
+        };
+
+        // 1. Dynamic Island pill collision zone (x: 33%..66%, y: 1.0%..6.2%)
+        let islandHits = 0;
+        for (let y = 1; y <= 6; y++) {
+          for (let x = 15; x <= 29; x++) {
+            if (diff(x, y)) islandHits++;
+          }
+        }
+
+        // 2. Top-bar / edge-to-edge UI immediately below island (y: ~6%)
+        let tightHeaderHits = 0;
+        for (let x = 13; x <= 31; x++) {
+          if (diff(x, 6)) tightHeaderHits++;
+        }
+
+        const chosen: "dynamic-island" | "minimal-clean" =
+          islandHits >= 2 || tightHeaderHits >= 5 ? "minimal-clean" : "dynamic-island";
+        smartFrameCache.set(cacheKey, chosen);
+        resolve(chosen);
+      } catch {
+        resolve("minimal-clean");
+      }
+    };
+    image.onerror = () => resolve("minimal-clean");
+    image.src = src;
+  });
+}
+
+function useResolvedIphoneStyle(
+  isIphoneTarget: boolean,
+  resolvedSrc: string,
+  rawSrc: string,
+  requestedStyle?: IphoneFrameStyle,
+): ResolvedIphoneStyle {
+  const [autoChoice, setAutoChoice] = React.useState<"dynamic-island" | "minimal-clean">("minimal-clean");
+
+  React.useEffect(() => {
+    if (!isIphoneTarget) return;
+    if (requestedStyle && requestedStyle !== "auto") return;
+    let active = true;
+    analyzeIphoneFrameForSrc(resolvedSrc, rawSrc).then((choice) => {
+      if (active) setAutoChoice(choice);
+    });
+    return () => {
+      active = false;
+    };
+  }, [isIphoneTarget, resolvedSrc, rawSrc, requestedStyle]);
+
+  if (!isIphoneTarget) return "dynamic-island";
+  if (requestedStyle && requestedStyle !== "auto") return requestedStyle;
+  return autoChoice;
+}
 
 /**
  * Clean Apple-compliant iOS Status Bar (9:41, Cellular, Wi-Fi, Battery)
@@ -119,8 +225,8 @@ export function Phone({ src, alt = "", style, hideEmpty }: FrameProps) {
               }
               draggable={false}
             />
-            {/* Clean Apple-standard status bar overlay */}
-            <IosStatusBarOverlay />
+            {/* Clean Apple-standard status bar overlay (only when raw uncropped Android capture is used) */}
+            {!isPreCroppedIos && isAndroidSource && <IosStatusBarOverlay />}
           </div>
         ) : hideEmpty ? null : (
           <EmptySlot />
@@ -454,6 +560,7 @@ export function IPad({ src, alt = "", style, hideEmpty }: FrameProps) {
 // Loose enough for every size a device accepts: Apple Watch slots differ from
 // the Ultra's 422 × 514 screen by up to 2.6 %.
 const FIT_TOLERANCE = 0.03;
+const PHONE_FIT_TOLERANCE = 0.08;
 // The two iPhone Duo displays differ by only 2.35 % (1398 × 2034 against
 // 2007 × 2853), so Duo captures must match far more closely to tell an outer
 // capture from an inner one. Scaled-down captures of the right display pass.
@@ -468,11 +575,36 @@ export function captureFits(src: string, screenAspect: number, tolerance = FIT_T
 // stand-in). Mac captures are 16:10 but MacBook screens are a little taller, so
 // a Mac capture fills the screen from the top and loses a sliver at the bottom,
 // like the built-in Mac window; everything else is letterboxed if it doesn't fit.
-function BezelFrame({ device, src, alt = "", style, hideEmpty }: FrameProps & { device: Device }) {
+function BezelFrame({ device, src, alt = "", style, hideEmpty, frameStyle }: FrameProps & { device: Device }) {
   const g = bezelGeometry(device);
   if (!g) return null;
   const resolved = img(src);
+  const isIphoneTarget = device === "iphone" || device.startsWith("creative-");
+  const activeStyle = useResolvedIphoneStyle(isIphoneTarget, resolved, src, frameStyle);
+  const useAppleBezelImage = !!g.image && (!isIphoneTarget || activeStyle === "dynamic-island");
   const frameRadius = `${(g.radius.x * g.screen.W) / 100 + g.screen.L}% / ${(g.radius.y * g.screen.H) / 100 + g.screen.T}%`;
+  const chassisTheme =
+    activeStyle === "sleek-silver"
+      ? {
+          bg: "linear-gradient(155deg, #f3f4f6 0%, #c5cad3 48%, #e5e7eb 100%)",
+          shadow: "inset 0 0 0 1.5px rgba(255,255,255,0.85), inset 0 0 0 4px #18181b, 0 10px 40px rgba(0,0,0,0.32)",
+          innerLip: "#0e0e11",
+          speaker: "#27272a",
+        }
+      : activeStyle === "clay-matte"
+        ? {
+            bg: "linear-gradient(160deg, #fafaf9 0%, #e7e5e4 55%, #d6d3d1 100%)",
+            shadow: "inset 0 0 0 1.5px rgba(255,255,255,0.9), inset 0 0 0 4px rgba(0,0,0,0.08), 0 12px 42px rgba(0,0,0,0.22)",
+            innerLip: "#d6d3d1",
+            speaker: "rgba(0,0,0,0.22)",
+          }
+        : {
+            bg: "linear-gradient(155deg, #2d2e33 0%, #141518 45%, #232429 100%)",
+            shadow: "inset 0 0 0 1.5px rgba(255,255,255,0.20), inset 0 0 0 4px #09090b, 0 10px 44px rgba(0,0,0,0.45)",
+            innerLip: "#070709",
+            speaker: "rgba(255,255,255,0.18)",
+          };
+
   return (
     <div
       style={{
@@ -486,14 +618,45 @@ function BezelFrame({ device, src, alt = "", style, hideEmpty }: FrameProps & { 
       }}
     >
       <div style={{ position: "relative", width: `min(100cqw, calc(100cqh * ${g.aspect}))`, aspectRatio: `${g.aspect}` }}>
-        {!g.image && (
+        {!useAppleBezelImage && (
           <div
             style={{
               position: "absolute",
               inset: 0,
               borderRadius: frameRadius,
-              background: "linear-gradient(160deg, #3a3a3e 0%, #1b1b1e 45%, #2a2a2e 100%)",
-              boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.14), inset 0 0 0 3px rgba(0,0,0,0.5), 0 10px 44px rgba(0,0,0,0.45)",
+              background: chassisTheme.bg,
+              boxShadow: chassisTheme.shadow,
+            }}
+          >
+            {isIphoneTarget && (
+              <div
+                aria-hidden
+                style={{
+                  position: "absolute",
+                  top: "0.78%",
+                  left: "50%",
+                  transform: "translateX(-50%)",
+                  width: "14%",
+                  height: "0.42%",
+                  borderRadius: 999,
+                  background: chassisTheme.speaker,
+                }}
+              />
+            )}
+          </div>
+        )}
+        {!useAppleBezelImage && isIphoneTarget && (
+          <div
+            aria-hidden
+            style={{
+              position: "absolute",
+              left: `${Math.max(0, g.screen.L - 1.5)}%`,
+              top: `${Math.max(0, g.screen.T - 0.75)}%`,
+              width: `${Math.min(100, g.screen.W + 3.0)}%`,
+              height: `${Math.min(100, g.screen.H + 1.5)}%`,
+              borderRadius: `${g.radius.x + 1.1}% / ${g.radius.y + 0.5}%`,
+              background: chassisTheme.innerLip,
+              pointerEvents: "none",
             }}
           />
         )}
@@ -518,15 +681,15 @@ function BezelFrame({ device, src, alt = "", style, hideEmpty }: FrameProps & { 
                 display: "block",
                 width: "100%",
                 height: "100%",
-                objectFit: device === "mac" || captureFits(src, g.screenAspect, isDuoDevice(device) ? DUO_FIT_TOLERANCE : undefined) ? "cover" : "contain",
-                objectPosition: device === "mac" ? "top" : "center",
+                objectFit: device === "mac" || captureFits(src, g.screenAspect, isDuoDevice(device) ? DUO_FIT_TOLERANCE : isIphoneTarget ? PHONE_FIT_TOLERANCE : undefined) ? "cover" : "contain",
+                objectPosition: device === "mac" || isIphoneTarget ? "top" : "center",
               }}
               draggable={false}
             />
           ) : hideEmpty ? null : (
             <EmptySlot />
           )}
-          {!g.image && g.camera === "corner" && (
+          {!useAppleBezelImage && g.camera === "corner" && (
             // The outer display's front camera, where Apple's bezels put it: top
             // right in portrait, top left once the closed phone is turned.
             <div
@@ -544,7 +707,7 @@ function BezelFrame({ device, src, alt = "", style, hideEmpty }: FrameProps & { 
             />
           )}
         </div>
-        {g.image && (
+        {useAppleBezelImage && g.image && (
           // The real bezel sits over the screen; its transparent cutout shows it.
           <img
             src={img(g.image.src)}

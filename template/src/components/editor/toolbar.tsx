@@ -32,9 +32,11 @@ import {
   supportsLandscape,
   themeById,
   TOP_APP_PRESETS,
+  IPHONE_FRAMES,
 } from "@/lib/constants";
 import { detectPlatform } from "@/lib/defaults";
-import type { Device, ImportedFont, Orientation, Platform, Scene, ScreenshotFontId, Theme } from "@/lib/types";
+import { sceneOf } from "@/lib/scene";
+import type { Device, ImportedFont, IphoneFrameStyle, Orientation, Platform, Scene, ScreenshotFontId, Theme } from "@/lib/types";
 import { FontImporter, type FontImporterHandle } from "./font-importer";
 import { ScenePlayground } from "./scene-playground";
 
@@ -306,6 +308,43 @@ export function Toolbar(props: Props) {
           <SelectContent>
             {platformDevices.map((d) => (
               <SelectItem key={d} value={d}>{DEVICE_LABEL[d]}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
+
+      {(pickerDevice === "iphone" || pickerDevice.startsWith("creative-")) && (
+        <Select
+          value={sceneOf(props.scene).iphoneFrame ?? "auto"}
+          onValueChange={(v) => {
+            const next = v as IphoneFrameStyle;
+            props.setScene({ ...sceneOf(props.scene), iphoneFrame: next });
+            const chosen = IPHONE_FRAMES.find((f) => f.id === next);
+            if (chosen) {
+              toast.success(`iPhone Frame: ${chosen.name}`, {
+                description: chosen.description,
+                duration: 3000,
+              });
+            }
+          }}
+          disabled={props.busy}
+        >
+          <SelectTrigger className="h-8 w-44 text-xs" aria-label="iPhone Frame" title="iPhone Frame Style (Auto avoids notch overlap per screenshot)">
+            <SelectValue placeholder="iPhone Frame">
+              {IPHONE_FRAMES.find((f) => f.id === (sceneOf(props.scene).iphoneFrame ?? "auto"))?.name ?? "✨ Auto (Smart per SS)"}
+            </SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            <div className="px-2 py-1.5 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+              iPhone Hardware Frame
+            </div>
+            {IPHONE_FRAMES.map((frame) => (
+              <SelectItem key={frame.id} value={frame.id}>
+                <div className="flex flex-col text-left py-0.5">
+                  <span className="font-medium text-xs text-foreground">{frame.name}</span>
+                  <span className="text-[10px] text-muted-foreground line-clamp-1">{frame.description}</span>
+                </div>
+              </SelectItem>
             ))}
           </SelectContent>
         </Select>

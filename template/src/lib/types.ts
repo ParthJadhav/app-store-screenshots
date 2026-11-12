@@ -5,6 +5,13 @@ export type DualDeviceStyle =
   | "stacked"
   | "tilted";
 
+export type IphoneFrameStyle =
+  | "auto"
+  | "dynamic-island"
+  | "minimal-clean"
+  | "sleek-silver"
+  | "clay-matte";
+
 export type Device =
   | "iphone"
   | "ipad"
@@ -116,6 +123,8 @@ export type Slide = {
   screenshot: string;         // path under /screenshots/ — may contain {locale}
   screenshotSecondary?: string;
   dualDeviceStyle?: DualDeviceStyle; // for two-devices layout — may contain {locale}
+  /** iPhone frame style override for this slide ("auto" avoids notch overlap per screenshot). */
+  iphoneFrame?: IphoneFrameStyle;
   inverted?: boolean;         // dark background variant
   /** Optional relative font-size scales for built-in caption text. */
   typography?: SlideTypography;
@@ -216,6 +225,8 @@ export type Scene = {
   headlineCase: "as-typed" | "upper";
   /** "auto" keeps each layout's own alignment. */
   captionAlign: "auto" | "left" | "center";
+  /** Default iPhone hardware frame style across the deck ("auto" avoids notch overlap per screenshot). */
+  iphoneFrame?: IphoneFrameStyle;
 };
 
 /** A complete look saved from Style Lab: palette, type, layout rhythm and scene. */

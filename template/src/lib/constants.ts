@@ -1,4 +1,4 @@
-import type { Device, Orientation, Platform, Scene, ScreenshotFontId, SlideLayout, Theme, ThemeId } from "./types";
+import type { Device, IphoneFrameStyle, Orientation, Platform, Scene, ScreenshotFontId, SlideLayout, Theme, ThemeId } from "./types";
 
 // ---------- Canvas dimensions (design at largest required resolution) ----------
 export const CANVAS: Record<Device, { w: number; h: number; wL?: number; hL?: number }> = {
@@ -850,4 +850,12 @@ export const TOP_APP_PRESETS: TopAppPreset[] = [
       captionAlign: "left",
     },
   },
+];
+
+export const IPHONE_FRAMES: { id: IphoneFrameStyle; name: string; description: string }[] = [
+  { id: "auto", name: "✨ Auto (Smart per SS)", description: "Avoids Dynamic Island whenever a screenshot has top-center logos or icons" },
+  { id: "minimal-clean", name: "Clean Pro (No Notch)", description: "Edge-to-edge midnight titanium bezel, zero screen notch" },
+  { id: "sleek-silver", name: "Silver Titanium (No Notch)", description: "Brushed natural silver bezel, zero screen notch" },
+  { id: "clay-matte", name: "Matte Studio (No Notch)", description: "Minimalist matte unibody bezel, zero screen notch" },
+  { id: "dynamic-island", name: "Dynamic Island", description: "Apple iPhone Pro bezel with Dynamic Island cutout" },
 ];
