@@ -106,7 +106,25 @@
           "en": "Browse Live Stock &\nSmart Pricing"
         },
         "screenshot": "/screenshots/slide-5-ios.png",
-        "screenshotSecondary": "/screenshots/slide-6-ios.png"
+        "screenshotSecondary": "/screenshots/slide-6-ios.png",
+        "transforms": {
+          "device": {
+            "x": 446.88174916535445,
+            "y": 1092.8329574803156,
+            "width": 829.7009279999999,
+            "height": 1693.2671999999998,
+            "rotation": 0,
+            "zIndex": 3
+          },
+          "deviceSecondary": {
+            "x": 50.94488188976378,
+            "y": 754.4110364775811,
+            "width": 766.6560000000001,
+            "height": 1564.604081632653,
+            "rotation": 0,
+            "zIndex": 2
+          }
+        }
       },
       {
         "id": "s_pipeline_6",
@@ -117,7 +135,17 @@
         "headline": {
           "en": "Create & Track Orders\nEffortlessly"
         },
-        "screenshot": "/screenshots/slide-6-ios.png"
+        "screenshot": "/screenshots/slide-6-ios.png",
+        "transforms": {
+          "device": {
+            "x": 154.08480000000003,
+            "y": 743.9336062992124,
+            "width": 1011.8303999999999,
+            "height": 2064.96,
+            "rotation": 0,
+            "zIndex": 3
+          }
+        }
       }
     ],
     "android": [
