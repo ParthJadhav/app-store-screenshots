@@ -42,7 +42,10 @@ Example screenshots generated with this skill were accepted for [Bloom Coffee Sh
 - **Platform switcher** - iOS, Mac, and Android tabs keep every deck side by side while sharing the same editor workflow.
 - **Device selector** - iPhone, iPad, iPhone Duo outer and inner, Apple Vision Pro, Apple TV, Apple Watch, CarPlay, and App Store creative assets under iOS; Android phone, Android tablets, and the feature graphic under Android. The Mac tab is a single 16:10 Mac deck.
 - **Autosave** - writes to disk through `/api/project`, mirrors to `localStorage`, and detects newer disk revisions before overwriting work from another tab or agent. An idle editor reloads when the project file changes on disk, so agent edits appear live; if you have unsaved work you choose which version to keep. Failed saves can be retried; unsaved edits trigger a warning before leaving.
-- **Export bundle** - downloads a zip organized by platform, device, resolution, and locale.
+- **Export bundle** - downloads a zip organized by platform, device, resolution, and locale. The arrow beside it exports just the selected screen, or every device you've worked on in one zip.
+- **Languages** - add and remove the project's languages under **More → Languages…**; each language has its own copy and export folder.
+- **Elements** - duplicate a text or image element, or copy and paste it between screens and devices with ⌘C / ⌘V.
+- **Light and dark editor** - the editor follows the system appearance, or stays light or dark (**More** menu). Screenshots are unaffected.
 
 Tip: when capturing source iPhone screenshots, the 6.1-inch simulator is usually the easiest starting point because it reduces manual image adjustment inside the frames.
 

@@ -158,7 +158,7 @@ export function ScreenshotPicker({ label, value, locale, onChange }: Props) {
         </div>
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-xs font-medium">{label}</span>
-          <span className="truncate text-[10px] text-muted-foreground">
+          <span className="truncate text-xs text-muted-foreground">
             {dragging ? "Drop to upload" : valueLabel}
           </span>
         </div>
@@ -204,9 +204,9 @@ export function ScreenshotPicker({ label, value, locale, onChange }: Props) {
         )}
       </div>
       {error ? (
-        <p className="text-[11px] text-destructive">{error}</p>
+        <p className="text-xs text-destructive">{error}</p>
       ) : knownMissing ? (
-        <p className="text-[11px] text-destructive">Image not found at {resolvedValue}</p>
+        <p className="text-xs text-destructive">Image not found at {resolvedValue}</p>
       ) : null}
     </div>
   );

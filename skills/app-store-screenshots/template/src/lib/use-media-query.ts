@@ -18,3 +18,11 @@ export function useMediaQuery(query: string): boolean {
 export function useCoarsePointer(): boolean {
   return useMediaQuery("(pointer: coarse)");
 }
+
+/**
+ * A phone held upright: too narrow for side panels, tall enough for a sheet
+ * under the canvas. Shorter screens (a phone on its side) keep the scrolling page.
+ */
+export function usePhoneLayout(): boolean {
+  return useMediaQuery("(width < 48rem) and (height >= 30rem)");
+}

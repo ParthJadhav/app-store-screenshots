@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { coerceLocalized, pickText, resolveScreenshot, writeLocalized } from "../../src/lib/locale";
+import { SUGGESTED_LOCALES, cleanLocaleCode, coerceLocalized, isLocaleCode, localeName, pickText, resolveScreenshot, writeLocalized } from "../../src/lib/locale";
 
 describe("pickText", () => {
   it("prefers the locale, then English, then any filled locale", () => {
@@ -36,5 +36,32 @@ describe("coerceLocalized", () => {
     expect(coerceLocalized({ en: "Hello", de: 3, fr: null })).toEqual({ en: "Hello" });
     expect(coerceLocalized(["Hello"])).toEqual({});
     expect(coerceLocalized(undefined)).toEqual({});
+  });
+});
+
+describe("locale codes", () => {
+  it("accepts codes that are safe as folder names and refuses anything path-like", () => {
+    for (const code of ["en", "pt-BR", "zh-Hans", "pt_BR", "es-419"]) expect(isLocaleCode(code)).toBe(true);
+    for (const code of ["", "../etc", "en/us", "en us", "en-", "-en", "a".repeat(36), 5, null]) expect(isLocaleCode(code)).toBe(false);
+  });
+
+  it("cleans a typed code into its usual spelling", () => {
+    expect(cleanLocaleCode("  pt-br ")).toBe("pt-BR");
+    expect(cleanLocaleCode("ZH-hans")).toBe("zh-Hans");
+    expect(cleanLocaleCode("de")).toBe("de");
+    expect(cleanLocaleCode("pt_BR")).toBe("pt_BR");
+    expect(cleanLocaleCode("fr/ca")).toBeNull();
+    expect(cleanLocaleCode("")).toBeNull();
+  });
+
+  it("names a language, falling back to the code", () => {
+    expect(localeName("de")).toBe("German");
+    expect(localeName("pt-BR")).toBe("Brazilian Portuguese");
+    expect(localeName("pt_BR")).toBe("pt_BR");
+  });
+
+  it("every suggested language is a valid, canonical, distinct code", () => {
+    for (const code of SUGGESTED_LOCALES) expect(cleanLocaleCode(code)).toBe(code);
+    expect(new Set(SUGGESTED_LOCALES).size).toBe(SUGGESTED_LOCALES.length);
   });
 });

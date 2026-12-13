@@ -30,7 +30,8 @@ import { Zoomed } from "./zoomed";
 
 type Slot = { direction: string; seed: number };
 
-const PREVIEW_MIN_H = 160;
+// Below this a screen is too small to judge; a longer deck scrolls sideways instead.
+const PREVIEW_MIN_H = 112;
 const PREVIEW_MAX_H = 440;
 // Card padding + border inside the scrolling list.
 const ROW_CHROME_W = 28;
@@ -145,8 +146,8 @@ export function StyleLab({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !exporting && onOpenChange(next)}>
-      <DialogContent className="flex h-[92vh] max-w-[min(1240px,96vw)] flex-col gap-0 p-0">
-        <DialogHeader className="gap-1 border-b px-5 pb-3 pt-4 text-left">
+      <DialogContent className="flex h-[92dvh] max-w-[min(1240px,96vw)] flex-col gap-0 p-0">
+        <DialogHeader className="gap-1 border-b px-3 pb-3 pt-4 text-left sm:px-5">
           <DialogTitle className="flex items-center gap-2">
             <FlaskConical className="h-4 w-4" /> Style Lab
           </DialogTitle>
@@ -156,7 +157,7 @@ export function StyleLab({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-wrap items-center gap-2 border-b px-5 py-2.5">
+        <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2.5 sm:px-5">
           <span className="text-xs font-medium text-muted-foreground">Keep</span>
           {(Object.keys(LOCK_LABEL) as LockKey[]).map((key) => {
             const unavailable = key === "layout" && !rearrange;
@@ -205,7 +206,7 @@ export function StyleLab({
           </div>
         </div>
 
-        <div ref={listRef} className="min-h-0 flex-1 stack-3 overflow-y-auto bg-muted/30 px-5 py-4" data-testid="style-lab-looks">
+        <div ref={listRef} className="min-h-0 flex-1 stack-3 overflow-y-auto bg-muted/30 px-3 py-4 sm:px-5" data-testid="style-lab-looks">
           {slides.length === 0 ? (
             <p className="py-16 text-center text-sm text-muted-foreground">Add a screen to try looks on it.</p>
           ) : (
@@ -221,7 +222,7 @@ export function StyleLab({
                   current={row.current}
                   actions={
                     row.current ? (
-                      <span className="text-[11px] text-muted-foreground">Your deck now</span>
+                      <span className="text-xs text-muted-foreground">Your deck now</span>
                     ) : (
                       <>
                         <Button
@@ -381,19 +382,43 @@ function LookRow({
           <div className="flex items-center gap-2">
             <h3 className="truncate text-sm font-semibold">{title}</h3>
             {!current && look.direction && (
-              <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+              <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
                 {directionName(look.direction)}
               </span>
             )}
           </div>
-          <p className="truncate text-[11px] text-muted-foreground">{describe(look)}</p>
+          <p className="truncate text-xs text-muted-foreground">{describe(look)}</p>
         </div>
         <div className="flex shrink-0 items-center gap-1">{actions}</div>
       </div>
-      <div className="overflow-x-auto">
+      <ScrollStrip>
         <LookPreview deck={deck} look={current ? undefined : look} locks={locks} height={height} />
-      </div>
+      </ScrollStrip>
     </section>
+  );
+}
+
+/** A strip that scrolls sideways, fading its trailing edge while more of it lies that way. */
+function ScrollStrip({ children }: { children: React.ReactNode }) {
+  const [more, setMore] = React.useState(false);
+  const observer = React.useRef<ResizeObserver | null>(null);
+  const measure = (el: HTMLElement) => setMore(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+  const scroller = React.useCallback((node: HTMLDivElement | null) => {
+    observer.current?.disconnect();
+    if (!node) return;
+    observer.current = new ResizeObserver(() => measure(node));
+    observer.current.observe(node);
+    if (node.firstElementChild) observer.current.observe(node.firstElementChild);
+  }, []);
+  return (
+    <div className="relative">
+      <div ref={scroller} className="overflow-x-auto" onScroll={(event) => measure(event.currentTarget)} data-more={more || undefined}>
+        {children}
+      </div>
+      {more && (
+        <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-10 rounded-r-md bg-linear-to-l from-card to-transparent" />
+      )}
+    </div>
   );
 }
 

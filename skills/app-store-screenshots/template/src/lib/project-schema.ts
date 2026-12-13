@@ -10,7 +10,7 @@ import { DEFAULT_PROJECT } from "./defaults";
 import { isDevice, validOrientation } from "./devices";
 import { isBuiltInElementId } from "./elements";
 import { isLayout } from "./layouts";
-import { coerceLocalized } from "./locale";
+import { coerceLocalized, isLocaleCode } from "./locale";
 import { cleanCallout, cleanLook, cleanScene } from "./scene";
 import { cleanTypography } from "./typography";
 import { cleanImportedFont } from "./uploaded-assets";
@@ -108,8 +108,7 @@ const settings = z.looseObject({
   orientation: z.optional(z.enum(["portrait", "landscape"], { error: "Unknown project orientation" })),
   locales: z.optional(
     z
-      // Locale codes become folder names in the export, so nothing path-like.
-      .array(text(LOCALES).check(z.regex(/^[a-zA-Z0-9]+(?:[-_][a-zA-Z0-9]+)*$/, { error: LOCALES })), { error: LOCALES })
+      .array(z.custom<string>(isLocaleCode, { error: LOCALES }), { error: LOCALES })
       .check(z.refine((locales) => new Set(locales).size === locales.length, { error: LOCALES })),
   ),
   scene: z.optional(z.record(z.string(), z.unknown(), { error: "scene must be an object" })),

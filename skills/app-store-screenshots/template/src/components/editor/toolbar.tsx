@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { AlertTriangle, Check, Cloud, Download, FlaskConical, Redo2, RotateCcw, SlidersHorizontal, Undo2, UnfoldHorizontal, Upload } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, Cloud, Download, Ellipsis, FlaskConical, Languages, Redo2, RotateCcw, SlidersHorizontal, Undo2, UnfoldHorizontal, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -31,7 +32,10 @@ import {
   supportsLandscape,
 } from "@/lib/devices";
 import type { Device, ImportedFont, Orientation, Platform, Scene, ScreenshotFontId, Theme } from "@/lib/types";
+import type { Appearance } from "@/lib/appearance";
+import { AppearanceItems } from "./appearance-menu";
 import { FontImporter, type FontImporterHandle } from "./font-importer";
+import { LanguagesDialog, LocaleSelect } from "./locale-manager";
 import { ScenePlayground } from "./scene-playground";
 
 const IMPORT_FONT_ACTION = "__import-font__";
@@ -53,11 +57,13 @@ type Props = {
   locale: string;
   setLocale: (v: string) => void;
   locales: string[];
+  onAddLocale: (code: string) => void;
+  onRemoveLocale: (code: string) => void;
   device: Device;
   setDevice: (v: Device) => void;
   orientation: Orientation;
   setOrientation: (v: Orientation) => void;
-  onExport: () => void;
+  onExport: (scope: "deck" | "screen" | "all") => void;
   onResetAll: () => void;
   onResetDevice: () => void;
   onUndo: () => void;
@@ -72,6 +78,8 @@ type Props = {
   conflict: boolean;
   onResolveConflict: (keep: "mine" | "disk") => void;
   busy: boolean;
+  appearance: Appearance;
+  setAppearance: (next: Appearance) => void;
 };
 
 // Memoised with its two long menus: Radix renders a closed Select's items too,
@@ -81,6 +89,8 @@ export const Toolbar = React.memo(function Toolbar(props: Props) {
   const hasLandscape = supportsLandscape(props.device);
   const [toolsOpen, setToolsOpen] = React.useState(false);
   const [resetOpen, setResetOpen] = React.useState(false);
+  const [languagesOpen, setLanguagesOpen] = React.useState(false);
+  const openLanguages = React.useCallback(() => setLanguagesOpen(true), []);
 
   const lastByPlatform = React.useRef<Record<Platform, Device>>(
     Object.fromEntries(PLATFORMS.map(({ id }) => [id, id === platform ? props.device : devicesOf(id)[0]])) as Record<Platform, Device>,
@@ -89,8 +99,6 @@ export const Toolbar = React.memo(function Toolbar(props: Props) {
     lastByPlatform.current[platform] = props.device;
   }, [platform, props.device]);
 
-  const showLocale = props.locales.length > 1;
-
   // Paired orientations share one picker entry; the Orientation menu switches.
   const pickerDevice = deviceForOrientation(props.device, "portrait");
   const platformDevices = devicesOf(platform).filter((d) => deviceForOrientation(d, "portrait") === d);
@@ -98,6 +106,7 @@ export const Toolbar = React.memo(function Toolbar(props: Props) {
   const activeTheme = themeById(props.themeId);
 
   const [importingFont, setImportingFont] = React.useState(false);
+  const exportDisabled = !!props.exporting || importingFont;
 
   return (
     <div className="flex max-h-[65dvh] shrink-0 flex-wrap items-center gap-1.5 overflow-y-auto border-b bg-card/40 px-3 py-2">
@@ -218,19 +227,14 @@ export const Toolbar = React.memo(function Toolbar(props: Props) {
           </Select>
         )}
 
-        {showLocale && (
-          <Select value={props.locale} onValueChange={props.setLocale} disabled={props.busy}>
-            <SelectTrigger className="h-8 w-20 text-xs" aria-label="Locale">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {props.locales.map((l) => (
-                <SelectItem key={l} value={l}>
-                  {l.toUpperCase()}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        {props.locales.length > 1 && (
+          <LocaleSelect
+            locale={props.locale}
+            locales={props.locales}
+            onSelect={props.setLocale}
+            onManage={openLanguages}
+            disabled={props.busy}
+          />
         )}
       </div>
       <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1">
@@ -275,30 +279,88 @@ export const Toolbar = React.memo(function Toolbar(props: Props) {
         >
           <Redo2 className="h-4 w-4" />
         </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-8 w-8"
-          onClick={() => setResetOpen(true)}
-          title="Reset screens to defaults"
-          aria-label="Reset"
-          disabled={props.busy}
-        >
-          <RotateCcw className="h-4 w-4" />
-        </Button>
-        <Button
-          onClick={props.onExport}
-          disabled={!!props.exporting || importingFont}
-          size="sm"
-          className="h-8"
-          aria-label={props.exporting ? undefined : "Export bundle"}
-          title="Export every size × locale for this device as a zip"
-        >
-          <Download className="h-4 w-4" />
-          {props.exporting ? `Exporting ${props.exporting}` : <span className="hidden sm:inline">Export bundle</span>}
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="More" title="Languages, appearance and reset">
+              <Ellipsis className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-52">
+            <DropdownMenuItem onSelect={openLanguages} disabled={props.busy} className="gap-2">
+              <Languages className="h-4 w-4" />
+              Languages…
+            </DropdownMenuItem>
+            {/* The narrowest phones have no room for the export button's own menu, so its choices move here. */}
+            <div role="group" aria-label="Export" className="min-[361px]:hidden">
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => props.onExport("screen")} disabled={exportDisabled} className="gap-2">
+                <Download className="h-4 w-4" />
+                Export this screen only
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => props.onExport("all")} disabled={exportDisabled} className="gap-2">
+                <Download className="h-4 w-4" />
+                Export all devices
+              </DropdownMenuItem>
+            </div>
+            <DropdownMenuSeparator />
+            <AppearanceItems appearance={props.appearance} onChange={props.setAppearance} />
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => setResetOpen(true)} disabled={props.busy} className="gap-2">
+              <RotateCcw className="h-4 w-4" />
+              Reset screens…
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <div className="flex">
+          <Button
+            onClick={() => props.onExport("deck")}
+            disabled={exportDisabled}
+            size="sm"
+            className="h-8 min-[361px]:rounded-r-none"
+            aria-label={props.exporting ? undefined : "Export bundle"}
+            title="Export every size × locale for this device as a zip"
+          >
+            <Download className="h-4 w-4" />
+            {props.exporting ? `Exporting ${props.exporting}` : <span className="hidden sm:inline">Export bundle</span>}
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                size="sm"
+                className="h-8 rounded-l-none border-l border-primary-foreground/25 px-1.5 max-[360px]:hidden"
+                disabled={exportDisabled}
+                aria-label="More export options"
+                title="More export options"
+              >
+                <ChevronDown className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-64">
+              <DropdownMenuItem onSelect={() => props.onExport("screen")} className="flex-col items-start gap-0.5">
+                <span className="text-sm font-medium">This screen only</span>
+                <span className="text-xs text-muted-foreground">The selected screen at every size and locale</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => props.onExport("deck")} className="flex-col items-start gap-0.5">
+                <span className="text-sm font-medium">{DEVICES[props.device].label} deck</span>
+                <span className="text-xs text-muted-foreground">Every screen of the open device</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => props.onExport("all")} className="flex-col items-start gap-0.5">
+                <span className="text-sm font-medium">All devices</span>
+                <span className="text-xs text-muted-foreground">Every device whose screens you&apos;ve changed, in one zip</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </div>
 
+      <LanguagesDialog
+        open={languagesOpen}
+        onOpenChange={setLanguagesOpen}
+        locale={props.locale}
+        locales={props.locales}
+        onAdd={props.onAddLocale}
+        onRemove={props.onRemoveLocale}
+      />
       <Dialog open={resetOpen} onOpenChange={setResetOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>

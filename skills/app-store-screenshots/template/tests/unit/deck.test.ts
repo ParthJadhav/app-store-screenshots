@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { copySlide, updateDeck, updateSlide, withElementTransform, withoutElement } from "../../src/lib/deck";
+import { copySlide, updateDeck, updateSlide, withElementTransform, withLocale, withoutElement, withoutLocale } from "../../src/lib/deck";
 import { DEFAULT_PROJECT } from "../../src/lib/defaults";
 import type { ProjectState, Slide } from "../../src/lib/types";
 
@@ -111,5 +111,50 @@ describe("withoutElement", () => {
   it("leaves a screen with no device when its only device is removed, and never removes the caption", () => {
     expect(withoutElement(slide("a"), "device", "iphone", "portrait")).toMatchObject({ layout: "no-device" });
     expect(withoutElement(slide("a"), "caption", "iphone", "portrait")).toEqual({});
+  });
+});
+
+describe("languages", () => {
+  const base = (): ProjectState => ({
+    ...project([
+      slide("a", { label: { en: "ONE", de: "EINS" }, headline: { en: "Hello", de: "Hallo" } }),
+      slide("b", { label: {}, headline: { de: "Nur Deutsch" }, textElements: [{ id: "t", text: { en: "Note", de: "Notiz" }, transform: { x: 0, y: 0, width: 10, height: 10 } }] }),
+    ]),
+    locales: ["en", "de"],
+    locale: "de",
+  });
+
+  it("adding a language opens it, and adding it again changes nothing", () => {
+    const state = base();
+    const next = withLocale(state, "fr");
+    expect(next.locales).toEqual(["en", "de", "fr"]);
+    expect(next.locale).toBe("fr");
+    expect(withLocale(next, "FR")).toBe(next);
+    expect(state.locales).toEqual(["en", "de"]);
+  });
+
+  it("removing a language removes its copy from every deck and moves off it", () => {
+    const next = withoutLocale(base(), "de");
+    expect(next.locales).toEqual(["en"]);
+    expect(next.locale).toBe("en");
+    const [a, b] = next.slidesByDevice.iphone;
+    expect(a.label).toEqual({ en: "ONE" });
+    expect(a.headline).toEqual({ en: "Hello" });
+    expect(b.textElements![0].text).toEqual({ en: "Note" });
+  });
+
+  it("copy that existed only in the removed language moves to the first remaining one", () => {
+    const next = withoutLocale(base(), "de");
+    expect(next.slidesByDevice.iphone[1].headline).toEqual({ en: "Nur Deutsch" });
+    const withoutEnglish = withoutLocale(base(), "en");
+    expect(withoutEnglish.locale).toBe("de");
+    expect(withoutEnglish.slidesByDevice.iphone[0].headline).toEqual({ de: "Hallo" });
+  });
+
+  it("a project keeps its last language, and an unknown one is ignored", () => {
+    const one = withoutLocale(base(), "de");
+    expect(withoutLocale(one, "en")).toBe(one);
+    const state = base();
+    expect(withoutLocale(state, "fr")).toBe(state);
   });
 });

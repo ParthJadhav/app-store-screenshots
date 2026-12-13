@@ -1,0 +1,70 @@
+// What an export covers: which decks, which of their screens, at which sizes.
+import { DEFAULT_PROJECT } from "./defaults";
+import { ALL_DEVICES, getExportSizes, platformOf, validOrientation, type ExportSize } from "./devices";
+import type { Device, ProjectState } from "./types";
+import { sameJson, slugify } from "./utils";
+
+/** The open deck, one screen of it, or every deck in use. */
+export type ExportScope = { kind: "deck" } | { kind: "screen"; slideId: string } | { kind: "all" };
+
+/**
+ * Every project carries a starter deck for each device. A deck is in use once
+ * it differs from that starter, or while it is the one open.
+ */
+export function deckInUse(state: ProjectState, device: Device): boolean {
+  return device === state.device || !sameJson(state.slidesByDevice[device] || [], DEFAULT_PROJECT.slidesByDevice[device] || []);
+}
+
+export type DeckExport = {
+  /** The project opened on this deck: its device, in an orientation that device has. */
+  project: ProjectState;
+  /** Positions, in the deck, of the screens to export. */
+  indexes: number[];
+  sizes: ExportSize[];
+};
+
+/**
+ * The decks `scope` exports, in toolbar order. Empty when there is nothing to
+ * export. "All" leaves out untouched starter decks, which would only fill the
+ * bundle with demo screens. A device that can be turned exports in the
+ * project's orientation.
+ */
+export function exportPlan(state: ProjectState, scope: ExportScope): DeckExport[] {
+  const devices = scope.kind === "all" ? ALL_DEVICES.filter((device) => deckInUse(state, device)) : [state.device];
+  const plan: DeckExport[] = [];
+  for (const device of devices) {
+    const slides = state.slidesByDevice[device] || [];
+    const orientation = validOrientation(device, state.orientation);
+    const sizes = getExportSizes(device, orientation);
+    const indexes =
+      scope.kind === "screen"
+        ? [slides.findIndex((slide) => slide.id === scope.slideId)].filter((index) => index >= 0)
+        : slides.map((_, index) => index);
+    if (indexes.length && sizes.length) plan.push({ project: { ...state, device, orientation }, indexes, sizes });
+  }
+  return plan;
+}
+
+/** Number of PNGs a plan produces. */
+export function exportCount(plan: DeckExport[], locales: number): number {
+  return plan.reduce((total, deck) => total + deck.indexes.length * deck.sizes.length * locales, 0);
+}
+
+/** A screen's file name inside the bundle: its position, then its layout. */
+export function screenFileName(index: number, layout: string): string {
+  return `${String(index + 1).padStart(2, "0")}-${layout}.png`;
+}
+
+/** Folder of one deck's PNGs for one size and language. */
+export function exportFolder(project: ProjectState, size: { w: number; h: number }, locale: string): string {
+  return `${platformOf(project.device)}/${project.device}/${size.w}x${size.h}/${locale}`;
+}
+
+/** Name of the downloaded bundle, without its extension. */
+export function bundleName(state: ProjectState, scope: ExportScope, plan: DeckExport[], stamp: string): string {
+  const app = slugify(state.appName);
+  if (scope.kind === "all") return `${app}-all-devices-${stamp}`;
+  const deck = `${app}-${platformOf(state.device)}-${state.device}`;
+  const screen = scope.kind === "screen" && plan[0] ? `-screen-${String(plan[0].indexes[0] + 1).padStart(2, "0")}` : "";
+  return `${deck}${screen}-${stamp}`;
+}

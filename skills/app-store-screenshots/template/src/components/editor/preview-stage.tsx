@@ -287,7 +287,7 @@ export function PreviewStage({
         </div>
       </div>
 
-      <div className="pointer-events-none absolute left-4 top-4 flex items-center gap-1.5 rounded-md bg-background/80 px-2 py-1 text-[11px] text-muted-foreground shadow-xs backdrop-blur-sm">
+      <div className="pointer-events-none absolute left-4 top-4 flex items-center gap-1.5 rounded-md bg-background/80 px-2 py-1 text-xs text-muted-foreground shadow-xs backdrop-blur-sm">
         <span className="font-medium text-foreground">{DEVICES[device].label}</span>
         {activeSlide && (
           <>
@@ -327,7 +327,7 @@ export function PreviewStage({
         />
       )}
 
-      <div className="absolute bottom-4 right-4 flex items-center gap-1.5 rounded-md bg-background/85 px-1.5 py-1 text-[10px] tabular-nums text-muted-foreground shadow-xs backdrop-blur-sm">
+      <div className="absolute bottom-4 right-4 flex items-center gap-1.5 rounded-md bg-background/85 px-1.5 py-1 text-xs tabular-nums text-muted-foreground shadow-xs backdrop-blur-sm">
         <span className="px-1 max-sm:hidden">{slides.length}× {cW}×{cH}</span>
         <span aria-hidden className="text-border max-sm:hidden">|</span>
         <Button
@@ -432,7 +432,7 @@ function PlacementPreviews({
                 />
               </Zoomed>
             </div>
-            <figcaption className="text-[10px] text-muted-foreground">{crop.label.replace(" crop", "")} (estimated crop)</figcaption>
+            <figcaption className="text-xs text-muted-foreground">{crop.label.replace(" crop", "")} (estimated crop)</figcaption>
           </figure>
         );
       })}

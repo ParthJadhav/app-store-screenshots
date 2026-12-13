@@ -53,10 +53,10 @@ export function preloadPaths(state: ProjectState): string[] {
   return [...paths].sort();
 }
 
-/** Screens of the open deck whose export will look wrong, by problem. */
-export function screenshotIssues(state: ProjectState) {
+/** Screens of the open deck (all of them, or those at `only`) whose export will look wrong, by problem. */
+export function screenshotIssues(state: ProjectState, only?: number[]) {
   const { device, locales } = state;
-  const slides = state.slidesByDevice[device] || [];
+  const slides = (state.slidesByDevice[device] || []).filter((_, index) => !only || only.includes(index));
   // On iPhone Duo the back device is the other display: it never reuses the
   // front capture, so a missing one leaves that device empty.
   const duo = isDuoDevice(device);

@@ -4,7 +4,7 @@ The product under test is this Next.js editor template. `promo/` demo applicatio
 
 ## Run it
 
-Requires Node.js >=22.12, Bun 1.3.9 and installed Google Chrome. App runtime itself supports Node >=20.9. Tester Army is pinned to `e2e@0.16.0`, `@e2e-dev/web@0.11.2`, `playwright@1.63.0`. No `agent.*` steps or model credentials are used in this deterministic suite.
+Requires Node.js >=22.12, Bun 1.3.9 and installed Google Chrome. App runtime itself supports Node >=20.9. Tester Army is pinned to `e2e@0.26.1`, `@e2e-dev/web@0.17.2`, `playwright@1.66.0`. No `agent.*` steps or model credentials are used in this deterministic suite.
 
 ```bash
 bun install --frozen-lockfile
@@ -15,11 +15,13 @@ bun run build
 bun run test:e2e:list
 bun run test:e2e
 SCREENSHOTS_E2E_PRODUCTION=1 bun run test:e2e
+npx playwright install webkit firefox   # once
+bun run test:browsers
 ```
 
-`bun run lint` (ESLint, zero warnings allowed) and `bun run test:unit` (130 Vitest tests in `tests/unit/` for placement and snapping, deck operations, locales, device sizes, project validation, the phone sheet's stops, JSON comparison and the 24-bit PNG encoder) need no browser and finish in seconds.
+`bun run lint` (ESLint, zero warnings allowed) and `bun run test:unit` (168 Vitest tests in `tests/unit/` for placement and snapping, deck operations, locales and language removal, device sizes, project validation, export plans and bundle names, element duplicate/copy/paste, the editor appearance, the phone sheet's stops, JSON comparison and the 24-bit PNG encoder) need no browser and finish in seconds.
 
-`bun run test:e2e` runs 60 tests: 57 tests that directly drive/inspect the product with Tester Army (31 in `tests/editor.e2e.ts`, 11 for Style Lab, Scene Playground and the magnifier in `tests/scene-style-lab.e2e.ts`, 15 for iPhone Duo, App Store creatives and the issue 41 export regression in `tests/targets.e2e.ts`), plus three tests that run 72 existing regression groups (40 browser/export, 22 UI, ten API). Nested loops cover every advertised device size, layout, orientation, theme and built-in font. Counts refer to test/group definitions, not every loop iteration.
+`bun run test:e2e` runs 60 tests: 57 tests that directly drive/inspect the product with Tester Army (31 in `tests/editor.e2e.ts`, 11 for Style Lab, Scene Playground and the magnifier in `tests/scene-style-lab.e2e.ts`, 15 for iPhone Duo, App Store creatives and the issue 41 export regression in `tests/targets.e2e.ts`), plus three tests that run 83 existing regression groups (42 browser/export, 30 UI, 11 API). Nested loops cover every advertised device size, layout, orientation, theme and built-in font. Counts refer to test/group definitions, not every loop iteration.
 
 For one direct regression:
 
@@ -35,6 +37,8 @@ BUG_BASH_FILTER='connected overlays' node tests/harness/bug-bash.cjs http://loca
 ```
 
 These manual commands write the supplied server's disk project and uploads; the normal Tester Army command creates that disposable server automatically.
+
+`bun run test:browsers` runs `tests/harness/cross-browser.cjs` in Playwright's **WebKit** and **Firefox** against its own disposable server on port 4313 (`tests/harness/with-server.cjs` starts and stops it). Per engine it checks three things: typing in the inspector and on the canvas is saved; a deck export holds every PNG at its exact size with the screenshot and an overlay actually drawn; and a single-screen export is named and sized correctly. An engine that isn't installed prints `SKIP`; with `REQUIRE_BROWSERS=1`, as in CI, it fails instead. `BROWSERS=webkit` limits the run to one engine.
 
 To exercise cold dev compilation after API-only traffic, start `node e2e-army/server.cjs 4312` from this template in one terminal, then run `node scripts/api-bug-bash.cjs http://localhost:4312` from the repository root in another. The server makes a disposable copy; stop it with Ctrl-C afterward. The equivalent standalone-scaffold command is `node tests/harness/api-bug-bash.cjs http://localhost:4312`. Run this before a browser requests the page so it covers the native ESM Tailwind config-loading regression.
 
@@ -52,7 +56,7 @@ The default `.e2e/` output contains:
 - `logs/app.log`, `logs/{api-bug-bash,ui-bug-bash,bug-bash}.log`: application and individual regression group output.
 - `evidence/red/report.json`: the initial failing native run proving the undo regression. Only its report and summary were retained; its original screenshots/traces were superseded by later runs.
 
-Use the default output directory for this suite's ZIP-content checks; the published download fixture returns an attempt-relative path, so the ZIP helper finds that path beneath `.e2e/artifacts` without assuming runner-generated test IDs. CI uploads the output directory on success and failure and runs dev and production with Chrome. Dependencies install with the frozen Bun lockfile.
+ZIP-content checks read each download from the `absolutePath` the runner returns and check its name through `suggestedFilename`; the runner stores every download in its own test's artifact folder. CI runs three jobs side by side: `types, lint, unit`; `chrome` once against a dev server and once against a production build; and `webkit, firefox`. The Chrome jobs upload the output directory on success and failure. A newer push to the same branch cancels the run in progress. Dependencies install with the frozen Bun lockfile.
 
 ## Flow matrix
 
@@ -70,22 +74,29 @@ Use the default output directory for this suite's ZIP-content checks; the publis
 | Undo/redo, cross-deck editing, shortcuts | Direct regression proves rapid copy edit + Add screen preserves copy after Undo on ten decks; harness checks typing, menu arrows, cross-deck history and undo/redo. |
 | Inspector/canvas label, headline/tagline, copy ideas | Direct editable headline formula, locale edits and deck editing; harness inline clearing/retyping, plain paste, fallback behavior and caption appearance. |
 | Text/image elements, size, transforms, layering | UI harness adds/selects/deletes text and image elements; actual pointer drag/resize; rotation, fit, fade, stacking and undo; draft-size Escape cancels. |
+| Element duplicate, copy, cut and paste | UI harness, with the real system clipboard: the **Duplicate** button and ⌘D copy the selected image (own id, same rotation, stepped aside, on top) without duplicating the screen; ⌘C then ⌘V on another screen pastes it there and leaves the original; ⌘X removes it as one undoable step; pasting on another device scales it; pasting inside a text field adds no element. |
 | Canvas controls: zoom, nudge, snapping, stepped rotation | UI harness nudges with arrow keys (and Shift), drops next to the centre line with and without Alt, checks the guide appears only near the line, Shift-rotates to a 15° step, and Ctrl+wheel zooms around the pointer without saving or adding an undo step. Unit tests cover the geometry. |
 | Layout/background/text contrast/theme/font menus | UI harness explores layouts, secondary screenshot preservation, custom backgrounds and draft hex, typography reset; iterates built-in themes/fonts and preserves content; browser harness verifies feature-graphic contrast. |
 | Screenshot picker/upload, secondary screenshots, icons | Actual PNG/JPEG round trips, inspector picker, feature graphic icon PNG composition, reloading uploaded assets; invalid files retain previous selection; race/clear latest upload wins. |
 | Font import, errors and overlapping imports | Valid real WOFF2 upload/browser decode/reload/export; invalid/truncated containers rejected; latest response wins; font-load timeout unlocks controls. |
 | Locale and RTL | Direct EN/DE/AR editing and computed Arabic direction; browser harness checks inline locale clearing/fallback and independent Hebrew/Latin direction. ZIP tests assert per-locale names/counts. |
-| Autosave, reload, local cache, retry, concurrent revision conflict | Direct real disk edit/reload/cache and stale API revision; browser harness serialized slow saves, queued revision advance, invalid project load, failed-save retry, beforeunload warning; two real tabs conflict, then resolve with Load disk version (undoable) and Keep mine; an idle tab follows an external write without writing back, unsaved edits are never replaced, canvas text that still has focus shows the file's change and the next keystroke builds on it, and a conflict with nothing unsaved follows the file; opening an older file writes it once and opening it again writes nothing and leaves its revision alone; API harness checks the revision hint against the project ETag. |
+| Adding and removing languages | UI harness adds a language from **More → Languages…** (a typed `pt-br` is stored as `pt-BR` and opened), refuses `fr/ca` and a duplicate with a message, removes a language and checks that copy which existed only there moved to the remaining language while other copy was dropped, that the last language can't be removed, that the toolbar language menu disappears with one language, and that Undo restores all of it. Unit tests cover the same rules. |
+| Autosave, reload, local cache, retry, concurrent revision conflict | Direct real disk edit/reload/cache and stale API revision; browser harness serialized slow saves, a browser whose `localStorage` refuses every write still saves to the file without a failure message or a leave warning, queued revision advance, invalid project load, failed-save retry, beforeunload warning; two real tabs conflict, then resolve with Load disk version (undoable) and Keep mine; an idle tab follows an external write without writing back, unsaved edits are never replaced, canvas text that still has focus shows the file's change and the next keystroke builds on it, and a conflict with nothing unsaved follows the file; opening an older file writes it once and opening it again writes nothing and leaves its revision alone; API harness checks the revision hint against the project ETag. |
 | Long decks | Browser harness: a 12-screen deck draws every thumbnail; a 40-screen deck keeps all 40 rows but draws at most 24 thumbnails, draws a far row once it is selected and scrolled to, and still reorders it from the keyboard. |
 | Connected/isolated crops and off-canvas transforms | Direct mode toggle/undo/redo; browser harness decodes exported PNG pixels across a boundary in both modes and compares out-of-bounds composition. |
+| Export scopes | Browser harness exports the second Watch screen alone (six PNGs, all `02-…`, zip named `…-screen-02-…`), every device in use (the three decks in the project and none of the untouched starter decks, each PNG at its folder's size), and a single-size Android screen as one bare 1080×1920 PNG. Unit tests cover the plan, counts and names. |
 | Export ZIP/files/count/dimensions/RGB and screenshot composition | Direct real 24-PNG Watch ZIP validates filenames, EN/DE, advertised dimensions, PNG color type 2 and nonuniform pixels; harness every device/file resolution and screenshot/overlay/icon pixels. |
 | Export lock, progress, failure and fallback | Harness editor becomes inert immediately through ZIP completion, downloads once, unlocks; missing/corrupt/stalled assets/font fail with actionable messages; failing/silent/throwing workers use inline encoder; encoding failure is observed safely. |
 | Narrow viewport, touch, keyboard access | Direct 390px layout and keyboard reordering; UI harness 320–1440px screenshots/layout, touch actions without hover, keyboard canvas image focus and Fit active screen recentering; real touch events on a 390px touch screen prove a swipe on an unselected element leaves it alone, a tap on copy edits it, tap-then-drag moves the selection with finger-sized handles, and a two-finger pinch zooms the canvas, not the page. On a 390 × 844 phone the inspector is a bottom sheet: the page does not scroll, the controls scroll inside the sheet, a tap, the arrow keys and a drag move it between its three stops, put away it takes its controls out of the tab order, and a wider or shorter window goes back to the side panel or the scrolling page. On a touch screen a tap just outside a 20px reset button, or at the edge of a slider's 40px strip, still lands; with a mouse neither is enlarged. |
-| API inputs, origin, limits, asset serving and migration | Direct invalid project/no mutation, stale conflict, corrupt image/font and foreign origins; API harness exact JSON type/origin, request byte limits including chunked upload, concurrent atomic uploads, runtime filename/traversal rejection and legacy migration. Root repository reads the live skill migration; standalone scaffold uses the bundled recipe fixture. |
+| API inputs, origin, limits, asset serving and migration | Direct invalid project/no mutation, stale conflict, corrupt image/font and foreign origins; API harness exact JSON type/origin, the unused `/_next/image` resizer answering with no image, request byte limits including chunked upload, concurrent atomic uploads, runtime filename/traversal rejection and legacy migration. Root repository reads the live skill migration; standalone scaffold uses the bundled recipe fixture. |
 | Scene Playground | Direct backdrop/flow/decoration/tilt/case edits render on every screen, persist, undo/redo as one step and reset to the classic scene; ZIP test decodes a tilted, glowing, spotlit export at exact size; a flowing spotlight deck is checked for equal brightness on every exported screen. |
 | Style Lab looks, locks, saved looks, comparison | Direct four-look listing, Apply as one undo step keeping copy and layouts restorable, Colors/Layout locks across Shuffle, all-locked disables Shuffle, per-screen headline sizes survive a look, the Apply toast's Undo refuses to revert a later edit, saved looks survive reload/apply/remove, comparison PNG download is a real tall PNG. |
 | Magnifier | Direct add, keyboard focus, zoom, shape, remove; ZIP export with a magnifier; partial callouts accepted by the API and completed; malformed scene/savedLooks/callout rejected; out-of-range values clamped on load. |
-| Reset and cancel reset | Harness reset-all preserves app/theme/locales, editor confirmation allows cancellation; structural reset has separate undo boundary. |
+| Reset and cancel reset | Harness reset-all (now **More → Reset screens…**) preserves app/theme/locales, editor confirmation allows cancellation; structural reset has separate undo boundary. |
+| Editor appearance | UI harness: **Dark** adds the `dark` class and changes the panel colour, the choice is stored and already applied when the body first exists on reload, **Match system** follows an emulated dark system, **Light** turns it off. |
+| Recovery screen | UI harness breaks the next draw, sees the recovery screen with the error text, restores drawing and reopens the editor from its button. |
+| Names for assistive technology and pointer targets | UI harness finds each canvas text field by role and name (`Headline, screen 3`), both side panels by label, a 24px hit area on the 12px reorder handle, and identical positions for every inspector control with a mouse and with a finger while each slider's strip grows from 24px to at least 40px. |
+| Phone tools | UI harness on a 390 × 844 touch screen: the Scene panel docks under a canvas that stays at least 200px tall, a backdrop choice applies with it open, a tap on the canvas doesn't close it and its Close button does; Style Lab shows all of a five-screen deck in each row, or scrolls to its end and marks the row as scrollable. |
 
 ## Bugs fixed and evidence
 
@@ -101,7 +112,7 @@ Harness integration also corrected trailing-slash URLs from `app.baseUrl`: `//ap
 - Apple's iPhone Duo bezels are not in the repository (licence) and were not used: bezel measurement and the real-bezel render/export path were verified with a synthetic bezel PNG of known geometry, not Apple's files.
 - Universal creative header/search crops are centred estimates, not Apple's published crop. The art safe areas come from Apple's templates.
 
-- Chrome on a local desktop and emulated touch/viewport sizes are verified. Real iOS/Android hardware, WebKit/Firefox rendering and installed macOS system fonts on other operating systems are not covered.
+- Chrome on a local desktop and emulated touch/viewport sizes are verified. Playwright's WebKit and Firefox builds get a three-check smoke test (typing, deck export, single-screen export), not the full suite, and Playwright's WebKit is not Safari itself. Real iOS/Android hardware and installed macOS system fonts on other operating systems are not covered.
 - This is flow/regression coverage, not a complete accessibility audit, visual pixel-baseline suite, load test, or exhaustive security scan. Keyboard actions and responsive overflow are exercised; screen readers, every contrast combination and every tab sequence are not exhaustively judged.
 - Export exposes a busy/progress state and error recovery. The product has no export-cancel control; no cancellation test is presented as covered. Reset dialog cancellation is a separate flow.
 - Font coverage uses valid bundled WOFF2 and corrupt containers. It does not enumerate every licensed TTF/OTF/WOFF binary or font family.
@@ -211,3 +222,30 @@ Dependency moves (Tailwind 4, sonner 2, lucide 1, dnd-kit sortable 10, zod for p
 Tried and not adopted: snapdom in place of html-to-image (about three times faster over 30 slides, but 25 of them came out visibly different, with larger text and displaced background glows, and the library is 17 times the size); valibot (it reports a missing key against the parent object, which would have changed error messages); the full zod build (about 93 kB gzipped against 19 kB for `zod/mini`).
 
 The phone sheet and touch hit areas were checked in Chrome's touch and viewport emulation only, not on a real phone.
+
+### Languages, export scopes, element copy and paste, dark editor (14 December 2026)
+
+Next 16.5.1, sharp 0.35.6, ESLint 10, TypeScript 6.0 and current Tester Army and Playwright releases; `/_next/image` switched off. In the editor: languages added and removed from the toolbar; export of one screen or of every device in use; duplicate, copy, cut and paste for text and image elements; a light, dark or system editor appearance; a recovery screen when drawing fails; the Scene panel as a sheet on phones; Style Lab rows that fit a phone; names for canvas text and side panels; 24px hit areas; no text under 12px. A full or blocked `localStorage` is no longer reported as a failed save. `inspector.tsx` and `slide-canvas.tsx` are split into smaller files, and the harness scripts are formatted one statement per line.
+
+| Check | Result |
+| --- | --- |
+| `bun audit` | No vulnerabilities found (before: advisories against Next 16.3.8 and sharp 0.35.4) |
+| Typecheck, lint, unit tests, production build | Passed; 168/168 unit tests |
+| Production Tester Army suite | 60/60 passed; all 83 harness groups passed (42 browser/export, 30 UI, 11 API) |
+| Dev Tester Army suite | 60/60 passed; all 83 harness groups passed |
+| WebKit 27.2 and Firefox 162.0 (`bun run test:browsers`) | 6/6 passed |
+| New checks against the old behaviour | The blocked-`localStorage` check fails with the old error path restored (a Retry save button appears). The image-optimiser check fails with the optimiser on (`/_next/image` answers 200 with an image). The slider-position check fails with the previous slider CSS (controls under each slider sit 24px lower on a touch screen). The other new checks cover features that did not exist. |
+| Side panels with a mouse, before and after the hit-area and text-size changes | Every control in the same place and at the same size, except slider boxes: 24px tall instead of 16px, with the track drawn where it was. |
+| Toolbar width | One row at 320, 390, 1366, 1440, 1536, 1600 and 1920px. It wraps at 1280px, as it did before. |
+
+Three things this run turned up:
+
+- **Sliders moved the layout on touch screens.** The finger-sized strip added in the previous pass pushed everything below each slider down by 24px on a coarse pointer, because the spacing utility overrode the negative margin meant to cancel it. The slider is now a block that reserves the same space for every pointer.
+- **"All devices" first exported every starter deck.** Each project carries a starter deck for every device, so the bundle was mostly demo screens. It now holds the open device and the decks that differ from their starter.
+- **The long-deck check read the thumbnails a frame early.** The selected row draws immediately, and the rows scrolled out of view are released when the browser next reports intersections. Against the production build the check sometimes sampled in between; it now waits for both.
+
+The newer Tester Army returns each download's `absolutePath` and fails a test on an unanswered leave-page prompt. The ZIP tests read that path, and the disk autosave test waits for the editor to show the save before reloading.
+
+Not adopted: TypeScript 7 (`typescript-eslint` and `eslint-config-next` accept versions below 6.1).
+
+Checked only in Chrome's emulation, not on hardware: the phone Scene sheet, Style Lab on a phone, touch hit areas. The dark appearance was checked by eye at 320, 390 and 1440px and by the harness for the class and panel colour; it has no pixel baseline. The WebKit and Firefox check is three flows per engine, and Playwright's WebKit is not Safari.
