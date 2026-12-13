@@ -161,6 +161,48 @@ const fixture=(extra={})=>({schemaVersion:2,appName:'UI bug bash',themeId:'clean
       }
       await pause(750);assert.equal(latest().slidesByDevice.watchos[0].headline.en,'Width 1440');await page.close();
     });
+    await check('compact screens scroll to the selection and reorder horizontally',async()=>{
+      const {page,latest}=await open(fixture(),{width:320,height:680},{hasTouch:true});
+      assert.ok((await page.locator('main').boundingBox()).y<60);
+      const second=page.getByRole('button',{name:/^Screen 2/});
+      await second.tap();
+      const card=second.locator('..');
+      await page.waitForFunction(()=>{
+        const bounds=document.querySelector('aside [aria-current=true]')?.parentElement.getBoundingClientRect();
+        return bounds && bounds.left>=0 && bounds.right<=innerWidth;
+      });
+      const handle=card.getByRole('button',{name:/^Reorder screen 2/});
+      assert.equal(await handle.evaluate(n=>getComputedStyle(n).touchAction),'none');
+      await handle.focus();await page.keyboard.press('Space');await pause(100);
+      await page.keyboard.press('ArrowLeft');
+      await page.getByRole('status').filter({hasText:'over droppable area First'}).waitFor({timeout:3000});
+      await page.keyboard.press('Space');await pause(850);
+      assert.deepEqual(latest().slidesByDevice.watchos.map(s=>s.id),['Second','First','Third']);
+      await page.getByRole('button',{name:'Undo',exact:true}).tap();await pause(850);
+      assert.deepEqual(latest().slidesByDevice.watchos.map(s=>s.id),['First','Second','Third']);
+      await page.close();
+    });
+    await check('compact tools keep the canvas in view and switch HarmonyOS decks independently',async()=>{
+      const {page,latest}=await open(fixture(),{width:390,height:844});
+      const tools=page.getByRole('button',{name:'Tools',exact:true});
+      const canvas=await page.locator('main').boundingBox();
+      assert.ok(canvas.y<100 && canvas.y+canvas.height<844);
+      await tools.click();
+      await page.getByRole('tab',{name:'HarmonyOS',exact:true}).click();
+      const orientation=page.getByRole('combobox',{name:'Orientation',exact:true});
+      const headline=page.getByRole('textbox',{name:'Headline',exact:true});
+      await headline.fill('Portrait copy');
+      await orientation.click();
+      await page.getByRole('option',{name:'Landscape',exact:true}).click();
+      await headline.fill('Landscape copy');
+      await tools.click();await pause(850);
+      assert.equal(latest().slidesByDevice['harmony-phone'][0].headline.en,'Portrait copy');
+      assert.equal(latest().slidesByDevice['harmony-landscape'][0].headline.en,'Landscape copy');
+      await page.reload();
+      await headline.waitFor();
+      assert.equal(await headline.inputValue(),'Landscape copy');
+      await page.close();
+    });
     await check('touch tablets expose slide actions without requiring hover',async()=>{
       const {page,latest}=await open(fixture(),{width:820,height:1180},{hasTouch:true});
       const duplicate=page.getByRole('button',{name:'Duplicate screen 1',exact:true});

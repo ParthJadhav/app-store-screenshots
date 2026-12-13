@@ -13,6 +13,7 @@ import {
   SortableContext,
   arrayMove,
   sortableKeyboardCoordinates,
+  horizontalListSortingStrategy,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { Plus } from "lucide-react";
@@ -61,6 +62,33 @@ export function Sidebar({
   onDuplicate,
   onAdd,
 }: Props) {
+  const [compact, setCompact] = React.useState(false);
+  const strip = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    const query = window.matchMedia("(width < 64rem)");
+    const update = () => setCompact(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
+  // Keep the selection visible without scrolling the entire editor on phones.
+  const activeIndex = slides.findIndex(slide => slide.id === activeId);
+  React.useEffect(() => {
+    const list = strip.current;
+    const item = list?.querySelector('[aria-current="true"]')?.parentElement;
+    if (!list || !item) return;
+    const card = item.getBoundingClientRect();
+    const view = list.getBoundingClientRect();
+    if (compact) {
+      if (card.left < view.left || card.right > view.right)
+        list.scrollLeft += card.left - view.left - (view.width - card.width) / 2;
+    } else {
+      if (card.top < view.top) list.scrollTop += card.top - view.top - 8;
+      if (card.bottom > view.bottom) list.scrollTop += card.bottom - view.bottom + 8;
+    }
+  }, [activeId, activeIndex, compact]);
+
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -76,24 +104,25 @@ export function Sidebar({
   };
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="border-b p-3">
+    <div className="grid h-full grid-cols-[1fr_auto] lg:flex lg:flex-col">
+      <div className="p-3 max-lg:py-2 lg:border-b">
         <h2 className="text-sm font-semibold">Screens</h2>
         <p className="text-xs text-muted-foreground">
           {slides.length} screen{slides.length === 1 ? "" : "s"} · {DEVICES[device].platform === "harmonyos" ? "3–5 for AppGallery" : "drag to reorder"}
         </p>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-2">
+      <div ref={strip} className="col-span-2 flex-1 overflow-auto p-2 max-lg:order-last max-lg:border-t">
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-          <SortableContext items={slides.map((s) => s.id)} strategy={verticalListSortingStrategy}>
-            <div className="space-y-1.5">
+          <SortableContext items={slides.map((s) => s.id)} strategy={compact ? horizontalListSortingStrategy : verticalListSortingStrategy}>
+            <div className="flex gap-1.5 lg:flex-col">
               {slides.map((slide, i) => (
                 <SlideThumb
                   key={slide.id}
                   slide={slide}
                   slides={slides}
                   index={i}
+                  compact={compact}
                   active={slide.id === activeId}
                   device={device}
                   orientation={orientation}
@@ -122,10 +151,10 @@ export function Sidebar({
         </DndContext>
       </div>
 
-      <div className="border-t bg-card p-3">
+      <div className="self-center bg-card px-3 py-2 lg:self-stretch lg:border-t lg:py-3">
         <Button
           type="button"
-          className="w-full"
+          className="w-full max-lg:h-8 max-lg:text-xs"
           variant="default"
           onClick={() =>
             onAdd(

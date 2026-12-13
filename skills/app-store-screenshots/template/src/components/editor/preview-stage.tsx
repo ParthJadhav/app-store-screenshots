@@ -79,7 +79,7 @@ export function PreviewStage({
       const rect = el.getBoundingClientRect();
       const sx = (rect.width - 96) / cW;
       const sy = (rect.height - 96) / cH;
-      setFitScale(Math.max(0.05, Math.min(sx, sy)));
+      setFitScale(Math.max(0.01, Math.min(sx, sy)));
     };
     update();
     const ro = new ResizeObserver(update);
@@ -94,7 +94,7 @@ export function PreviewStage({
   const panToActiveScreen = React.useCallback((nextScale: number) => {
     const scroller = scrollerRef.current;
     if (!scroller || !activeId) return;
-    const screenLeft = activeIndex * cW * nextScale;
+    const screenLeft = 48 + activeIndex * cW * nextScale;
     const screenWidth = cW * nextScale;
     const targetLeft = Math.max(0, screenLeft - (scroller.clientWidth - screenWidth) / 2);
     scroller.scrollTo({ left: targetLeft, behavior: "smooth" });
@@ -123,9 +123,10 @@ export function PreviewStage({
       ref={containerRef}
       className="relative h-full w-full overflow-hidden bg-[radial-gradient(70%_70%_at_50%_35%,_hsl(var(--background))_0%,_hsl(var(--muted))_100%)]"
     >
-      <div ref={scrollerRef} className="h-full w-full overflow-auto p-12">
+      <div ref={scrollerRef} className="flex h-full w-full overflow-auto p-12">
         <div
           style={{
+            margin: "auto",
             width: totalW * scale,
             height: cH * scale,
             position: "relative",
