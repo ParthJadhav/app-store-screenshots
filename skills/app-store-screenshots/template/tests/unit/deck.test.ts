@@ -1,0 +1,115 @@
+import { describe, expect, it } from "vitest";
+import { copySlide, updateDeck, updateSlide, withElementTransform, withoutElement } from "../../src/lib/deck";
+import { DEFAULT_PROJECT } from "../../src/lib/defaults";
+import type { ProjectState, Slide } from "../../src/lib/types";
+
+const slide = (id: string, extra: Partial<Slide> = {}): Slide => ({
+  id,
+  layout: "hero",
+  label: { en: "LABEL" },
+  headline: { en: "Headline" },
+  screenshot: "/screenshots/a.png",
+  ...extra,
+});
+
+const project = (slides: Slide[]): ProjectState => ({
+  ...DEFAULT_PROJECT,
+  device: "iphone",
+  slidesByDevice: { ...DEFAULT_PROJECT.slidesByDevice, iphone: slides },
+});
+
+describe("updateSlide", () => {
+  it("changes only the target screen and keeps every other screen's identity", () => {
+    const a = slide("a");
+    const b = slide("b");
+    const state = project([a, b]);
+    const next = updateSlide(state, "b", () => ({ inverted: true }));
+    // The canvas memoises per screen on identity, so an untouched screen must be the same object.
+    expect(next.slidesByDevice.iphone[0]).toBe(a);
+    expect(next.slidesByDevice.iphone[1]).toEqual({ ...b, inverted: true });
+    expect(next.slidesByDevice.android).toBe(state.slidesByDevice.android);
+    expect(state.slidesByDevice.iphone[1]).toBe(b);
+  });
+});
+
+describe("updateDeck", () => {
+  it("replaces one deck without touching the project it was given", () => {
+    const state = project([slide("a")]);
+    const next = updateDeck(state, "iphone", (slides) => [...slides, slide("b")]);
+    expect(next.slidesByDevice.iphone.map((s) => s.id)).toEqual(["a", "b"]);
+    expect(state.slidesByDevice.iphone).toHaveLength(1);
+  });
+});
+
+describe("copySlide", () => {
+  it("gives the copy and its elements fresh ids and independent data", () => {
+    const original = slide("a", {
+      transforms: { device: { x: 1, y: 2, width: 3, height: 4 } },
+      textElements: [{ id: "t1", text: { en: "Hi" }, transform: { x: 0, y: 0, width: 10, height: 10 } }],
+      imageElements: [{ id: "i1", src: "/x.png", transform: { x: 0, y: 0, width: 10, height: 10 } }],
+    });
+    const copy = copySlide(original);
+    expect(copy.id).not.toBe("a");
+    expect(copy.textElements![0].id).not.toBe("t1");
+    expect(copy.imageElements![0].id).not.toBe("i1");
+    expect(copy.headline).toEqual(original.headline);
+    expect(copy.headline).not.toBe(original.headline);
+    expect(copy.transforms!.device).toEqual(original.transforms!.device);
+    expect(copy.transforms!.device).not.toBe(original.transforms!.device);
+    expect(copy.textElements![0].transform).not.toBe(original.textElements![0].transform);
+  });
+});
+
+describe("withElementTransform", () => {
+  const t = { x: 5, y: 6, width: 7, height: 8, rotation: 9 };
+
+  it("stores built-in placements under transforms", () => {
+    expect(withElementTransform(slide("a"), "device", t).transforms).toEqual({ device: t });
+  });
+
+  it("moves the matching text or image element only", () => {
+    const base = slide("a", {
+      textElements: [
+        { id: "t1", text: {}, transform: { x: 0, y: 0, width: 1, height: 1 } },
+        { id: "t2", text: {}, transform: { x: 0, y: 0, width: 1, height: 1 } },
+      ],
+      imageElements: [{ id: "i1", src: "", transform: { x: 0, y: 0, width: 1, height: 1 } }],
+    });
+    const moved = withElementTransform(base, "text:t2", t);
+    expect(moved.textElements![0]).toBe(base.textElements![0]);
+    expect(moved.textElements![1].transform).toBe(t);
+    expect(withElementTransform(base, "image:i1", t).imageElements![0].transform).toBe(t);
+  });
+});
+
+describe("withoutElement", () => {
+  it("removes an added text element", () => {
+    const base = slide("a", { textElements: [{ id: "t1", text: {}, transform: { x: 0, y: 0, width: 1, height: 1 } }] });
+    expect(withoutElement(base, "text:t1", "iphone", "portrait")).toEqual({ textElements: [] });
+  });
+
+  it("drops the magnifier along with its placement", () => {
+    const base = slide("a", {
+      callout: { focusX: 0.5, focusY: 0.5, zoom: 2, shape: "circle" },
+      transforms: { callout: { x: 0, y: 0, width: 10, height: 10 }, device: { x: 1, y: 1, width: 10, height: 20 } },
+    });
+    const patch = withoutElement(base, "callout", "iphone", "portrait");
+    expect(patch.callout).toBeUndefined();
+    expect(patch.transforms).toEqual({ device: base.transforms!.device });
+  });
+
+  it("turns a two-device screen back into a single hero device when the back one goes", () => {
+    const base = slide("a", { layout: "two-devices", screenshotSecondary: "/screenshots/b.png" });
+    expect(withoutElement(base, "deviceSecondary", "iphone", "portrait")).toMatchObject({ layout: "hero", screenshotSecondary: undefined });
+  });
+
+  it("promotes the back capture when the front device of a pair is removed", () => {
+    const base = slide("a", { layout: "two-devices", screenshotSecondary: "/screenshots/b.png" });
+    expect(withoutElement(base, "device", "iphone", "portrait")).toMatchObject({ layout: "hero", screenshot: "/screenshots/b.png" });
+  });
+
+  it("leaves a screen with no device when its only device is removed, and never removes the caption", () => {
+    expect(withoutElement(slide("a"), "device", "iphone", "portrait")).toMatchObject({ layout: "no-device" });
+    expect(withoutElement(slide("a"), "caption", "iphone", "portrait")).toEqual({});
+  });
+});

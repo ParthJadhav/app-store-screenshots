@@ -39,6 +39,11 @@ type Props = {
   onSelectElement: (element: SelectedElement | null) => void;
 };
 
+// Zoom is a multiple of the scale that fits one screen in the stage.
+const MIN_ZOOM = 0.25;
+const MAX_ZOOM = 4;
+const clampZoom = (value: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, value));
+
 // Fits one full-resolution screen inside the viewport while keeping the whole
 // deck horizontally scrollable as one connected canvas.
 export function PreviewStage({
@@ -64,9 +69,13 @@ export function PreviewStage({
 }: Props) {
   const containerRef = React.useRef<HTMLDivElement>(null);
   const scrollerRef = React.useRef<HTMLDivElement>(null);
+  const canvasRef = React.useRef<HTMLDivElement>(null);
   const suppressNextActiveScreenPanRef = React.useRef(false);
   const [fitScale, setFitScale] = React.useState(0.2);
   const [zoom, setZoom] = React.useState(1);
+  // Stage padding around the deck: roomy on desktop, tight on phones where
+  // every pixel of the short stage should go to the screens themselves.
+  const [pad, setPad] = React.useState(48);
   const { cW, cH } = canvasSize(device, orientation);
   const totalW = Math.max(1, slides.length) * cW;
   const scale = fitScale * zoom;
@@ -79,8 +88,10 @@ export function PreviewStage({
     if (!el) return;
     const update = () => {
       const rect = el.getBoundingClientRect();
-      const sx = (rect.width - 96) / cW;
-      const sy = (rect.height - 96) / cH;
+      const nextPad = rect.width < 640 ? 16 : 48;
+      const sx = (rect.width - nextPad * 2) / cW;
+      const sy = (rect.height - nextPad * 2) / cH;
+      setPad(nextPad);
       setFitScale(Math.max(0.01, Math.min(sx, sy)));
     };
     update();
@@ -89,18 +100,57 @@ export function PreviewStage({
     return () => ro.disconnect();
   }, [cW, cH]);
 
-  React.useEffect(() => {
+  // Another deck has another canvas size: start it at fit.
+  const deck = `${device}/${orientation}`;
+  const [zoomDeck, setZoomDeck] = React.useState(deck);
+  if (zoomDeck !== deck) {
+    setZoomDeck(deck);
     setZoom(1);
-  }, [device, orientation]);
+  }
 
   const panToActiveScreen = React.useCallback((nextScale: number) => {
     const scroller = scrollerRef.current;
     if (!scroller || !activeId) return;
-    const screenLeft = 48 + activeIndex * cW * nextScale;
+    const screenLeft = pad + activeIndex * cW * nextScale;
     const screenWidth = cW * nextScale;
     const targetLeft = Math.max(0, screenLeft - (scroller.clientWidth - screenWidth) / 2);
     scroller.scrollTo({ left: targetLeft, behavior: "smooth" });
-  }, [activeIndex, activeId, cW]);
+  }, [activeIndex, activeId, cW, pad]);
+
+  // Zoom around a point on screen (the cursor, or the middle of a pinch) so
+  // the detail under it stays put instead of the view jumping to the active screen.
+  const zoomRef = React.useRef(zoom);
+  React.useLayoutEffect(() => {
+    zoomRef.current = zoom;
+  }, [zoom]);
+  const zoomAnchor = React.useRef<{ x: number; y: number; clientX: number; clientY: number } | null>(null);
+  const zoomAt = React.useCallback((factor: number, clientX: number, clientY: number) => {
+    const canvas = canvasRef.current;
+    const next = clampZoom(zoomRef.current * factor);
+    if (!canvas || next === zoomRef.current) return;
+    const box = canvas.getBoundingClientRect();
+    // The point under the pointer, as a fraction of the deck.
+    zoomAnchor.current = {
+      x: box.width ? (clientX - box.left) / box.width : 0.5,
+      y: box.height ? (clientY - box.top) / box.height : 0.5,
+      clientX,
+      clientY,
+    };
+    suppressNextActiveScreenPanRef.current = true;
+    zoomRef.current = next;
+    setZoom(next);
+  }, []);
+
+  React.useLayoutEffect(() => {
+    const anchor = zoomAnchor.current;
+    const scroller = scrollerRef.current;
+    const canvas = canvasRef.current;
+    zoomAnchor.current = null;
+    if (!anchor || !scroller || !canvas) return;
+    const box = canvas.getBoundingClientRect();
+    scroller.scrollLeft += box.left + anchor.x * box.width - anchor.clientX;
+    scroller.scrollTop += box.top + anchor.y * box.height - anchor.clientY;
+  }, [scale]);
 
   React.useEffect(() => {
     if (suppressNextActiveScreenPanRef.current) {
@@ -110,14 +160,84 @@ export function PreviewStage({
     panToActiveScreen(scale);
   }, [panToActiveScreen, scale]);
 
+  // Ctrl/⌘ + wheel (which is also what a trackpad pinch sends) and two-finger
+  // pinch zoom the canvas. Without this the browser zooms the whole page.
+  React.useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const onWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      // Line/page deltas (mouse wheels on some platforms) are coarser than pixels.
+      const delta = event.deltaMode === 0 ? event.deltaY : event.deltaY * 30;
+      // Capped so one notch of a mouse wheel (deltaY 100) is a ~20% step, like a pinch.
+      zoomAt(Math.exp(-Math.max(-20, Math.min(20, delta)) * 0.01), event.clientX, event.clientY);
+    };
+    let pinch: number | null = null;
+    const spread = (touches: TouchList) =>
+      Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
+    const onTouchStart = (event: TouchEvent) => {
+      pinch = event.touches.length === 2 ? spread(event.touches) : null;
+    };
+    const onTouchMove = (event: TouchEvent) => {
+      if (event.touches.length !== 2) return;
+      event.preventDefault();
+      const next = spread(event.touches);
+      // Both fingers can land in one event, with no second touchstart to measure from.
+      if (pinch === null) pinch = next;
+      if (!pinch || !next) return;
+      zoomAt(
+        next / pinch,
+        (event.touches[0].clientX + event.touches[1].clientX) / 2,
+        (event.touches[0].clientY + event.touches[1].clientY) / 2,
+      );
+      pinch = next;
+    };
+    const onTouchEnd = (event: TouchEvent) => {
+      if (event.touches.length < 2) pinch = null;
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    el.addEventListener("touchstart", onTouchStart, { passive: true });
+    el.addEventListener("touchmove", onTouchMove, { passive: false });
+    el.addEventListener("touchend", onTouchEnd);
+    el.addEventListener("touchcancel", onTouchEnd);
+    return () => {
+      el.removeEventListener("wheel", onWheel);
+      el.removeEventListener("touchstart", onTouchStart);
+      el.removeEventListener("touchmove", onTouchMove);
+      el.removeEventListener("touchend", onTouchEnd);
+      el.removeEventListener("touchcancel", onTouchEnd);
+    };
+  }, [zoomAt]);
+
+  // Selecting a screen by clicking it on the canvas must not scroll it away
+  // from under the pointer. Read through a ref so the handler stays stable.
+  const activeSlideIdRef = React.useRef(activeSlideId);
+  React.useLayoutEffect(() => {
+    activeSlideIdRef.current = activeSlideId;
+  }, [activeSlideId]);
   const handleCanvasActiveSlideChange = React.useCallback(
     (id: string) => {
-      if (id !== activeSlideId) {
+      if (id !== activeSlideIdRef.current) {
         suppressNextActiveScreenPanRef.current = true;
       }
       onActiveSlideChange(id);
     },
-    [activeSlideId, onActiveSlideChange],
+    [onActiveSlideChange],
+  );
+
+  // Stable while its handlers are, so memoised screens skip re-rendering.
+  const edit = React.useMemo(
+    () => ({
+      onLabelChange,
+      onHeadlineChange,
+      onTextElementTextChange,
+      onElementChange,
+      onSelectElement,
+      onRemoveElement,
+      onSelectScreen: handleCanvasActiveSlideChange,
+    }),
+    [onLabelChange, onHeadlineChange, onTextElementTextChange, onElementChange, onSelectElement, onRemoveElement, handleCanvasActiveSlideChange],
   );
 
   return (
@@ -125,8 +245,9 @@ export function PreviewStage({
       ref={containerRef}
       className="relative h-full w-full overflow-hidden bg-[radial-gradient(70%_70%_at_50%_35%,_hsl(var(--background))_0%,_hsl(var(--muted))_100%)]"
     >
-      <div ref={scrollerRef} className="flex h-full w-full overflow-auto p-12">
+      <div ref={scrollerRef} className="flex h-full w-full overflow-auto" style={{ padding: pad }}>
         <div
+          ref={canvasRef}
           style={{
             margin: "auto",
             width: totalW * scale,
@@ -160,15 +281,7 @@ export function PreviewStage({
               selectedElement={selectedElement}
               activeSlideId={activeSlide?.id || null}
               showGuides
-              edit={{
-                onLabelChange,
-                onHeadlineChange,
-                onTextElementTextChange,
-                onElementChange,
-                onSelectElement,
-                onRemoveElement,
-                onSelectScreen: handleCanvasActiveSlideChange,
-              }}
+              edit={edit}
             />
           </div>
         </div>
@@ -215,16 +328,16 @@ export function PreviewStage({
       )}
 
       <div className="absolute bottom-4 right-4 flex items-center gap-1.5 rounded-md bg-background/85 px-1.5 py-1 text-[10px] tabular-nums text-muted-foreground shadow-sm backdrop-blur">
-        <span className="px-1">{slides.length}× {cW}×{cH}</span>
-        <span aria-hidden className="text-border">|</span>
+        <span className="px-1 max-sm:hidden">{slides.length}× {cW}×{cH}</span>
+        <span aria-hidden className="text-border max-sm:hidden">|</span>
         <Button
           type="button"
           variant="ghost"
           size="icon"
-          className="h-6 w-6"
-          onClick={() => setZoom((value) => Math.max(0.25, Number((value - 0.1).toFixed(2))))}
-          disabled={zoom <= 0.25}
-          title="Zoom out"
+          className="h-8 w-8 lg:h-6 lg:w-6"
+          onClick={() => setZoom((value) => clampZoom(Number((value - 0.1).toFixed(2))))}
+          disabled={zoom <= MIN_ZOOM}
+          title="Zoom out (Ctrl/⌘ + scroll, or pinch)"
           aria-label="Zoom out"
         >
           <ZoomOut className="h-3.5 w-3.5" />
@@ -234,10 +347,10 @@ export function PreviewStage({
           type="button"
           variant="ghost"
           size="icon"
-          className="h-6 w-6"
-          onClick={() => setZoom((value) => Math.min(2, Number((value + 0.1).toFixed(2))))}
-          disabled={zoom >= 2}
-          title="Zoom in"
+          className="h-8 w-8 lg:h-6 lg:w-6"
+          onClick={() => setZoom((value) => clampZoom(Number((value + 0.1).toFixed(2))))}
+          disabled={zoom >= MAX_ZOOM}
+          title="Zoom in (Ctrl/⌘ + scroll, or pinch)"
           aria-label="Zoom in"
         >
           <ZoomIn className="h-3.5 w-3.5" />
@@ -246,7 +359,7 @@ export function PreviewStage({
           type="button"
           variant="ghost"
           size="icon"
-          className="h-6 w-6"
+          className="h-8 w-8 lg:h-6 lg:w-6"
           onClick={() => {
             setZoom(1);
             panToActiveScreen(fitScale);

@@ -1,0 +1,275 @@
+"use client";
+import * as React from "react";
+import { Rnd } from "react-rnd";
+import { RotateCw, Trash2 } from "lucide-react";
+import type { Rect } from "@/lib/layouts";
+import { clampRect, normalizeRotation, snapRotation, snapToCentre, type Box } from "@/lib/placement";
+import type { ElementTransform } from "@/lib/types";
+import { useCoarsePointer } from "@/lib/use-media-query";
+import { EDITABLE_TEXT_SELECTOR } from "./editable-text";
+
+type Props = {
+  rect: Rect;
+  boundsW: number;
+  boundsH: number;
+  /** Width of one screen, for centre snapping. Bounds are a row of these on a connected canvas. */
+  screenW: number;
+  editable?: boolean;
+  previewScale: number;
+  onChange: (t: ElementTransform) => void;
+  children: React.ReactNode;
+  lockAspectRatio?: number | boolean;
+  zIndex?: number;
+  rotation?: number;
+  allowOverflow?: boolean;
+  selected?: boolean;
+  onRemove?: () => void;
+  onSelect?: () => void;
+};
+
+type Guides = { x: number | null; y: number | null; screenX: number };
+
+// On-screen size of the controls, whatever the canvas zoom. Fingers need more.
+const HANDLE_PX = 14;
+const HANDLE_PX_COARSE = 28;
+const BUTTON_PX = 28;
+const BUTTON_PX_COARSE = 36;
+// How close (in on-screen px) a dragged element's centre must be to a centre line to snap.
+const SNAP_PX = 6;
+const GUIDE_COLOR = "rgba(236, 72, 153, 0.95)";
+
+/**
+ * A canvas element that can be dragged, resized, rotated and removed. Static
+ * (export, thumbnails) unless `editable`.
+ *
+ * On touch devices an element must be selected (tapped) before it drags, so a
+ * swipe across the canvas scrolls the deck instead of moving whatever is under
+ * the finger.
+ */
+export function Movable({
+  rect,
+  boundsW,
+  boundsH,
+  screenW,
+  editable,
+  previewScale,
+  onChange,
+  children,
+  lockAspectRatio,
+  zIndex,
+  rotation = 0,
+  allowOverflow = false,
+  selected = false,
+  onRemove,
+  onSelect,
+}: Props) {
+  const coarse = useCoarsePointer();
+  const [guides, setGuides] = React.useState<Guides | null>(null);
+  const rotationRef = React.useRef(rotation);
+  React.useEffect(() => {
+    rotationRef.current = rotation;
+  }, [rotation]);
+
+  // The editor shows the clamped rect, so export and thumbnails must place the
+  // element there too — an out-of-bounds saved rect would otherwise export
+  // somewhere the user never saw it.
+  const display = clampRect(rect, boundsW, boundsH, allowOverflow);
+
+  function startRotate(e: React.PointerEvent<HTMLButtonElement>) {
+    e.preventDefault();
+    e.stopPropagation();
+    onSelect?.();
+
+    const root = e.currentTarget.closest(".rnd-editable") as HTMLElement | null;
+    if (!root) return;
+    const box = root.getBoundingClientRect();
+    const centerX = box.left + box.width / 2;
+    const centerY = box.top + box.height / 2;
+    const startAngle = pointerAngle(e.clientX, e.clientY, centerX, centerY);
+    const startRotation = rotationRef.current;
+
+    const handleMove = (event: PointerEvent) => {
+      event.preventDefault();
+      const turned = startRotation + pointerAngle(event.clientX, event.clientY, centerX, centerY) - startAngle;
+      // Shift turns in 15° steps, so 0°, 45° and 90° are easy to hit exactly.
+      const nextRotation = event.shiftKey ? snapRotation(turned) : normalizeRotation(turned);
+      if (nextRotation === rotationRef.current) return;
+      rotationRef.current = nextRotation;
+      onChange({
+        x: display.x,
+        y: display.y,
+        width: display.width,
+        height: display.height,
+        rotation: nextRotation,
+        zIndex,
+      });
+    };
+    const stopRotate = () => {
+      window.removeEventListener("pointermove", handleMove);
+      window.removeEventListener("pointerup", stopRotate);
+      window.removeEventListener("pointercancel", stopRotate);
+    };
+
+    window.addEventListener("pointermove", handleMove, { passive: false });
+    window.addEventListener("pointerup", stopRotate, { once: true });
+    window.addEventListener("pointercancel", stopRotate, { once: true });
+  }
+
+  // Rotation lives on the inner wrapper so the Rnd's axis-aligned rect remains
+  // the authoritative bounding box for drag/resize math. A bare mousedown
+  // listener (no stopPropagation — that would prevent react-rnd from starting
+  // a drag) marks the element as the current selection.
+  const rotated = (
+    <div
+      onMouseDown={() => {
+        if (editable) onSelect?.();
+      }}
+      style={{
+        width: "100%",
+        height: "100%",
+        transform: rotation ? `rotate(${rotation}deg)` : undefined,
+        transformOrigin: "center center",
+      }}
+    >
+      {children}
+    </div>
+  );
+
+  if (!editable) {
+    return (
+      <div
+        style={{
+          position: "absolute",
+          left: display.x,
+          top: display.y,
+          width: display.width,
+          height: display.height,
+          zIndex,
+        }}
+      >
+        {rotated}
+      </div>
+    );
+  }
+
+  const controlScale = Math.max(0.05, previewScale);
+  const handle = (coarse ? HANDLE_PX_COARSE : HANDLE_PX) / controlScale;
+  const button = (coarse ? BUTTON_PX_COARSE : BUTTON_PX) / controlScale;
+  const icon = button / 2;
+  // Alt drags freely, as in most design tools.
+  const snap = (box: Box, event: { altKey?: boolean }) =>
+    event.altKey ? null : snapToCentre(box, screenW, boundsW, boundsH, SNAP_PX / controlScale);
+  const line = 1.5 / controlScale;
+
+  return (
+    <>
+      <Rnd
+        // A press on a control or on canvas text is never a drag: the control
+        // acts, the text takes the caret (and, on touch, the keyboard).
+        cancel={`.rnd-delete-handle, .rnd-rotate-handle, ${EDITABLE_TEXT_SELECTOR}`}
+        bounds={allowOverflow ? undefined : "parent"}
+        scale={previewScale}
+        lockAspectRatio={lockAspectRatio}
+        disableDragging={coarse && !selected}
+        enableResizing={!coarse || selected}
+        position={{ x: display.x, y: display.y }}
+        size={{ width: display.width, height: display.height }}
+        onDragStart={() => onSelect?.()}
+        onResizeStart={() => onSelect?.()}
+        onDrag={(e, d) => {
+          const snapped = snap({ x: d.x, y: d.y, width: display.width, height: display.height }, e);
+          const next = snapped && (snapped.guideX !== null || snapped.guideY !== null)
+            ? { x: snapped.guideX, y: snapped.guideY, screenX: snapped.screenX }
+            : null;
+          setGuides((prev) =>
+            prev?.x === next?.x && prev?.y === next?.y && prev?.screenX === next?.screenX ? prev : next,
+          );
+        }}
+        onDragStop={(e, d) => {
+          setGuides(null);
+          // A click that never moved the element is a selection, not an edit.
+          if (Math.abs(d.x - display.x) < 0.5 && Math.abs(d.y - display.y) < 0.5) return;
+          const dropped = { x: d.x, y: d.y, width: display.width, height: display.height };
+          const next = clampRect(snap(dropped, e)?.box ?? dropped, boundsW, boundsH, allowOverflow);
+          onChange({ ...next, rotation, zIndex });
+        }}
+        onResizeStop={(_e, _dir, ref, _delta, position) => {
+          const next = clampRect(
+            {
+              x: position.x,
+              y: position.y,
+              width: parseFloat(ref.style.width),
+              height: parseFloat(ref.style.height),
+            },
+            boundsW,
+            boundsH,
+            allowOverflow,
+          );
+          onChange({ ...next, rotation, zIndex });
+        }}
+        style={{ zIndex }}
+        resizeHandleStyles={resizeHandles(handle)}
+        className={selected ? "rnd-editable rnd-selected" : "rnd-editable"}
+      >
+        {rotated}
+        {selected && onRemove && (
+          <button
+            type="button"
+            className="rnd-delete-handle"
+            style={{ left: -button / 2, top: -button / 2, width: button, height: button }}
+            onClick={(event) => { event.stopPropagation(); onRemove(); }}
+            title="Delete selected element (Delete)"
+            aria-label="Delete selected element"
+          >
+            <Trash2 style={{ width: icon, height: icon }} />
+          </button>
+        )}
+        <button
+          type="button"
+          className="rnd-rotate-handle"
+          style={{ right: -button / 2, top: -button / 2, width: button, height: button }}
+          onPointerDown={startRotate}
+          onFocus={() => onSelect?.()}
+          title="Rotate (hold Shift for 15° steps)"
+          aria-label="Rotate element"
+        >
+          <RotateCw style={{ width: icon, height: icon }} />
+        </button>
+      </Rnd>
+      {guides?.x != null && (
+        <div
+          aria-hidden
+          data-snap-guide="x"
+          style={{ position: "absolute", left: guides.x - line / 2, top: 0, width: line, height: boundsH, background: GUIDE_COLOR, zIndex: 1001, pointerEvents: "none" }}
+        />
+      )}
+      {guides?.y != null && (
+        <div
+          aria-hidden
+          data-snap-guide="y"
+          style={{ position: "absolute", left: guides.screenX, top: guides.y - line / 2, width: screenW, height: line, background: GUIDE_COLOR, zIndex: 1001, pointerEvents: "none" }}
+        />
+      )}
+    </>
+  );
+}
+
+function pointerAngle(x: number, y: number, centerX: number, centerY: number) {
+  return (Math.atan2(y - centerY, x - centerX) * 180) / Math.PI;
+}
+
+// Resize handles straddle the element's edge and keep a constant on-screen
+// size: sized in canvas pixels they shrank with the zoom to a few pixels wide.
+function resizeHandles(size: number): Record<string, React.CSSProperties> {
+  const out = -size / 2;
+  return {
+    top: { height: size, top: out },
+    right: { width: size, right: out },
+    bottom: { height: size, bottom: out },
+    left: { width: size, left: out },
+    topRight: { width: size, height: size, top: out, right: out },
+    bottomRight: { width: size, height: size, bottom: out, right: out },
+    bottomLeft: { width: size, height: size, bottom: out, left: out },
+    topLeft: { width: size, height: size, top: out, left: out },
+  };
+}

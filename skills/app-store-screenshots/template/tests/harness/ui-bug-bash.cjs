@@ -172,6 +172,86 @@ const fixture=(extra={})=>({schemaVersion:2,appName:'UI bug bash',themeId:'clean
       assert.equal(latest().slidesByDevice.watchos[0].imageElements,undefined);
       await page.getByRole('button',{name:'Undo',exact:true}).click();await pause(750);assert.equal(latest().slidesByDevice.watchos[0].imageElements.length,1);await page.close();
     });
+    await check('arrow keys nudge, drags snap to the screen centre, Shift steps rotation, and zoom is not an edit',async()=>{
+      const {page,latest}=await open(fixture({slidesByDevice:{watchos:[slide('Canvas')]}}));
+      await page.getByRole('button',{name:'Image',exact:true}).click();await pause(700);
+      const selected=page.locator('main .rnd-selected');const at=()=>({...latest().slidesByDevice.watchos[0].imageElements[0].transform});
+      const before=at();let box=await selected.boundingBox();const scale=box.width/before.width;
+      // The Apple Watch canvas is 422 px wide, so one nudge is one canvas pixel.
+      const canvasLeft=box.x-before.x*scale,centre=211;
+      await page.mouse.click(box.x+box.width/2,box.y+box.height/2);
+      await page.keyboard.press('ArrowRight');await page.keyboard.press('ArrowRight');await page.keyboard.press('Shift+ArrowDown');await pause(750);
+      const nudged=at();assert.equal(nudged.x-before.x,2);assert.equal(nudged.y-before.y,10);
+      // Alt places freely, even right next to the centre line.
+      box=await selected.boundingBox();let cx=box.x+box.width/2,cy=box.y+box.height/2;
+      await page.keyboard.down('Alt');await page.mouse.move(cx,cy);await page.mouse.down();
+      await page.mouse.move(canvasLeft+centre*scale+4,cy-40,{steps:6});
+      assert.equal(await page.locator('[data-snap-guide]').count(),0);
+      await page.mouse.up();await page.keyboard.up('Alt');await pause(750);
+      const free=at();assert.ok(Math.abs(free.x+free.width/2-centre-4/scale)<1.5,JSON.stringify(free));
+      // Without Alt the same drop lands exactly on the centre line, with a guide while dragging.
+      box=await selected.boundingBox();cx=box.x+box.width/2;cy=box.y+box.height/2;
+      await page.mouse.move(cx,cy);await page.mouse.down();
+      await page.mouse.move(cx+60,cy,{steps:5});
+      assert.equal(await page.locator('[data-snap-guide="x"]').count(),0);
+      await page.mouse.move(canvasLeft+centre*scale+3,cy,{steps:6});await pause(100);
+      assert.equal(await page.locator('[data-snap-guide="x"]').count(),1);
+      await page.mouse.up();await pause(750);
+      const snapped=at();assert.ok(Math.abs(snapped.x+snapped.width/2-centre)<0.01,JSON.stringify(snapped));
+      assert.equal(await page.locator('[data-snap-guide]').count(),0);
+      // Shift turns in 15 degree steps.
+      const handle=await selected.locator('.rnd-rotate-handle').boundingBox();
+      await page.keyboard.down('Shift');await page.mouse.move(handle.x+handle.width/2,handle.y+handle.height/2);await page.mouse.down();
+      await page.mouse.move(handle.x+handle.width/2+47,handle.y+handle.height/2+61,{steps:7});await page.mouse.up();await page.keyboard.up('Shift');await pause(750);
+      const turned=at().rotation;assert.ok(turned!==0&&turned%15===0,String(turned));
+      // Zooming changes the view only: no save, no undo step, and the point under the pointer stays put.
+      const saved=JSON.stringify(latest());const percent=async()=>Number((await page.locator('main').getByText(/^\d+%$/).textContent()).replace('%',''));
+      const fitted=await percent();box=await selected.boundingBox();const px=box.x+box.width/2,py=box.y+box.height/2;
+      await page.mouse.move(px,py);await page.keyboard.down('Control');
+      for(let i=0;i<3;i++){await page.mouse.wheel(0,-30);await pause(60)}
+      await page.keyboard.up('Control');await pause(400);
+      assert.ok(await percent()>fitted*1.2,`${fitted} -> ${await percent()}`);
+      const zoomed=await selected.boundingBox();
+      assert.ok(Math.abs(zoomed.x+zoomed.width/2-px)<3&&Math.abs(zoomed.y+zoomed.height/2-py)<3,JSON.stringify(zoomed));
+      await page.getByRole('button',{name:'Fit active screen',exact:true}).click();await pause(800);
+      assert.equal(await percent(),fitted);assert.equal(JSON.stringify(latest()),saved);
+      await page.close();
+    });
+    await check('touch selects before it moves, a swipe on an unselected element scrolls, and pinch zooms',async()=>{
+      const image='data:image/png;base64,'+(await require('sharp')({create:{width:80,height:45,channels:3,background:'#2678ed'}}).png().toBuffer()).toString('base64');
+      const place={x:130,y:400,width:160,height:90,zIndex:6};
+      const {page,latest}=await open(fixture({slidesByDevice:{watchos:[slide('Touch',{imageElements:[{id:'i',src:image,transform:place}]}),slide('Next')]}}),{width:390,height:844},{hasTouch:true,isMobile:true,deviceScaleFactor:2});
+      await pause(800);
+      const cdp=await page.context().newCDPSession(page);
+      const touch=(type,points)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:points.map(([x,y],id)=>({x,y,id}))});
+      const swipe=async(x,y,dx,dy)=>{await touch('touchStart',[[x,y]]);for(let i=1;i<=10;i++){await touch('touchMove',[[x+dx*i/10,y+dy*i/10]]);await pause(20)}await touch('touchEnd',[])};
+      const at=()=>latest().slidesByDevice.watchos[0].imageElements[0].transform;
+      const element=page.locator('main .rnd-editable').filter({has:page.locator('img')}).first();
+      let box=await element.boundingBox();const scale=box.width/place.width;
+      // A swipe that starts on an element that is not selected must not move it.
+      await swipe(box.x+box.width/2,box.y+box.height/2,-40,0);await pause(750);
+      assert.deepEqual(at(),place);assert.equal(await page.locator('main .rnd-selected').count(),0);
+      // Tapping canvas copy edits it.
+      const headline=await page.locator('main [contenteditable="plaintext-only"]').nth(1).boundingBox();
+      await page.touchscreen.tap(headline.x+headline.width/2,headline.y+headline.height/2);await pause(300);
+      assert.equal(await page.evaluate(()=>document.activeElement?.isContentEditable),true);
+      await page.evaluate(()=>document.activeElement.blur());
+      // Tap to select, then the same gesture moves it; the handles are finger-sized.
+      box=await element.boundingBox();await page.touchscreen.tap(box.x+box.width/2,box.y+box.height/2);await pause(400);
+      const selected=page.locator('main .rnd-selected');assert.equal(await selected.count(),1);
+      const grip=await selected.locator('div[style*="cursor: se-resize"]').boundingBox();assert.ok(grip.width>=24&&grip.height>=24,JSON.stringify(grip));
+      box=await selected.boundingBox();await swipe(box.x+box.width/2,box.y+box.height/2,24,-18);await pause(750);
+      const moved=at();assert.ok(Math.abs(moved.x-place.x-24/scale)<3&&Math.abs(moved.y-place.y+18/scale)<3,JSON.stringify(moved));
+      // Two fingers zoom the canvas instead of the page.
+      const percent=async()=>Number((await page.locator('main').getByText(/^\d+%$/).textContent()).replace('%',''));
+      const fitted=await percent();const stage=await page.locator('main').boundingBox();const mx=stage.x+stage.width/2,my=stage.y+Math.min(stage.height,500)/2;
+      await touch('touchStart',[[mx-40,my]]);await touch('touchStart',[[mx-40,my],[mx+40,my]]);
+      for(let i=1;i<=8;i++){await touch('touchMove',[[mx-40-i*8,my],[mx+40+i*8,my]]);await pause(30)}
+      await touch('touchEnd',[]);await pause(400);
+      assert.ok(await percent()>fitted*1.5,`${fitted} -> ${await percent()}`);
+      assert.equal(await page.evaluate(()=>window.visualViewport.scale),1);
+      await page.close();
+    });
     await check('all devices and layouts render and remain editable in both tablet orientations',async()=>{
       const devices=['iphone','ipad','duo-outer','duo-inner','tvos','visionos','watchos','carplay','mac','android','android-7','android-10','feature-graphic','creative-universal'];
       const layouts=['Hero','Device bottom','Device top','Two devices','No device','Split (landscape)'];

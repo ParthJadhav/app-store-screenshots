@@ -24,7 +24,11 @@ export function BackgroundControls({ slide, theme, onChange }: Props) {
   // Keep partial hex input local so typing "#0B" or clearing the field doesn't
   // write an invalid color into the slide (or drop it out of custom mode).
   const [draft, setDraft] = React.useState(customColor);
-  React.useEffect(() => setDraft(customColor), [customColor]);
+  const [draftFor, setDraftFor] = React.useState(customColor);
+  if (draftFor !== customColor) {
+    setDraftFor(customColor);
+    setDraft(customColor);
+  }
 
   return (
     <div className="space-y-1.5">

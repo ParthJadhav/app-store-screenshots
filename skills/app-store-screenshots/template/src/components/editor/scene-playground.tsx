@@ -134,7 +134,7 @@ export function ScenePlayground({
           <Slider label="Tilt" value={scene.tilt} {...SCENE_RANGES.tilt} unit="°" onChange={(tilt) => patch({ tilt })} reset={DEFAULT_SCENE.tilt} />
           {straightDevices && (
             <p className="text-[11px] leading-relaxed text-muted-foreground">
-              iPhone Duo frames stay straight: Apple's guidelines ask for straight-on product images.
+              iPhone Duo frames stay straight: Apple&apos;s guidelines ask for straight-on product images.
             </p>
           )}
         </Section>

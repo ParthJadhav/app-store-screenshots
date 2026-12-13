@@ -68,6 +68,9 @@ type Props = {
   savedAt: number | null;
   saveError: string | null;
   onRetrySave?: () => void;
+  /** The save was refused because the project file changed on disk. */
+  conflict: boolean;
+  onResolveConflict: (keep: "mine" | "disk") => void;
   busy: boolean;
 };
 
@@ -268,9 +271,21 @@ export function Toolbar(props: Props) {
       </div>
       <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1">
         <SaveStatus savedAt={props.savedAt} saveError={props.saveError} />
-        {props.saveError && props.onRetrySave && (
+        {props.saveError && props.conflict ? (
+          // Retrying can't succeed here: the file moved on. The user picks a winner.
+          <>
+            <Button variant="outline" size="sm" className="h-8 px-2 text-xs" disabled={props.busy}
+              onClick={() => props.onResolveConflict("disk")} title="Replace what is open with the project file on disk (Undo brings it back)">
+              Load disk version
+            </Button>
+            <Button variant="outline" size="sm" className="h-8 px-2 text-xs" disabled={props.busy}
+              onClick={() => props.onResolveConflict("mine")} title="Save what is open over the newer project file">
+              Keep mine
+            </Button>
+          </>
+        ) : props.saveError && props.onRetrySave ? (
           <Button variant="ghost" size="sm" disabled={props.busy} onClick={props.onRetrySave}>Retry save</Button>
-        )}
+        ) : null}
         <span aria-hidden className="h-5 w-px bg-border" />
         <Button
           type="button"
@@ -376,9 +391,9 @@ function ThemeOption({ theme }: { theme: Theme }) {
 }
 
 function SaveStatus({ savedAt, saveError }: { savedAt: number | null; saveError: string | null }) {
-  const [, setTick] = React.useState(0);
+  const [now, setNow] = React.useState(() => Date.now());
   React.useEffect(() => {
-    const t = setInterval(() => setTick((x) => x + 1), 60_000);
+    const t = setInterval(() => setNow(Date.now()), 15_000);
     return () => clearInterval(t);
   }, []);
 
@@ -400,7 +415,7 @@ function SaveStatus({ savedAt, saveError }: { savedAt: number | null; saveError:
       </span>
     );
   }
-  const seconds = Math.max(0, Math.round((Date.now() - savedAt) / 1000));
+  const seconds = Math.max(0, Math.round((now - savedAt) / 1000));
   const label =
     seconds < 5
       ? "saved"

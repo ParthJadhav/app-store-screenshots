@@ -324,6 +324,7 @@ const fixture = (extra = {}) => ({schemaVersion:2,appName:'Bug bash',themeId:'cl
    await pause(800);
    let failing=true,writes=0,latest;
    await page.route('**/api/project',async route=>{
+     if(route.request().method()!=='POST')return route.fulfill({json:{ok:true,state:null}});
      writes++;latest=route.request().postDataJSON();
      await route.fulfill({status:failing?500:200,json:{ok:!failing,error:failing?'Disk temporarily unavailable':undefined}});
    });
@@ -340,6 +341,7 @@ const fixture = (extra = {}) => ({schemaVersion:2,appName:'Bug bash',themeId:'cl
    const {page}=await open();await pause(800);
    const headers=[];let count=0;
    await page.route('**/api/project',async route=>{
+     if(route.request().method()!=='POST')return route.fulfill({json:{ok:true,state:null}});
      const n=++count;headers.push(route.request().headers()['if-match']);
      if(n===1)await pause(1600);
      await route.fulfill({headers:{etag:`"revision-${n}"`},json:{ok:true}});
@@ -348,23 +350,115 @@ const fixture = (extra = {}) => ({schemaVersion:2,appName:'Bug bash',themeId:'cl
    await page.getByRole('textbox',{name:'App name',exact:true}).fill('newer');await pause(2200);
    assert.deepEqual(headers,[undefined,'"revision-1"']);await page.close();
  });
- await check('two real editor tabs cannot silently overwrite each other',async()=>{
+ await check('two real editor tabs cannot silently overwrite each other; the loser chooses which version wins',async()=>{
    const original=await (await fetch(baseURL+'/api/project')).json();
    const save=state=>fetch(baseURL+'/api/project',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(state)});
+   const onDisk=async()=>(await (await fetch(baseURL+'/api/project')).json()).state.appName;
+   const name=page=>page.getByRole('textbox',{name:'App name',exact:true});
+   const shows=async(page,value)=>{for(let i=0;i<60&&await name(page).inputValue()!==value;i++)await pause(250);assert.equal(await name(page).inputValue(),value)};
+   // A tab that cannot see the file's revision behaves like one that has not polled yet.
+   const blind=page=>page.route('**/api/project/revision',route=>route.abort());
    const pages=[];
    try {
      assert.equal((await save(fixture())).status,200);
      for(let i=0;i<2;i++){
        const page=await browser.newPage({viewport:{width:1600,height:1000}});pages.push(page);
        page.on('pageerror',error=>errors.push(error.message));
+       if(i===1)await blind(page);
        await page.goto(baseURL);await page.getByRole('button',{name:'Export bundle',exact:true}).waitFor();await pause(800);
      }
-     await pages[0].getByRole('textbox',{name:'App name',exact:true}).fill('Winner');await pause(900);
-     await pages[1].getByRole('textbox',{name:'App name',exact:true}).fill('Keep my edits');
-     await pages[1].getByText(/Project changed in another tab or on disk/).waitFor();
-     assert.equal((await (await fetch(baseURL+'/api/project')).json()).state.appName,'Winner');
-     assert.equal(await pages[1].getByRole('textbox',{name:'App name',exact:true}).inputValue(),'Keep my edits');
+     const [first,second]=pages;
+     await name(first).fill('Winner');await pause(900);
+     await name(second).fill('Keep my edits');
+     await second.getByText(/Project changed in another tab or on disk/).waitFor();
+     assert.equal(await onDisk(),'Winner');
+     assert.equal(await name(second).inputValue(),'Keep my edits');
+     assert.equal(await second.getByRole('button',{name:'Retry save',exact:true}).count(),0);
+
+     // Loading the disk version is undoable, and the undone edits then save normally.
+     await second.unroute('**/api/project/revision');
+     await second.getByRole('button',{name:'Load disk version',exact:true}).click();
+     await shows(second,'Winner');
+     assert.equal(await second.getByRole('button',{name:'Keep mine',exact:true}).count(),0);
+     assert.equal(await onDisk(),'Winner');
+     await second.getByRole('button',{name:'Undo',exact:true}).click();
+     await shows(second,'Keep my edits');
+     for(let i=0;i<40&&await onDisk()!=='Keep my edits';i++)await pause(250);
+     assert.equal(await onDisk(),'Keep my edits');
+     // The idle first tab follows the file instead of going stale.
+     await shows(first,'Keep my edits');
+     await first.getByText('Project updated from disk',{exact:true}).first().waitFor();
+
+     // Keeping the open edits replaces the newer file, only because the user asked.
+     await blind(second);
+     assert.equal((await save(fixture({appName:'Agent edit'}))).status,200);
+     await name(second).fill('Mine wins');
+     await second.getByText(/Project changed in another tab or on disk/).waitFor();
+     assert.equal(await onDisk(),'Agent edit');
+     await second.unroute('**/api/project/revision');
+     await second.getByRole('button',{name:'Keep mine',exact:true}).click();
+     for(let i=0;i<40&&await onDisk()!=='Mine wins';i++)await pause(250);
+     assert.equal(await onDisk(),'Mine wins');
+     assert.equal(await second.getByRole('button',{name:'Keep mine',exact:true}).count(),0);
+     await shows(first,'Mine wins');
    } finally {for(const page of pages)await page.close();assert.equal((await save(original.state)).status,200);}
+ });
+ await check('an idle editor follows the project file; unsaved edits are never replaced',async()=>{
+   const original=await (await fetch(baseURL+'/api/project')).json();
+   const save=state=>fetch(baseURL+'/api/project',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(state)});
+   const page=await browser.newPage({viewport:{width:1600,height:1000}});
+   page.on('pageerror',error=>errors.push(error.message));
+   try {
+     assert.equal((await save(fixture({appName:'Before'}))).status,200);
+     await page.goto(baseURL);await page.getByRole('button',{name:'Export bundle',exact:true}).waitFor();
+     const name=page.getByRole('textbox',{name:'App name',exact:true});
+     assert.equal(await name.inputValue(),'Before');
+     // Opening writes the migrated project once; let that settle before counting.
+     await pause(1500);
+     let writes=0;page.on('request',request=>{if(request.method()==='POST'&&request.url().endsWith('/api/project'))writes++});
+     assert.equal((await save(fixture({appName:'Edited by an agent'}))).status,200);
+     for(let i=0;i<40&&await name.inputValue()!=='Edited by an agent';i++)await pause(250);
+     assert.equal(await name.inputValue(),'Edited by an agent');
+     await page.getByText('Project updated from disk',{exact:true}).first().waitFor();
+     // Following the file is not an edit: nothing is written back, and nothing is unsaved.
+     await pause(1200);assert.equal(writes,0);
+     assert.equal(await page.evaluate(()=>{const event=new Event('beforeunload',{cancelable:true});window.dispatchEvent(event);return event.defaultPrevented}),false);
+     // The previous project is one Undo away, and stepping back and forth saves like any edit.
+     const onDisk=async()=>(await (await fetch(baseURL+'/api/project')).json()).state.appName;
+     const settles=async value=>{for(let i=0;i<40&&await onDisk()!==value;i++)await pause(250);assert.equal(await onDisk(),value)};
+     await page.getByRole('button',{name:'Undo',exact:true}).click();
+     assert.equal(await name.inputValue(),'Before');await settles('Before');
+     await page.getByRole('button',{name:'Redo',exact:true}).click();
+     assert.equal(await name.inputValue(),'Edited by an agent');await settles('Edited by an agent');
+     await page.getByRole('button',{name:'Undo',exact:true}).click();
+     assert.equal(await name.inputValue(),'Before');await settles('Before');
+     // A failed save leaves edits unsaved; a newer file must not replace them.
+     await page.route('**/api/project',route=>route.request().method()==='POST'?route.fulfill({status:500,json:{ok:false,error:'Disk temporarily unavailable'}}):route.continue());
+     await name.fill('Unsaved here');
+     await page.getByRole('button',{name:'Retry save',exact:true}).waitFor();
+     assert.equal((await save(fixture({appName:'Newer on disk'}))).status,200);
+     await pause(4500);
+     assert.equal(await name.inputValue(),'Unsaved here');
+   } finally {await page.close();assert.equal((await save(original.state)).status,200);}
+ });
+ await check('a conflict with nothing unsaved follows the file instead of asking',async()=>{
+   const page=await browser.newPage({viewport:{width:1600,height:1000}});
+   page.on('pageerror',error=>errors.push(error.message));
+   let refused=0,writes=0;
+   // The file changes between opening it and the write that follows opening.
+   await page.route('**/api/project',route=>{
+     if(route.request().method()!=='POST')return route.continue();
+     if(refused++)return (writes++,route.continue());
+     return route.fulfill({status:412,json:{ok:false,error:'Project changed in another tab or on disk.'}});
+   });
+   try {
+     await page.goto(baseURL);await page.getByRole('button',{name:'Export bundle',exact:true}).waitFor();
+     await pause(2500);
+     assert.equal(refused,1);assert.equal(writes,0);
+     assert.equal(await page.getByRole('button',{name:'Keep mine',exact:true}).count(),0);
+     assert.equal(await page.getByText('save failed',{exact:true}).count(),0);
+     assert.equal(await page.evaluate(()=>{const event=new Event('beforeunload',{cancelable:true});window.dispatchEvent(event);return event.defaultPrevented}),false);
+   } finally {await page.close();}
  });
  await check('silent and throwing PNG workers fall back instead of hanging export',async()=>{
    for(const mode of ['silent','throw']) {
