@@ -10,6 +10,7 @@ import { pickText } from "@/lib/locale";
 import type { Device, Orientation, Scene, Slide, Theme } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { DeckCanvas, SlideCanvas } from "./slide-canvas";
+import { Zoomed } from "./zoomed";
 
 type Props = {
   slide: Slide;
@@ -99,17 +100,9 @@ export function SlideThumb({
           className="relative shrink-0 overflow-hidden rounded border bg-muted"
           style={{ width: THUMB_W, height: tileH }}
         >
-          <div
-            style={{
-              width: cW * visibleSlides.length,
-              height: cH,
-              position: "absolute",
-              top: 0,
-              left: -localIndex * cW * scale,
-              transformOrigin: "top left",
-              transform: `scale(${scale})`,
-              pointerEvents: "none",
-            }}
+          <Zoomed
+            zoom={scale}
+            style={{ width: cW * visibleSlides.length, height: cH, left: -localIndex * cW, pointerEvents: "none" }}
           >
             {connectedCanvas ? (
               <DeckCanvas
@@ -143,7 +136,7 @@ export function SlideThumb({
                 stripCount={slides.length}
               />
             )}
-          </div>
+          </Zoomed>
         </div>
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-[10px] uppercase tracking-wide text-muted-foreground">

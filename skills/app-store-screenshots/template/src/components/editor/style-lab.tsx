@@ -26,6 +26,7 @@ import {
 import { cn, downloadBlob, slugify } from "@/lib/utils";
 import type { Look, ProjectState } from "@/lib/types";
 import { DeckCanvas } from "./slide-canvas";
+import { Zoomed } from "./zoomed";
 
 type Slot = { direction: string; seed: number };
 
@@ -391,7 +392,7 @@ function DeckPreview({ project, height }: { project: ProjectState; height: numbe
       style={{ width: slides.length * cW * scale, height }}
       aria-hidden
     >
-      <div style={{ position: "absolute", left: 0, top: 0, transformOrigin: "top left", transform: `scale(${scale})` }}>
+      <Zoomed zoom={scale}>
         <DeckCanvas
           slides={slides}
           device={project.device}
@@ -405,7 +406,7 @@ function DeckPreview({ project, height }: { project: ProjectState; height: numbe
           scene={project.scene}
           hideEmpty
         />
-      </div>
+      </Zoomed>
     </div>
   );
 }

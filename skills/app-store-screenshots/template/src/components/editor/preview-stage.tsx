@@ -15,6 +15,7 @@ import type {
   Theme,
 } from "@/lib/types";
 import { DeckCanvas, SlideCanvas } from "./slide-canvas";
+import { Zoomed } from "./zoomed";
 
 type Props = {
   slides: Slide[];
@@ -297,17 +298,7 @@ function PlacementPreviews({
         return (
           <figure key={crop.label} className="space-y-1">
             <div className="relative overflow-hidden rounded-sm ring-1 ring-black/10" style={{ width, height: r.h * k }}>
-              <div
-                style={{
-                  position: "absolute",
-                  left: 0,
-                  top: 0,
-                  width: cW,
-                  height: cH,
-                  transform: `scale(${k}) translate(${-r.x}px, ${-r.y}px)`,
-                  transformOrigin: "top left",
-                }}
-              >
+              <Zoomed zoom={k} style={{ left: -r.x, top: -r.y, width: cW, height: cH }}>
                 <SlideCanvas
                   slide={slide}
                   device={device}
@@ -322,7 +313,7 @@ function PlacementPreviews({
                   stripCount={count}
                   hideEmpty
                 />
-              </div>
+              </Zoomed>
             </div>
             <figcaption className="text-[10px] text-muted-foreground">{crop.label.replace(" crop", "")} (estimated crop)</figcaption>
           </figure>
