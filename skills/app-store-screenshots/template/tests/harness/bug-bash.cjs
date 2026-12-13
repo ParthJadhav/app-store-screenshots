@@ -1409,7 +1409,44 @@ const fixture = (extra = {}) => ({
       // Settings that live only in the browser still apply for this visit.
       await page.getByRole('button', { name: 'More', exact: true }).click();
       await page.getByRole('menuitemradio', { name: 'Dark', exact: true }).click();
-      assert.equal(await page.evaluate(() => document.documentElement.classList.contains('dark')), true);
+      const dark = () => page.evaluate(() => document.documentElement.classList.contains('dark'));
+      assert.equal(await dark(), true);
+      // The menu shows the choice, and it outlasts the system changing its mind.
+      await page.getByRole('button', { name: 'More', exact: true }).click();
+      const checked = (name) => page.getByRole('menuitemradio', { name, exact: true }).getAttribute('aria-checked');
+      assert.equal(await checked('Dark'), 'true');
+      assert.equal(await checked('Match system'), 'false');
+      await page.keyboard.press('Escape');
+      await page.emulateMedia({ colorScheme: 'dark' });
+      await page.emulateMedia({ colorScheme: 'light' });
+      await pause(200);
+      assert.equal(await dark(), true);
+      await page.close();
+    });
+    await check('one isolated screen exports although another screen has a missing image', async () => {
+      const broken = slide('broken', { layout: 'hero', screenshot: '/missing-bugbash.png' });
+      const { page } = await open(
+        fixture({ appName: 'Alone', connectedCanvas: false, slidesByDevice: { android: [slide('fine'), broken] }, device: 'android' }),
+      );
+      const exportOne = async () => {
+        await page.getByRole('button', { name: 'More export options', exact: true }).click();
+        await page.getByRole('menuitem', { name: /^This screen only/ }).click();
+      };
+      // Nothing on the first screen depends on the second one's capture.
+      const downloaded = page.waitForEvent('download');
+      await exportOne();
+      const download = await downloaded;
+      assert.match(download.suggestedFilename(), /^alone-android-android-screen-01-[\d-]+\.png$/);
+      await page.getByRole('button', { name: 'Export bundle', exact: true }).waitFor();
+      // The screen that does use the missing capture is still refused, and so is the deck.
+      let downloads = 0;
+      page.on('download', () => downloads++);
+      await page.keyboard.press('ArrowDown');
+      await exportOne();
+      await page.getByText('Export failed', { exact: true }).waitFor();
+      assert.match(await page.locator('body').innerText(), /Images could not be loaded/);
+      await page.getByRole('button', { name: 'Export bundle', exact: true }).waitFor();
+      assert.equal(downloads, 0);
       await page.close();
     });
     await check('one screen, and every device, export on their own and are named for what they hold', async () => {

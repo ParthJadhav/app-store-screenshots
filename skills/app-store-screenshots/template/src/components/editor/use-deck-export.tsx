@@ -118,7 +118,7 @@ async function bundle(
     import("@/lib/export-render"),
   ]);
 
-  const exportPaths = [...new Set(plan.flatMap((deck) => deckAssetPaths(deck.project, deck.project.device)))];
+  const exportPaths = [...new Set(plan.flatMap((deck) => deckAssetPaths(deck.project, deck.project.device, deck.indexes)))];
   await preloadImages(exportPaths, { retryFailed: true });
   const missingPaths = exportPaths.filter(didFail);
   if (missingPaths.length) {

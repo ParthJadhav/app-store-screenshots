@@ -4,7 +4,11 @@ import { APPEARANCE_KEY, SYSTEM_DARK, isAppearance, isDark, type Appearance } fr
 
 const CHANGED = "app-store-screenshots:appearance-changed";
 
+// The choice, while the browser won't store it: it then lasts until the page closes.
+let unstored: Appearance | null = null;
+
 function stored(): Appearance {
+  if (unstored) return unstored;
   try {
     const value = window.localStorage.getItem(APPEARANCE_KEY);
     return isAppearance(value) ? value : "system";
@@ -40,9 +44,11 @@ export function useAppearance() {
     try {
       if (next === "system") window.localStorage.removeItem(APPEARANCE_KEY);
       else window.localStorage.setItem(APPEARANCE_KEY, next);
+      unstored = null;
     } catch {
-      // Storage blocked: the choice still applies until the page is closed.
-      document.documentElement.classList.toggle("dark", isDark(next, window.matchMedia(SYSTEM_DARK).matches));
+      // Storage full or blocked: keep the choice here so the menu, the
+      // toasts and later system changes all still follow it.
+      unstored = next;
     }
     window.dispatchEvent(new Event(CHANGED));
   }, []);

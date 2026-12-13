@@ -12,10 +12,20 @@ function drawnDevices(state: ProjectState, slide: Slide, device: Device) {
   return { any: !!(front || back), front: !!front, back: !!back };
 }
 
+/**
+ * The screens that can put pixels on the screens at `only`. On a connected
+ * canvas that is the whole deck, since elements cross screen edges; isolated
+ * screens clip their own, so only they count.
+ */
+function contributing(state: ProjectState, device: Device, only?: number[]): Slide[] {
+  const slides = state.slidesByDevice[device] || [];
+  return only && !state.connectedCanvas ? slides.filter((_, index) => only.includes(index)) : slides;
+}
+
 /** Screenshots, icon and overlays a deck draws, in every locale. */
-function deckImages(state: ProjectState, device: Device): string[] {
+function deckImages(state: ProjectState, device: Device, only?: number[]): string[] {
   const paths: string[] = [];
-  for (const slide of state.slidesByDevice[device] || []) {
+  for (const slide of contributing(state, device, only)) {
     if (isFeatureGraphic(slide, device)) {
       if (state.appIcon) paths.push(state.appIcon);
       continue;
@@ -30,10 +40,13 @@ function deckImages(state: ProjectState, device: Device): string[] {
   return paths;
 }
 
-/** Every image a deck's export needs: its images plus the frames it draws them in. */
-export function deckAssetPaths(state: ProjectState, device: Device): string[] {
-  const paths = new Set(deckImages(state, device));
-  const slides = state.slidesByDevice[device] || [];
+/**
+ * Every image a deck's export needs: its images plus the frames it draws them
+ * in. With `only`, what exporting just those screens needs.
+ */
+export function deckAssetPaths(state: ProjectState, device: Device, only?: number[]): string[] {
+  const paths = new Set(deckImages(state, device, only));
+  const slides = contributing(state, device, only);
   if (slides.some((slide) => drawnDevices(state, slide, device).any)) {
     for (const path of frameAssetPaths(device, state.orientation)) paths.add(path);
   }
