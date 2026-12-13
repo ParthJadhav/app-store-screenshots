@@ -383,7 +383,7 @@ export function ScreenshotEditor() {
           />
         </aside>
 
-        <main className="order-first flex h-[clamp(16rem,55dvh,32rem)] shrink-0 items-stretch overflow-hidden lg:order-none lg:h-auto lg:min-h-0 lg:flex-1">
+        <main className="order-first flex h-[clamp(16rem,55dvh,32rem)] shrink-0 items-stretch overflow-hidden lg:order-0 lg:h-auto lg:min-h-0 lg:flex-1">
           {activeSlide && currentSlides.length > 0 ? (
             <PreviewStage
               slides={currentSlides}

@@ -31,7 +31,7 @@ export function BackgroundControls({ slide, theme, onChange }: Props) {
   }
 
   return (
-    <div className="space-y-1.5">
+    <div className="stack-1.5">
       <Label className="text-xs">Background</Label>
       <Select
         value={mode}

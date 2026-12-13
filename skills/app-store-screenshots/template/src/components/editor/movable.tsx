@@ -121,8 +121,11 @@ export function Movable({
   // a drag) marks the element as the current selection.
   const rotated = (
     <div
-      onMouseDown={() => {
+      onMouseDown={(event) => {
         if (editable) onSelect?.();
+        // Only the primary button drags: the Rnd below accepts any press so
+        // that Alt can be held, and this keeps a right-click from starting one.
+        if (event.button !== 0) event.stopPropagation();
       }}
       style={{
         width: "100%",
@@ -168,6 +171,9 @@ export function Movable({
         // acts, the text takes the caret (and, on touch, the keyboard).
         cancel={`.rnd-delete-handle, .rnd-rotate-handle, ${EDITABLE_TEXT_SELECTOR}`}
         bounds={allowOverflow ? undefined : "parent"}
+        // react-rnd ignores a press made with Alt, Shift, Ctrl or ⌘ held unless
+        // told otherwise, and Alt + drag is how an element is placed freely.
+        allowAnyClick
         scale={previewScale}
         lockAspectRatio={lockAspectRatio}
         disableDragging={coarse && !selected}

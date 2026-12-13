@@ -142,7 +142,7 @@ export function StyleLab({
   return (
     <Dialog open={open} onOpenChange={(next) => !exporting && onOpenChange(next)}>
       <DialogContent className="flex h-[92vh] max-w-[min(1240px,96vw)] flex-col gap-0 p-0">
-        <DialogHeader className="space-y-1 border-b px-5 pb-3 pt-4 text-left">
+        <DialogHeader className="gap-1 border-b px-5 pb-3 pt-4 text-left">
           <DialogTitle className="flex items-center gap-2">
             <FlaskConical className="h-4 w-4" /> Style Lab
           </DialogTitle>
@@ -201,7 +201,7 @@ export function StyleLab({
           </div>
         </div>
 
-        <div ref={listRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-muted/30 px-5 py-4" data-testid="style-lab-looks">
+        <div ref={listRef} className="min-h-0 flex-1 stack-3 overflow-y-auto bg-muted/30 px-5 py-4" data-testid="style-lab-looks">
           {slides.length === 0 ? (
             <p className="py-16 text-center text-sm text-muted-foreground">Add a screen to try looks on it.</p>
           ) : (
@@ -249,7 +249,7 @@ export function StyleLab({
               ))}
 
               {saved.length > 0 && (
-                <div className="space-y-3 pt-3">
+                <div className="stack-3 pt-3">
                   <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Saved looks</h3>
                   {saved.map((look) => (
                     <LookRow
@@ -357,7 +357,7 @@ function LookRow({
   return (
     <section
       aria-label={title}
-      className={cn("rounded-lg border bg-card p-3 shadow-sm", current && "border-dashed bg-card/60")}
+      className={cn("rounded-lg border bg-card p-3 shadow-xs", current && "border-dashed bg-card/60")}
     >
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">

@@ -68,7 +68,7 @@ export function ScenePlayground({
           Scene
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="max-h-[min(80vh,640px)] w-[22rem] overflow-y-auto" aria-label="Scene">
+      <PopoverContent className="max-h-[min(80vh,640px)] w-88 overflow-y-auto" aria-label="Scene">
         <div className="mb-3 flex items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-semibold">Scene</h2>
@@ -186,7 +186,7 @@ export function ScenePlayground({
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="space-y-2 border-t pt-3 first-of-type:border-t-0 first-of-type:pt-0 [&+&]:mt-3">
+    <section className="stack-2 border-t pt-3 first-of-type:border-t-0 first-of-type:pt-0 [&+&]:mt-3">
       <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{title}</h3>
       {children}
     </section>
@@ -220,7 +220,7 @@ function Tile({
       aria-label={name}
       onClick={onSelect}
       className={cn(
-        "group flex flex-col items-center gap-1 rounded-md p-1 text-[10px] outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring",
+        "group flex flex-col items-center gap-1 rounded-md p-1 text-[10px] outline-hidden transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring",
         checked && "bg-accent",
       )}
     >
@@ -277,7 +277,7 @@ function Slider({
   onChange: (value: number) => void;
 }) {
   return (
-    <div className="space-y-0.5">
+    <div className="stack-0.5">
       <div className="flex items-center justify-between">
         <Label className="text-[11px] text-muted-foreground">{label}</Label>
         <span className="text-[11px] tabular-nums text-muted-foreground">
@@ -314,7 +314,7 @@ function Segmented<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <div className="space-y-1">
+    <div className="stack-1">
       <Label className="text-[11px] text-muted-foreground">{label}</Label>
       <div role="radiogroup" aria-label={label} className="flex rounded-md border p-0.5">
         {options.map((o) => (
@@ -325,8 +325,8 @@ function Segmented<T extends string>({
             aria-checked={value === o.id}
             onClick={() => onChange(o.id)}
             className={cn(
-              "flex-1 rounded px-1.5 py-1 text-[11px] outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              value === o.id ? "bg-secondary font-medium text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+              "flex-1 rounded px-1.5 py-1 text-[11px] outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+              value === o.id ? "bg-secondary font-medium text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
             )}
           >
             {o.name}

@@ -116,6 +116,9 @@ cp public/app-icon.png "$PRESERVE_DIR/app-icon.png" 2>/dev/null || true
 
 # 3. Copy the current template over the old UI implementation.
 cp -R "<SKILL_DIR>/template/." "$PWD/"
+# The editor now uses Tailwind 4, configured in src/app/globals.css. The old
+# Tailwind 3 config is in the backup and would only mislead if left behind.
+rm -f tailwind.config.ts tailwind.config.js
 cp app-store-screenshots.json "$BACKUP_DIR/template-app-store-screenshots.json" 2>/dev/null || true
 
 # 4. Restore preserved user state/assets over template samples.
@@ -829,8 +832,9 @@ project/
 ├── package.json
 ├── tsconfig.json
 ├── next.config.mjs
-├── tailwind.config.ts
-├── postcss.config.mjs
+├── postcss.config.mjs           # Tailwind 4 through @tailwindcss/postcss
+├── eslint.config.mjs
+├── vitest.config.mts
 ├── components.json              # ShadCN config (for future `shadcn add`)
 ├── public/
 │   ├── mockup.png               # iPhone bezel (do NOT replace without re-measuring PHONE_SCREEN)
@@ -841,7 +845,7 @@ project/
     ├── app/
     │   ├── layout.tsx           # Font + root layout
     │   ├── page.tsx             # Renders <ScreenshotEditor />
-    │   └── globals.css          # Tailwind + ShadCN tokens
+    │   └── globals.css          # Tailwind 4 theme (@theme), ShadCN tokens, canvas handle styles
     ├── components/
     │   ├── editor/
     │   │   ├── screenshot-editor.tsx   # Top-level editor (state, selection, keyboard shortcuts)

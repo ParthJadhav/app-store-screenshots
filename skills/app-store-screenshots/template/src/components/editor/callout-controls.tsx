@@ -75,7 +75,7 @@ export function CalloutControls({
   }
 
   return (
-    <div className="space-y-3 rounded-md border bg-muted/30 p-3">
+    <div className="stack-3 rounded-md border bg-muted/30 p-3">
       <div className="flex items-center justify-between gap-2">
         <Label className="text-xs font-semibold">Magnifier</Label>
         <Button
@@ -104,7 +104,7 @@ export function CalloutControls({
         onChange={(focusX, focusY) => patch({ focusX, focusY })}
       />
 
-      <div className="space-y-1">
+      <div className="stack-1">
         <div className="flex items-center justify-between">
           <Label className="text-[11px] text-muted-foreground">Zoom</Label>
           <span className="text-[11px] tabular-nums text-muted-foreground">{callout.zoom.toFixed(1)}×</span>
@@ -173,7 +173,7 @@ function FocusPicker({
   }
 
   return (
-    <div className="space-y-1">
+    <div className="stack-1">
       <Label className="text-[11px] text-muted-foreground">Focus — click or drag on the screenshot</Label>
       <div
         ref={ref}
@@ -185,8 +185,8 @@ function FocusPicker({
         aria-valuenow={Math.round(y * 100)}
         aria-valuetext={`${Math.round(x * 100)}% across, ${Math.round(y * 100)}% down`}
         className={cn(
-          "relative mx-auto w-24 cursor-crosshair touch-none select-none overflow-hidden rounded-md border bg-neutral-900 outline-none focus-visible:ring-2 focus-visible:ring-ring",
-          !src && "aspect-[9/19.5]",
+          "relative mx-auto w-24 cursor-crosshair touch-none select-none overflow-hidden rounded-md border bg-neutral-900 outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+          !src && "aspect-9/19.5",
         )}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);

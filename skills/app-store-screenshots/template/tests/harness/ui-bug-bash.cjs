@@ -182,6 +182,11 @@ const fixture=(extra={})=>({schemaVersion:2,appName:'UI bug bash',themeId:'clean
       await page.mouse.click(box.x+box.width/2,box.y+box.height/2);
       await page.keyboard.press('ArrowRight');await page.keyboard.press('ArrowRight');await page.keyboard.press('Shift+ArrowDown');await pause(750);
       const nudged=at();assert.equal(nudged.x-before.x,2);assert.equal(nudged.y-before.y,10);
+      // Only the primary button drags.
+      box=await selected.boundingBox();
+      await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down({button:'right'});
+      await page.mouse.move(box.x+box.width/2+50,box.y+box.height/2+30,{steps:5});await page.mouse.up({button:'right'});await page.keyboard.press('Escape');await pause(750);
+      assert.deepEqual(at(),nudged);await page.mouse.click(box.x+box.width/2,box.y+box.height/2);
       // Alt places freely, even right next to the centre line.
       box=await selected.boundingBox();let cx=box.x+box.width/2,cy=box.y+box.height/2;
       await page.keyboard.down('Alt');await page.mouse.move(cx,cy);await page.mouse.down();

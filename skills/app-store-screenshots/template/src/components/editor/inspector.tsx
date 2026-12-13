@@ -157,8 +157,8 @@ export function Inspector({
         <p className="text-xs text-muted-foreground">{layoutHint(slide.layout, device)}</p>
       </div>
 
-      <div className="flex-1 space-y-4 overflow-y-auto p-3">
-        <div className="space-y-1.5">
+      <div className="flex-1 stack-4 overflow-y-auto p-3">
+        <div className="stack-1.5">
           <Label className="text-xs">Layout</Label>
           <Select
             value={slide.layout}
@@ -201,7 +201,7 @@ export function Inspector({
         <BackgroundControls slide={isFeatureGraphic ? { ...slide, inverted: slide.inverted ?? true } : slide} theme={theme} onChange={onChange} />
 
         {!isFeatureGraphic && (
-          <div className="space-y-1.5">
+          <div className="stack-1.5">
             <Label className="text-xs">Label</Label>
             <Input
               aria-label="Label"
@@ -212,7 +212,7 @@ export function Inspector({
           </div>
         )}
 
-        <div className="space-y-1.5">
+        <div className="stack-1.5">
           <div className="flex items-baseline justify-between">
             <Label className="text-xs">{isFeatureGraphic ? "Tagline" : "Headline"}</Label>
             <div className="flex items-center gap-2">
@@ -232,7 +232,7 @@ export function Inspector({
         <TypographySection slide={slide} isFeatureGraphic={isFeatureGraphic} onChange={onChange} />
 
         {drawn.device && (
-          <div className="space-y-1.5">
+          <div className="stack-1.5">
             <div className="flex items-center justify-between">
               <Label className="text-xs">{drawn.deviceSecondary ? "Front device screenshot" : "Screenshot"}</Label>
               {removeButton("device", drawn.deviceSecondary ? "Remove front device" : "Remove device")}
@@ -248,7 +248,7 @@ export function Inspector({
         )}
 
         {drawn.deviceSecondary && (
-          <div className="space-y-1.5">
+          <div className="stack-1.5">
             <div className="flex items-center justify-between">
               <Label className="text-xs">{companion ? `${DEVICES[companion].label} screenshot` : "Back device screenshot"}</Label>
               {removeButton("deviceSecondary", "Remove back device")}
@@ -307,7 +307,7 @@ export function Inspector({
         )}
 
         {isFeatureGraphic && (
-          <div className="space-y-1.5">
+          <div className="stack-1.5">
             <Label className="text-xs">App icon</Label>
             <ScreenshotPicker label="Icon (shared by every banner)" value={appIcon || ""} onChange={onAppIconChange} />
             <p className="text-[11px] leading-relaxed text-muted-foreground">
@@ -595,8 +595,8 @@ function ElementTransformControls({
   }
 
   return (
-    <div className="space-y-3 rounded-md border bg-muted/30 p-3">
-      <div className="space-y-1">
+    <div className="stack-3 rounded-md border bg-muted/30 p-3">
+      <div className="stack-1">
         <div className="flex items-center justify-between gap-2">
           <Label className="text-xs font-semibold">Elements</Label>
           <div className="flex items-center gap-1.5">
@@ -707,7 +707,7 @@ function ActiveElementPanel({
   const rotation = transform?.rotation ?? 0;
   const label = elementLabel(activeId);
   return (
-    <div className="space-y-2 rounded border bg-background/60 p-2.5">
+    <div className="stack-2 rounded border bg-background/60 p-2.5">
       <div className="flex items-center justify-between">
         <span className="flex items-center gap-1 text-xs font-medium">
           {textElement && <Type className="h-3.5 w-3.5" />}
@@ -747,7 +747,7 @@ function ActiveElementPanel({
         <ImageElementPanel element={imageElement} onPatch={onImagePatch} onSourceChange={onImageSource} />
       )}
 
-      <div className="space-y-1">
+      <div className="stack-1">
         <div className="flex items-center justify-between">
           <Label className="flex items-center gap-1 text-[11px] text-muted-foreground">
             <RotateCw className="h-3 w-3" /> Rotation
@@ -769,7 +769,7 @@ function ActiveElementPanel({
         />
       </div>
 
-      <div className="space-y-1">
+      <div className="stack-1">
         <Label className="text-[11px] text-muted-foreground">Layer</Label>
         <div className="grid grid-cols-4 gap-1">
           <LayerButton disabled={!engaged} onClick={() => onReorder("back")} label="Send to back">
@@ -800,10 +800,10 @@ function ImageElementPanel({
   onSourceChange: (src: string) => void;
 }) {
   return (
-    <div className="space-y-2">
+    <div className="stack-2">
       <ScreenshotPicker label="Image" value={element.src} onChange={onSourceChange} />
       <div className="grid grid-cols-2 gap-2">
-        <div className="space-y-1">
+        <div className="stack-1">
           <Label className="text-[11px] text-muted-foreground">Fit</Label>
           <Select value={element.fit || "cover"} onValueChange={(fit) => onPatch({ fit: fit as ImageElement["fit"] })}>
             <SelectTrigger className="h-8 text-xs" aria-label="Image fit"><SelectValue /></SelectTrigger>
@@ -813,7 +813,7 @@ function ImageElementPanel({
             </SelectContent>
           </Select>
         </div>
-        <div className="space-y-1">
+        <div className="stack-1">
           <Label className="text-[11px] text-muted-foreground">Edge fade</Label>
           <Select
             value={element.fade?.edge || "none"}
@@ -838,7 +838,7 @@ function ImageElementPanel({
         </div>
       </div>
       {element.fade && (
-        <div className="space-y-1">
+        <div className="stack-1">
           <div className="flex items-center justify-between">
             <Label className="text-[11px] text-muted-foreground">Fade strength</Label>
             <span className="text-[11px] tabular-nums text-muted-foreground">{Math.round(element.fade.amount)}%</span>
@@ -903,8 +903,8 @@ function TextElementPanel({
   }
 
   return (
-    <div className="space-y-2 rounded border bg-muted/30 p-2">
-      <div className="space-y-1">
+    <div className="stack-2 rounded border bg-muted/30 p-2">
+      <div className="stack-1">
         <Label className="text-[11px] text-muted-foreground">Text</Label>
         <Textarea
           value={text}
@@ -914,7 +914,7 @@ function TextElementPanel({
           aria-label="Overlay text"
         />
       </div>
-      <div className="space-y-1">
+      <div className="stack-1">
         <div className="flex items-center justify-between gap-2">
           <Label className="text-[11px] text-muted-foreground">Size</Label>
           <ResetButton
@@ -963,7 +963,7 @@ function TextElementPanel({
         </div>
       </div>
       <div className="grid grid-cols-[76px_1fr] gap-2">
-        <div className="space-y-1">
+        <div className="stack-1">
           <Label className="text-[11px] text-muted-foreground">Color</Label>
           <Input
             type="color"
@@ -973,7 +973,7 @@ function TextElementPanel({
             aria-label="Text color"
           />
         </div>
-        <div className="space-y-1">
+        <div className="stack-1">
           <Label className="text-[11px] text-muted-foreground">Align</Label>
           <div className="grid grid-cols-3 gap-1">
             <LayerButton
@@ -1056,7 +1056,7 @@ function TypographySection({
   }
 
   return (
-    <div className="space-y-3 rounded-md border bg-muted/30 p-3">
+    <div className="stack-3 rounded-md border bg-muted/30 p-3">
       <div className="flex items-start justify-between gap-2">
         <div>
           <Label className="text-xs font-semibold">Text size</Label>
@@ -1116,7 +1116,7 @@ function FontScaleSlider({
   const defaultPct = Math.round(FONT_SCALE_DEFAULT * 100);
 
   return (
-    <div className="space-y-1">
+    <div className="stack-1">
       <div className="flex items-center justify-between gap-2">
         <Label className="text-[11px] text-muted-foreground">{label}</Label>
         <div className="flex items-center gap-1">

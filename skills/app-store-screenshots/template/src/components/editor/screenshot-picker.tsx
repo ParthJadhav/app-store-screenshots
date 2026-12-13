@@ -124,7 +124,7 @@ export function ScreenshotPicker({ label, value, locale, onChange }: Props) {
         : value.replace(/^.*\/(?=[^/]+\/[^/]+$)/, "…/");
 
   return (
-    <div className="space-y-1">
+    <div className="stack-1">
       <div
         className={`flex items-center gap-3 rounded-md border p-2 transition-colors ${
           dragging ? "border-primary bg-accent ring-2 ring-primary/30" : "border-input"
