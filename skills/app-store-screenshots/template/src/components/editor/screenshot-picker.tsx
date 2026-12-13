@@ -45,9 +45,13 @@ export function ScreenshotPicker({ label, value, locale, onChange }: Props) {
   const [error, setError] = React.useState<string | null>(null);
   const [uploading, setUploading] = React.useState(false);
 
-  React.useEffect(() => {
+  // A message about one screenshot must not linger on the next one.
+  const shown = `${locale}\n${value}`;
+  const [errorFor, setErrorFor] = React.useState(shown);
+  if (errorFor !== shown) {
+    setErrorFor(shown);
     setError(null);
-  }, [value, locale]);
+  }
 
   async function handleFile(file: File) {
     const request = ++requestId.current;
@@ -120,7 +124,7 @@ export function ScreenshotPicker({ label, value, locale, onChange }: Props) {
         : value.replace(/^.*\/(?=[^/]+\/[^/]+$)/, "…/");
 
   return (
-    <div className="space-y-1">
+    <div className="stack-1">
       <div
         className={`flex items-center gap-3 rounded-md border p-2 transition-colors ${
           dragging ? "border-primary bg-accent ring-2 ring-primary/30" : "border-input"
@@ -141,7 +145,6 @@ export function ScreenshotPicker({ label, value, locale, onChange }: Props) {
       >
         <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted">
           {previewSrc ? (
-            // eslint-disable-next-line @next/next/no-img-element
             <img
               src={previewSrc}
               alt=""

@@ -3,6 +3,7 @@
 // older or hand-edited project is brought up to the current schema on load.
 // Older projects stay visually stable until they explicitly opt into
 // connected canvas.
+import * as z from "zod/mini";
 import { DEFAULT_SCREENSHOT_FONT_ID, PROJECT_SCHEMA_VERSION, SCREENSHOT_FONTS, fontAvailable } from "./constants";
 import { cleanHexColor } from "./clean-hex-color";
 import { DEFAULT_PROJECT } from "./defaults";
@@ -16,13 +17,109 @@ import { cleanImportedFont } from "./uploaded-assets";
 import type { ElementTransform, ImageElement, ImportedFont, Look, ProjectState, ScreenshotFontId, Slide, TextElement } from "./types";
 import { isRecord as record } from "./utils";
 
-const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
-const localized = (value: unknown) => value === undefined || typeof value === "string" ||
-  (record(value) && Object.values(value).every(text => typeof text === "string"));
-const transform = (value: unknown) => record(value) &&
-  [value.x, value.y, value.width, value.height].every(finite) &&
-  (value.width as number) > 0 && (value.height as number) > 0 &&
-  [value.rotation, value.zIndex].every(n => n === undefined || finite(n));
+// --- Validation -------------------------------------------------------------
+// Each schema carries the exact sentence the API answers with (and the editor
+// shows when a file won't load). Sentences about a deck start where the device
+// name ends: projectValidationError() puts the device in front.
+// `zod/mini` because this module is also bundled into the editor: it is a
+// fraction of the size of full zod, at the cost of z.optional(...) wrappers.
+
+const finite = (error: string) => z.number({ error });
+const positive = (error: string) => finite(error).check(z.gt(0, { error }));
+const text = (error: string) => z.string({ error });
+
+/** Copy is legacy plain text or one string per locale. */
+const copy = (error: string) => z.optional(z.union([z.string(), z.record(z.string(), z.string())], { error }));
+
+const transform = (error: string) =>
+  z.looseObject(
+    {
+      x: finite(error),
+      y: finite(error),
+      width: positive(error),
+      height: positive(error),
+      rotation: z.optional(finite(error)),
+      zIndex: z.optional(finite(error)),
+    },
+    { error },
+  );
+
+/** A list of objects that each have their own non-empty `id`, plus `shape`. */
+const identified = <Shape extends z.core.$ZodLooseShape>(notAList: string, badIds: string, shape: Shape) =>
+  z
+    .array(
+      z.looseObject({ id: text(badIds).check(z.refine((id) => !!id.trim(), { error: badIds })), ...shape }, { error: badIds }),
+      { error: notAList },
+    )
+    .check(z.refine((items) => new Set(items.map((item) => item.id)).size === items.length, { error: badIds }));
+
+const overlays = <Shape extends z.core.$ZodLooseShape>(key: "textElements" | "imageElements", shape: Shape) =>
+  z.optional(
+    identified(`: ${key} must be an array`, `: ${key} must have unique non-empty ids`, {
+      transform: transform(`: invalid ${key} transform`),
+      ...shape,
+    }),
+  );
+
+const COPY = ": copy must be text or a locale-to-text object";
+// Missing or out-of-range magnifier values are defaulted and clamped on load.
+const CALLOUT = ": invalid callout";
+const TRANSFORM = ": invalid element transform";
+const TEXT = ": invalid text element";
+
+const deck = identified(" deck must be an array", " screens must have unique non-empty ids", {
+  layout: z.custom<string>(isLayout, { error: ": unknown screen layout" }),
+  screenshot: z.optional(text(": screenshot must be a string")),
+  screenshotSecondary: z.optional(text(": screenshotSecondary must be a string")),
+  label: copy(COPY),
+  headline: copy(COPY),
+  inverted: z.optional(z.boolean({ error: ": inverted must be a boolean" })),
+  callout: z.optional(
+    z.looseObject(
+      { focusX: z.optional(finite(CALLOUT)), focusY: z.optional(finite(CALLOUT)), zoom: z.optional(finite(CALLOUT)) },
+      { error: CALLOUT },
+    ),
+  ),
+  transforms: z.optional(
+    z.record(z.string().check(z.refine(isBuiltInElementId, { error: TRANSFORM })), transform(TRANSFORM), { error: TRANSFORM }),
+  ),
+  textElements: overlays("textElements", {
+    text: copy(TEXT),
+    fontSize: z.optional(positive(TEXT)),
+    fontWeight: z.optional(positive(TEXT)),
+  }),
+  imageElements: overlays("imageElements", { src: text(": image src must be a string") }),
+});
+
+const SCHEMA_VERSION = "Unsupported project schema version";
+const LOCALES = "locales must be a list of unique locale codes";
+const LOOKS = "savedLooks must be a list of looks";
+
+const settings = z.looseObject({
+  schemaVersion: z.optional(
+    z.int({ error: SCHEMA_VERSION }).check(z.gte(1, { error: SCHEMA_VERSION }), z.lte(PROJECT_SCHEMA_VERSION, { error: SCHEMA_VERSION })),
+  ),
+  connectedCanvas: z.optional(z.boolean({ error: "connectedCanvas must be a boolean" })),
+  appName: z.optional(text("appName must be a string")),
+  themeId: z.optional(text("themeId must be a string")),
+  locale: z.optional(text("locale must be a string")),
+  appIcon: z.optional(text("appIcon must be a string")),
+  device: z.optional(z.custom<string>(isDevice, { error: "Unknown project device" })),
+  orientation: z.optional(z.enum(["portrait", "landscape"], { error: "Unknown project orientation" })),
+  locales: z.optional(
+    z
+      // Locale codes become folder names in the export, so nothing path-like.
+      .array(text(LOCALES).check(z.regex(/^[a-zA-Z0-9]+(?:[-_][a-zA-Z0-9]+)*$/, { error: LOCALES })), { error: LOCALES })
+      .check(z.refine((locales) => new Set(locales).size === locales.length, { error: LOCALES })),
+  ),
+  scene: z.optional(z.record(z.string(), z.unknown(), { error: "scene must be an object" })),
+  savedLooks: z.optional(z.array(z.record(z.string(), z.unknown(), { error: LOOKS }), { error: LOOKS })),
+});
+
+const firstProblem = (schema: z.ZodMiniType, value: unknown): string | null => {
+  const result = schema.safeParse(value);
+  return result.success ? null : result.error.issues[0].message;
+};
 
 // Older builds seeded these decks in every project. Move them out of the
 // editable collection on read only. POST still rejects unsupported targets.
@@ -50,63 +147,12 @@ export function archiveRetiredDecks(value: unknown): unknown {
 /** Reject malformed generated/edited JSON before it can crash or overwrite a deck. */
 export function projectValidationError(value: unknown): string | null {
   if (!record(value) || !record(value.slidesByDevice)) return "Project must contain a slidesByDevice object";
-  if (value.schemaVersion !== undefined && !(Number.isInteger(value.schemaVersion) && (value.schemaVersion as number) >= 1 && (value.schemaVersion as number) <= PROJECT_SCHEMA_VERSION)) {
-    return "Unsupported project schema version";
-  }
-  if (value.connectedCanvas !== undefined && typeof value.connectedCanvas !== "boolean") return "connectedCanvas must be a boolean";
-  for (const key of ["appName", "themeId", "locale", "appIcon"]) {
-    if (value[key] !== undefined && typeof value[key] !== "string") return `${key} must be a string`;
-  }
-  if (value.device !== undefined && !isDevice(value.device)) {
-    return "Unknown project device";
-  }
-  if (value.orientation !== undefined && value.orientation !== "portrait" && value.orientation !== "landscape") {
-    return "Unknown project orientation";
-  }
-  if (value.locales !== undefined && (!Array.isArray(value.locales) ||
-      value.locales.some(locale => typeof locale !== "string" || !/^[a-zA-Z0-9]+(?:[-_][a-zA-Z0-9]+)*$/.test(locale)) ||
-      new Set(value.locales).size !== value.locales.length)) return "locales must be a list of unique locale codes";
-  if (value.scene !== undefined && !record(value.scene)) return "scene must be an object";
-  if (value.savedLooks !== undefined && (!Array.isArray(value.savedLooks) || value.savedLooks.some(look => !record(look)))) {
-    return "savedLooks must be a list of looks";
-  }
+  const settingsProblem = firstProblem(settings, value);
+  if (settingsProblem) return settingsProblem;
   for (const [device, slides] of Object.entries(value.slidesByDevice)) {
     if (!isDevice(device)) return `Unknown deck device: ${device}`;
-    if (!Array.isArray(slides)) return `${device} deck must be an array`;
-    const ids = new Set<string>();
-    for (const slide of slides) {
-      if (!record(slide) || typeof slide.id !== "string" || !slide.id.trim() || ids.has(slide.id)) {
-        return `${device} screens must have unique non-empty ids`;
-      }
-      ids.add(slide.id);
-      if (!isLayout(slide.layout)) return `${device}: unknown screen layout`;
-      for (const key of ["screenshot", "screenshotSecondary"]) {
-        if (slide[key] !== undefined && typeof slide[key] !== "string") return `${device}: ${key} must be a string`;
-      }
-      if (!localized(slide.label) || !localized(slide.headline)) return `${device}: copy must be text or a locale-to-text object`;
-      if (slide.inverted !== undefined && typeof slide.inverted !== "boolean") return `${device}: inverted must be a boolean`;
-      // Missing or out-of-range magnifier values are defaulted and clamped on load.
-      if (slide.callout !== undefined && (!record(slide.callout) ||
-        [slide.callout.focusX, slide.callout.focusY, slide.callout.zoom].some(n => n !== undefined && !finite(n)))) return `${device}: invalid callout`;
-      if (slide.transforms !== undefined && (!record(slide.transforms) || Object.entries(slide.transforms).some(([key, value]) =>
-        !isBuiltInElementId(key) || !transform(value)))) return `${device}: invalid element transform`;
-      for (const key of ["textElements", "imageElements"] as const) {
-        const elements = slide[key];
-        if (elements === undefined) continue;
-        if (!Array.isArray(elements)) return `${device}: ${key} must be an array`;
-        const elementIds = new Set<string>();
-        for (const element of elements) {
-          if (!record(element) || typeof element.id !== "string" || !element.id.trim() || elementIds.has(element.id)) {
-            return `${device}: ${key} must have unique non-empty ids`;
-          }
-          elementIds.add(element.id);
-          if (!transform(element.transform)) return `${device}: invalid ${key} transform`;
-          if (key === "textElements" && (!localized(element.text) ||
-            [element.fontSize, element.fontWeight].some(n => n !== undefined && (!finite(n) || n <= 0)))) return `${device}: invalid text element`;
-          if (key === "imageElements" && typeof element.src !== "string") return `${device}: image src must be a string`;
-        }
-      }
-    }
+    const deckProblem = firstProblem(deck, slides);
+    if (deckProblem) return device + deckProblem;
   }
   return null;
 }

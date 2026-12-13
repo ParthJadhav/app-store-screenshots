@@ -164,6 +164,16 @@ Looks come from seeded generators in `src/lib/style-lab.ts`, so the same shuffle
 
 In the inspector, **Magnifier → Add** places a loupe over the device. Click or drag on the thumbnail (or use arrow keys) to aim it; the ring shows how much of the screenshot the lens covers. **Zoom** is relative to how large the screenshot appears on the device (1.5–5×), and the lens can be a circle or rounded square. Drag, resize, rotate and restack it like any element. It's saved per screen as `callout` plus `transforms.callout`, and is unavailable on no-device layouts and the feature graphic.
 
+### Canvas controls
+
+- **Zoom** with the buttons at the bottom right, `Ctrl`/`⌘` + scroll, a trackpad pinch, or a two-finger pinch on a touch screen. The canvas zooms around the pointer, from a quarter of the fitted size up to 4×.
+- **Arrow keys** move the selected element by about one preview pixel, or ten with `Shift`. With nothing selected (`Esc` deselects), `↑`/`↓` or `j`/`k` change screen.
+- **Dragging** snaps an element's centre to the centre line of the screen it is over, and to the vertical middle of the canvas; a pink guide shows the line. Hold `Alt` to place it freely.
+- **Rotating** with the corner handle turns freely; hold `Shift` for 15° steps.
+- **On a phone or tablet**, tap an element to select it, then drag or resize it. A swipe that starts on an unselected element scrolls the deck instead of moving it. Tap canvas text to edit it.
+- **On a phone held upright**, the inspector is a sheet docked under the canvas, so the canvas stays in view while you edit. Drag the sheet's handle, tap it, or focus it and press `↑`/`↓` to move between put away, about 40 % of the screen, and nearly full height. A phone on its side keeps the scrolling page.
+- **On any touch screen**, sliders and the small reset, delete and **Copy ideas** buttons respond to a finger-sized area around them. They look and sit exactly as they do with a mouse.
+
 ### Undo and redo
 
 The toolbar arrows, `⌘Z` / `Ctrl+Z` and `⇧⌘Z` / `Ctrl+Shift+Z` (or `Ctrl+Y`) step through the last 50 edits of the session: copy, layouts, element moves, text sizes, backgrounds, fonts, themes, overlays and resets. Rapid changes (typing, dragging a slider) collapse into one step. Switching platform, device, orientation or locale isn't an edit, so it doesn't use up an undo step; undoing an edit takes you back to the deck it was made on. While a text field is focused the shortcuts undo that field's typing instead. History resets on reload.
@@ -187,7 +197,7 @@ The toolbar arrows, `⌘Z` / `Ctrl+Z` and `⇧⌘Z` / `Ctrl+Shift+Z` (or `Ctrl+Y
 - `mockup.png` is the iPhone bezel overlay; replacing it requires re-measuring `PHONE_SCREEN` in `src/lib/frame-assets.ts`. Apple's own bezels in `public/frames/` are measured automatically and replace the built-in frames (see [iPhone Duo](#iphone-duo), Real bezels).
 - Image preloading converts every static path to a base64 data URI before exports run, and export retries paths that were previously missing. `export-render.ts` then waits for those images to paint in the render (see Exporting).
 - Reset via the toolbar's circular arrow icon clears in-memory state and reloads the default screens. To wipe disk state too, delete `app-store-screenshots.json`.
-- **Persistence model** — the canonical state lives in `app-store-screenshots.json` (git-tracked). On load, the editor reads localStorage first, then reconciles with the file; if the file endpoint is unavailable, autosave is blocked so stale cache cannot overwrite disk. File saves are serialized and atomic. Each editor sends the revision it loaded, so a newer save from another tab or an on-disk edit produces a conflict instead of an overwrite. Your unsaved work stays open: export or copy it before reloading. **Retry save** retries transient failures; it does not override conflicts. Leaving with unsaved edits triggers the browser's warning.
+- **Persistence model** — the canonical state lives in `app-store-screenshots.json` (git-tracked). On load, the editor reads localStorage first, then reconciles with the file; if the file endpoint is unavailable, autosave is blocked so stale cache cannot overwrite disk. Opening a project whose file is already up to date writes nothing, so the file and its git status stay as they were; a file in an older format is brought up to date once. File saves are serialized and atomic. Each editor sends the revision it loaded, so a newer save from another tab or an on-disk edit produces a conflict instead of an overwrite. An editor with nothing unsaved follows the file: it checks the file's revision every few seconds (and when the tab regains focus) and reloads when an agent, a script or another tab has changed it, with the replaced project one Undo away. An editor with unsaved work is never replaced. Its save is refused and the toolbar offers **Load disk version** (undoable) or **Keep mine**, which replaces the newer file with what is open. **Retry save** retries transient failures; it does not override conflicts. Leaving with unsaved edits triggers the browser's warning.
 - **Migration model** — schema v1 projects do not need a manual conversion. On first load, the editor upgrades localized text and transform records, writes `schemaVersion: 2`, preserves all existing screens, and keeps `connectedCanvas: false` so old offscreen/clipped elements export exactly as isolated screens. Turn on **Connected** in the toolbar when you want elements to cross screen edges. Explicit skill migrations preserve an existing `connectedCanvas` choice, otherwise they keep legacy decks isolated too.
 - **Schema v3** — the editor saves `schemaVersion: 3`, which adds the iPhone Duo and creative decks. v1 and v2 projects open unchanged and gain those decks, with their starter screens, on first load. Existing decks, transforms, themes, fonts, locales and the connected/isolated setting are untouched. Editors older than v3 refuse a v3 file ("Unsupported project schema version") instead of silently dropping the new decks.
 - **Custom themes** — if a project file references a theme id that is not present in `src/lib/constants.ts`, the editor falls back to `clean-light` and shows a warning. Merge custom `THEMES` entries during in-place upgrades.
@@ -197,6 +207,7 @@ The toolbar arrows, `⌘Z` / `Ctrl+Z` and `⇧⌘Z` / `Ctrl+Shift+Z` (or `Ctrl+Y
 These routes are for a local editor running in one server process. They have no authentication for remote hosting. Browser writes must come from the same origin and use `Content-Type: application/json`; headerless scripts still work.
 
 - `GET /api/project` returns `{ ok, state }` and an `ETag` revision, including when the project file is missing.
+- `GET /api/project/revision` returns `{ ok, revision }`: the same revision without the project, for noticing a change cheaply. The editor polls it; the `ETag` from `GET /api/project` is still what a save must send.
 - `POST /api/project` accepts project JSON (64 MiB request limit). Send the last `ETag` as `If-Match` to reject stale writes with HTTP 412; success returns a new `ETag`. Scripts that omit `If-Match` intentionally keep unconditional replacement behavior. Unknown schema versions, unknown device decks, duplicate IDs, and malformed element data are rejected with HTTP 400.
 - `POST /api/upload` accepts `{ dataUrl }` for PNG/JPEG (8 MiB decoded file, 12 MiB request, 64 megapixels). It decodes the image before storing the original bytes. Rejected files keep the previous selection; unavailable endpoints can still fall back to inline images.
 - `POST /api/upload-font` accepts `{ data }` containing base64 font bytes (16 MiB decoded file, 23 MiB request). Server validation checks the font container; the editor's browser additionally validates font decoding.
@@ -214,11 +225,15 @@ The scaffold includes [Tester Army](https://github.com/tester-army/e2e), pinned 
 ```bash
 bun install --frozen-lockfile
 bun run typecheck
+bun run lint
+bun run test:unit
 bun run build
 bun run test:e2e
 SCREENSHOTS_E2E_PRODUCTION=1 bun run test:e2e
 ```
 
-The runner creates a disposable template copy on port 4312 and removes it after shutdown. Project saves, uploads and fonts go into that copy. It refuses an occupied port; set `SCREENSHOTS_E2E_PORT` to choose another. It never reuses your active editor server. Dev verification uses Next's webpack mode because Turbopack cannot resolve the temporary copy's dependency symlink. Production verification uses the template's existing `.next` build.
+`bun run lint` is ESLint with Next's rules and fails on any warning. `bun run test:unit` runs the Vitest suite in `tests/unit/` over the pure library code (placement and snapping, deck operations, locales, device sizes, project validation, the phone sheet's stops, the 24-bit PNG encoder) in well under a second, with no browser.
+
+The browser runner creates a disposable template copy on port 4312 and removes it after shutdown. Project saves, uploads and fonts go into that copy. It refuses an occupied port; set `SCREENSHOTS_E2E_PORT` to choose another. It never reuses your active editor server. Dev verification uses Next's webpack mode because Turbopack cannot resolve the temporary copy's dependency symlink. Production verification uses the template's existing `.next` build.
 
 Reports, ZIP downloads, failure screenshots and traces are under `.e2e/`; harness logs are in `.e2e/logs/`. `bun run test:e2e:list` lists every selected test. The shipped GitHub workflow runs both dev and production verification using Google Chrome. See [the flow matrix](docs/testing/e2e.md) for coverage and limits.

@@ -9,13 +9,17 @@ Requires Node.js >=22.12, Bun 1.3.9 and installed Google Chrome. App runtime its
 ```bash
 bun install --frozen-lockfile
 bun run typecheck
+bun run lint
+bun run test:unit
 bun run build
 bun run test:e2e:list
 bun run test:e2e
 SCREENSHOTS_E2E_PRODUCTION=1 bun run test:e2e
 ```
 
-`bun run test:e2e` runs 58 tests: 55 tests that directly drive/inspect the product with Tester Army (30 in `tests/editor.e2e.ts`, 11 for Style Lab, Scene Playground and the magnifier in `tests/scene-style-lab.e2e.ts`, 14 for iPhone Duo, App Store creatives and the issue 41 export regression in `tests/targets.e2e.ts`), plus three tests that run 56 existing regression groups (35 browser/export, 12 UI, nine API). Nested loops cover every advertised device size, layout, orientation, theme and built-in font. Counts refer to test/group definitions, not every loop iteration.
+`bun run lint` (ESLint, zero warnings allowed) and `bun run test:unit` (130 Vitest tests in `tests/unit/` for placement and snapping, deck operations, locales, device sizes, project validation, the phone sheet's stops, JSON comparison and the 24-bit PNG encoder) need no browser and finish in seconds.
+
+`bun run test:e2e` runs 60 tests: 57 tests that directly drive/inspect the product with Tester Army (31 in `tests/editor.e2e.ts`, 11 for Style Lab, Scene Playground and the magnifier in `tests/scene-style-lab.e2e.ts`, 15 for iPhone Duo, App Store creatives and the issue 41 export regression in `tests/targets.e2e.ts`), plus three tests that run 72 existing regression groups (40 browser/export, 22 UI, ten API). Nested loops cover every advertised device size, layout, orientation, theme and built-in font. Counts refer to test/group definitions, not every loop iteration.
 
 For one direct regression:
 
@@ -66,15 +70,17 @@ Use the default output directory for this suite's ZIP-content checks; the publis
 | Undo/redo, cross-deck editing, shortcuts | Direct regression proves rapid copy edit + Add screen preserves copy after Undo on ten decks; harness checks typing, menu arrows, cross-deck history and undo/redo. |
 | Inspector/canvas label, headline/tagline, copy ideas | Direct editable headline formula, locale edits and deck editing; harness inline clearing/retyping, plain paste, fallback behavior and caption appearance. |
 | Text/image elements, size, transforms, layering | UI harness adds/selects/deletes text and image elements; actual pointer drag/resize; rotation, fit, fade, stacking and undo; draft-size Escape cancels. |
+| Canvas controls: zoom, nudge, snapping, stepped rotation | UI harness nudges with arrow keys (and Shift), drops next to the centre line with and without Alt, checks the guide appears only near the line, Shift-rotates to a 15° step, and Ctrl+wheel zooms around the pointer without saving or adding an undo step. Unit tests cover the geometry. |
 | Layout/background/text contrast/theme/font menus | UI harness explores layouts, secondary screenshot preservation, custom backgrounds and draft hex, typography reset; iterates built-in themes/fonts and preserves content; browser harness verifies feature-graphic contrast. |
 | Screenshot picker/upload, secondary screenshots, icons | Actual PNG/JPEG round trips, inspector picker, feature graphic icon PNG composition, reloading uploaded assets; invalid files retain previous selection; race/clear latest upload wins. |
 | Font import, errors and overlapping imports | Valid real WOFF2 upload/browser decode/reload/export; invalid/truncated containers rejected; latest response wins; font-load timeout unlocks controls. |
 | Locale and RTL | Direct EN/DE/AR editing and computed Arabic direction; browser harness checks inline locale clearing/fallback and independent Hebrew/Latin direction. ZIP tests assert per-locale names/counts. |
-| Autosave, reload, local cache, retry, concurrent revision conflict | Direct real disk edit/reload/cache and stale API revision; browser harness serialized slow saves, queued revision advance, two real tabs, invalid project load, failed-save retry, beforeunload warning. |
+| Autosave, reload, local cache, retry, concurrent revision conflict | Direct real disk edit/reload/cache and stale API revision; browser harness serialized slow saves, queued revision advance, invalid project load, failed-save retry, beforeunload warning; two real tabs conflict, then resolve with Load disk version (undoable) and Keep mine; an idle tab follows an external write without writing back, unsaved edits are never replaced, canvas text that still has focus shows the file's change and the next keystroke builds on it, and a conflict with nothing unsaved follows the file; opening an older file writes it once and opening it again writes nothing and leaves its revision alone; API harness checks the revision hint against the project ETag. |
+| Long decks | Browser harness: a 12-screen deck draws every thumbnail; a 40-screen deck keeps all 40 rows but draws at most 24 thumbnails, draws a far row once it is selected and scrolled to, and still reorders it from the keyboard. |
 | Connected/isolated crops and off-canvas transforms | Direct mode toggle/undo/redo; browser harness decodes exported PNG pixels across a boundary in both modes and compares out-of-bounds composition. |
 | Export ZIP/files/count/dimensions/RGB and screenshot composition | Direct real 24-PNG Watch ZIP validates filenames, EN/DE, advertised dimensions, PNG color type 2 and nonuniform pixels; harness every device/file resolution and screenshot/overlay/icon pixels. |
 | Export lock, progress, failure and fallback | Harness editor becomes inert immediately through ZIP completion, downloads once, unlocks; missing/corrupt/stalled assets/font fail with actionable messages; failing/silent/throwing workers use inline encoder; encoding failure is observed safely. |
-| Narrow viewport, touch, keyboard access | Direct 390px layout and keyboard reordering; UI harness 390–1440px screenshots/layout, scrollable inspector, touch actions without hover, keyboard canvas image focus and Fit active screen recentering. |
+| Narrow viewport, touch, keyboard access | Direct 390px layout and keyboard reordering; UI harness 320–1440px screenshots/layout, touch actions without hover, keyboard canvas image focus and Fit active screen recentering; real touch events on a 390px touch screen prove a swipe on an unselected element leaves it alone, a tap on copy edits it, tap-then-drag moves the selection with finger-sized handles, and a two-finger pinch zooms the canvas, not the page. On a 390 × 844 phone the inspector is a bottom sheet: the page does not scroll, the controls scroll inside the sheet, a tap, the arrow keys and a drag move it between its three stops, put away it takes its controls out of the tab order, and a wider or shorter window goes back to the side panel or the scrolling page. On a touch screen a tap just outside a 20px reset button, or at the edge of a slider's 40px strip, still lands; with a mouse neither is enlarged. |
 | API inputs, origin, limits, asset serving and migration | Direct invalid project/no mutation, stale conflict, corrupt image/font and foreign origins; API harness exact JSON type/origin, request byte limits including chunked upload, concurrent atomic uploads, runtime filename/traversal rejection and legacy migration. Root repository reads the live skill migration; standalone scaffold uses the bundled recipe fixture. |
 | Scene Playground | Direct backdrop/flow/decoration/tilt/case edits render on every screen, persist, undo/redo as one step and reset to the classic scene; ZIP test decodes a tilted, glowing, spotlit export at exact size; a flowing spotlight deck is checked for equal brightness on every exported screen. |
 | Style Lab looks, locks, saved looks, comparison | Direct four-look listing, Apply as one undo step keeping copy and layouts restorable, Colors/Layout locks across Shuffle, all-locked disables Shuffle, per-screen headline sizes survive a look, the Apply toast's Undo refuses to revert a later edit, saved looks survive reload/apply/remove, comparison PNG download is a real tall PNG. |
@@ -183,3 +189,25 @@ Fixes from the review of PR #44.
 | --- | --- |
 | New tests: an outer-display capture on the inner deck is flagged, served and inline | Both fail on the old code. The inline test still fails with only the tolerance fixed. Both pass with the fixes. |
 | Dev Tester Army suite | 58/58 passed; all 56 harness groups passed |
+
+### Tailwind 4, zod, the phone sheet and long decks (13 December 2026)
+
+Dependency moves (Tailwind 4, sonner 2, lucide 1, dnd-kit sortable 10, zod for project validation), then: memoised toolbar menus, thumbnails and Style Lab previews; thumbnails drawn only near view in decks longer than 16 screens; the inspector as a bottom sheet on phones; finger-sized hit areas on touch screens; no write when opening a project that is already up to date; a tab icon, which ends the favicon 404 on first load.
+
+| Check | Result |
+| --- | --- |
+| Tailwind 3 → 4, computed style and box of every element in 15 editor states | No box or layout difference. Remaining differences are equivalent (`outline-style`, `translate` for `transform`) or the new palette's blue and green. |
+| Exports before and after, all 18 decks | Default deck: 20 of 20 PNGs byte-identical. Other decks differ from the old build by no more than the old build differs from itself between runs (a few pixels, one channel step). |
+| Project validation, 57 characterisation cases written against the old validator | All pass on the zod schemas with the same messages. Client JavaScript grew by about 19 kB gzipped. |
+| Desktop and tablet screenshots before and after the phone sheet | 0.000–0.001 % of pixels differ in 11 states. |
+| Typing and a slider, 10 screens, dev build, 4× CPU throttle, against the build before this pass | Long task per keystroke about 110–130 ms → 70–75 ms; per slider step about 120–135 ms → 67–72 ms. |
+| Opening the editor | An older file is written once; opening again sends no write and leaves the file's revision unchanged. No failed requests on load. |
+| 40-screen deck | 11 of 40 thumbnails drawn at 1600 × 1000; all 40 rows present and reorderable. |
+| Unit tests | 130/130 |
+| Dev Tester Army suite | 60/60 passed; all 71 harness groups passed (39 browser/export, 22 UI, ten API) |
+| Production Tester Army suite | 60/60 passed; all 71 harness groups passed |
+| Review follow-up: focused canvas text after a change on disk (a 40th browser group) | Fails on the code before the fix (the canvas kept `Typed here` while the project held `From disk`); passes with it. All 72 harness groups passed afterwards. |
+
+Tried and not adopted: snapdom in place of html-to-image (about three times faster over 30 slides, but 25 of them came out visibly different, with larger text and displaced background glows, and the library is 17 times the size); valibot (it reports a missing key against the parent object, which would have changed error messages); the full zod build (about 93 kB gzipped against 19 kB for `zod/mini`).
+
+The phone sheet and touch hit areas were checked in Chrome's touch and viewport emulation only, not on a real phone.

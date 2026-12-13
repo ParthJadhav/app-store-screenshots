@@ -1,44 +1,50 @@
 "use client";
 import * as React from "react";
-import JSZip from "jszip";
 import { Toaster, toast } from "sonner";
 import { DEFAULT_SCREENSHOT_FONT_ID, IMPORTED_FONT_FAMILY, hasTheme, screenshotFontFamily, themeById } from "@/lib/constants";
 import { copySlide, updateDeck, updateSlide as updateSlideIn, withoutElement, withElementTransform } from "@/lib/deck";
-import { canvasSize, deviceForOrientation, getExportSizes, platformOf, validOrientation } from "@/lib/devices";
-import { renderSlide, waitForPaint } from "@/lib/export-render";
-import { deckAssetPaths, preloadPaths, screenshotIssues } from "@/lib/export-assets";
+import { canvasSize, deviceForOrientation, validOrientation } from "@/lib/devices";
+import { preloadPaths } from "@/lib/export-assets";
 import { setFrameAssets, type FrameFile, type MeasuredFrame } from "@/lib/frame-assets";
-import { didFail, preloadImages } from "@/lib/image-cache";
+import { preloadImages, useImageCache } from "@/lib/image-cache";
+import { getElementTransform } from "@/lib/layouts";
 import { writeLocalized } from "@/lib/locale";
+import { canLeaveScreen, nudgeStep, nudged } from "@/lib/placement";
 import { useProject } from "@/lib/storage";
-import { downloadBlob, slugify } from "@/lib/utils";
-import type { ElementId, ElementTransform, ImportedFont, SelectedElement, ProjectState, Slide } from "@/lib/types";
+import { useMediaQuery } from "@/lib/use-media-query";
+import { cn } from "@/lib/utils";
+import type { Device, ElementId, ElementTransform, ImportedFont, Orientation, Scene, ScreenshotFontId, SelectedElement, Slide } from "@/lib/types";
 import { Inspector } from "./inspector";
+import { InspectorPanel } from "./inspector-panel";
 import { PreviewStage } from "./preview-stage";
 import { Sidebar } from "./sidebar";
-import { DeckCanvas } from "./slide-canvas";
 import { StyleLab } from "./style-lab";
 import { Toolbar } from "./toolbar";
+import { useDeckExport } from "./use-deck-export";
+
+// A phone held upright: too narrow for side panels, tall enough for a sheet
+// under the canvas. Shorter screens (a phone on its side) keep the scrolling page.
+const PHONE = "(width < 48rem) and (height >= 30rem)";
 
 export function ScreenshotEditor() {
-  const { state, setState, hydrated, savedAt, saveError, retrySave, reset, resetDevice, undo, redo, canUndo, canRedo } = useProject();
+  const { state, setState, hydrated, savedAt, saveError, retrySave, conflict, resolveConflict, diskLoads, reset, resetDevice, undo, redo, canUndo, canRedo } = useProject();
   const [activeSlideId, setActiveSlideId] = React.useState<string | null>(null);
   const [selectedElement, setSelectedElement] = React.useState<SelectedElement | null>(null);
-  const [exporting, setExporting] = React.useState<string | null>(null);
+  const { exporting, inProgress: exportInProgress, exportDeck, layer: exportLayer } = useDeckExport();
   const [ready, setReady] = React.useState(false);
   const framesLoaded = useFrameAssets();
-  const [, refreshAssets] = React.useReducer((version: number) => version + 1, 0);
-  const [exportLocaleOverride, setExportLocaleOverride] = React.useState<string | null>(null);
-  const [exportSlideIndex, setExportSlideIndex] = React.useState(0);
-  const exportInProgress = React.useRef(false);
-  const [exportProject, setExportProject] = React.useState<ProjectState | null>(null);
-  const exportRef = React.useRef<HTMLDivElement | null>(null);
+  // The inspector's previews and capture warnings read the image cache too.
+  useImageCache();
   const [styleLabOpen, setStyleLabOpen] = React.useState(false);
+  const phone = useMediaQuery(PHONE);
   // The latest committed project, for actions that must check nothing changed since.
   const latestState = React.useRef(state);
-  latestState.current = state;
+  React.useLayoutEffect(() => {
+    latestState.current = state;
+  }, [state]);
 
-  const currentSlides = state.slidesByDevice[state.device] || [];
+  const deckSlides = state.slidesByDevice[state.device];
+  const currentSlides = React.useMemo(() => deckSlides || [], [deckSlides]);
   const activeSlide =
     currentSlides.find((s) => s.id === activeSlideId) || currentSlides[0] || null;
   const theme = themeById(state.themeId);
@@ -46,20 +52,17 @@ export function ScreenshotEditor() {
   const fontFamily = screenshotFontFamily(fontId);
   useImportedFontFace(state.importedFont);
 
-  React.useEffect(() => {
-    if (selectedElement && selectedElement.slideId !== activeSlide?.id) {
-      setSelectedElement(null);
-    }
-  }, [activeSlide?.id, selectedElement]);
-
-  React.useEffect(() => {
-    if (!hydrated) return;
-    // Pin the default selection to its ID before reordering can change index 0.
-    // A deleted/undone screen falls back to the first remaining screen.
-    if (!currentSlides.some((slide) => slide.id === activeSlideId)) {
-      setActiveSlideId(currentSlides[0]?.id ?? null);
-    }
-  }, [hydrated, currentSlides, activeSlideId]);
+  // Both corrections happen while rendering, so no frame ever paints a
+  // selection that points at a screen or element that is no longer there.
+  if (selectedElement && selectedElement.slideId !== activeSlide?.id) {
+    setSelectedElement(null);
+  }
+  // Pin the default selection to its ID before reordering can change index 0.
+  // A deleted/undone screen falls back to the first remaining screen.
+  const fallbackSlideId = currentSlides[0]?.id ?? null;
+  if (hydrated && activeSlideId !== fallbackSlideId && !currentSlides.some((slide) => slide.id === activeSlideId)) {
+    setActiveSlideId(fallbackSlideId);
+  }
 
   React.useEffect(() => {
     // Undo can restore a device whose orientation differs from the current one.
@@ -78,18 +81,24 @@ export function ScreenshotEditor() {
     }
   }, [hydrated, state.themeId]);
 
-  // Recomputed every render: the open deck's bezels are known once frames load.
-  const assetPaths = preloadPaths(state);
-  // Inline captures can be megabytes long; a length and tail stand in for them.
-  const assetSig = assetPaths.map((p) => (p.startsWith("data:") ? `data:${p.length}:${p.slice(-48)}` : p)).join("|");
+  // Every deck's images, walked only when a deck or its settings change rather
+  // than on each keystroke. `framesLoaded` is a dependency because the open
+  // deck's bezels are only known once the frames have been measured.
+  const { assetPaths, assetSig } = React.useMemo(() => {
+    const paths = framesLoaded ? preloadPaths(state) : [];
+    // Inline captures can be megabytes long; a length and tail stand in for them.
+    return { assetPaths: paths, assetSig: paths.map((p) => (p.startsWith("data:") ? `data:${p.length}:${p.slice(-48)}` : p)).join("|") };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only these fields decide which images a project draws
+  }, [framesLoaded, state.slidesByDevice, state.locales, state.device, state.orientation, state.appIcon]);
 
   React.useEffect(() => {
     // Wait for the bezel measurements, so the first paint already has the
     // open deck's bezel cached instead of swapping it in under the user.
     if (!hydrated || !framesLoaded) return;
     let cancelled = false;
+    // Everything that draws images subscribes to the cache, so it repaints as they arrive.
     preloadImages(assetPaths).finally(() => {
-      if (!cancelled) { setReady(true); refreshAssets(); }
+      if (!cancelled) setReady(true);
     });
     return () => { cancelled = true; };
     // assetPaths is derived from assetSig; depending on the string keeps the
@@ -106,6 +115,15 @@ export function ScreenshotEditor() {
     }
   }, [saveError]);
 
+  React.useEffect(() => {
+    if (diskLoads > 0) {
+      toast("Project updated from disk", {
+        description: "The project file changed outside this editor. Undo brings back what was open.",
+        duration: 5000,
+      });
+    }
+  }, [diskLoads]);
+
   const updateSlide = React.useCallback(
     (id: string, update: (slide: Slide) => Partial<Slide>) => setState((prev) => updateSlideIn(prev, id, update)),
     [setState],
@@ -116,10 +134,12 @@ export function ScreenshotEditor() {
     [setState],
   );
 
+  // Reads the committed project instead of closing over it, so the sidebar's
+  // memoised thumbnails keep the same handler from one edit to the next.
   const deleteSlide = React.useCallback(
     (id: string) => {
-      const dev = state.device;
-      const slides = state.slidesByDevice[dev] || [];
+      const dev = latestState.current.device;
+      const slides = latestState.current.slidesByDevice[dev] || [];
       const idx = slides.findIndex((s) => s.id === id);
       if (idx === -1) return;
       const snap = slides[idx];
@@ -141,7 +161,7 @@ export function ScreenshotEditor() {
         duration: 6000,
       });
     },
-    [setState, state.device, state.slidesByDevice],
+    [setState],
   );
 
   const addSlide = React.useCallback(
@@ -189,12 +209,38 @@ export function ScreenshotEditor() {
     [setState],
   );
 
+  const patchLabel = React.useCallback((slideId: string, v: string) => patchLocalized(slideId, "label", v), [patchLocalized]);
+  const patchHeadline = React.useCallback((slideId: string, v: string) => patchLocalized(slideId, "headline", v), [patchLocalized]);
+
+  // Keyed on the screen's id, not the screen: it stays the same function while
+  // the screen is edited, so the memoised canvas isn't re-rendered for it.
+  const currentSlideId = activeSlide?.id ?? null;
   const removeElement = React.useCallback((id: ElementId) => {
-    if (!activeSlide || id === "caption" || exportInProgress.current) return;
-    setState(prev => updateSlideIn(prev, activeSlide.id, slide =>
+    if (!currentSlideId || id === "caption" || exportInProgress.current) return;
+    setState(prev => updateSlideIn(prev, currentSlideId, slide =>
       withoutElement(slide, id, prev.device, prev.orientation)), { coalesce: false });
     setSelectedElement(null);
-  }, [activeSlide, setState]);
+  }, [currentSlideId, exportInProgress, setState]);
+
+  // Arrow keys move the selected element by about one preview pixel (ten with Shift).
+  const nudgeElement = React.useCallback((slideId: string, elementId: ElementId, dx: number, dy: number) => {
+    setState((prev) => {
+      const slides = prev.slidesByDevice[prev.device] || [];
+      const index = slides.findIndex((slide) => slide.id === slideId);
+      const slide = slides[index];
+      const current = slide && getElementTransform(slide, prev.device, prev.orientation, elementId);
+      if (!slide || !current) return prev;
+      const { cW, cH } = canvasSize(prev.device, prev.orientation);
+      const next = nudged(current, dx, dy, {
+        width: prev.connectedCanvas ? cW * slides.length : cW,
+        height: cH,
+        offsetX: prev.connectedCanvas ? index * cW : 0,
+        allowOverflow: canLeaveScreen(elementId, prev.connectedCanvas),
+      });
+      if (next.x === current.x && next.y === current.y) return prev;
+      return updateSlideIn(prev, slideId, (s) => withElementTransform(s, elementId, next));
+    });
+  }, [setState]);
 
   React.useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -224,6 +270,15 @@ export function ScreenshotEditor() {
       if (inControl) return;
 
       if (!currentSlides.length) return;
+      const selected = selectedElement && selectedElement.slideId === activeSlide?.id ? selectedElement : null;
+      if (selected && !mod && !e.altKey && e.key.startsWith("Arrow")) {
+        e.preventDefault();
+        const step = nudgeStep(canvasSize(state.device, state.orientation).cW, e.shiftKey);
+        const dx = e.key === "ArrowLeft" ? -step : e.key === "ArrowRight" ? step : 0;
+        const dy = e.key === "ArrowUp" ? -step : e.key === "ArrowDown" ? step : 0;
+        nudgeElement(selected.slideId, selected.elementId, dx, dy);
+        return;
+      }
       const idx = activeSlide ? currentSlides.findIndex((s) => s.id === activeSlide.id) : -1;
       if (e.key === "ArrowDown" || (e.key === "j" && !e.metaKey && !e.ctrlKey)) {
         e.preventDefault();
@@ -250,224 +305,38 @@ export function ScreenshotEditor() {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [activeSlide, currentSlides, duplicateSlide, deleteSlide, selectedElement, removeElement, exporting, undo, redo]);
+  }, [activeSlide, currentSlides, duplicateSlide, deleteSlide, selectedElement, removeElement, nudgeElement, state.device, state.orientation, exportInProgress, undo, redo]);
 
-  async function exportAll() {
-    if (exportInProgress.current) return;
-    exportInProgress.current = true;
-    setExporting("Preparing…");
-    setExportProject(state);
-    try {
-      await generateBundle();
-    } catch (error) {
-      toast.error("Export failed", {
-        description: error instanceof Error ? error.message : String(error),
-      });
-    } finally {
-      setExportLocaleOverride(null);
-      setExportProject(null);
-      setExporting(null);
-      exportInProgress.current = false;
-    }
-  }
-
-  async function generateBundle() {
-    if (!currentSlides.length) {
-      toast.error("No screens to export");
-      return;
-    }
-
-    const sizes = getExportSizes(state.device, state.orientation);
-    if (!sizes.length) {
-      toast.error("Nothing to export");
-      return;
-    }
-    const locales = state.locales;
-    const exportPaths = deckAssetPaths(state, state.device);
-    await preloadImages(exportPaths, { retryFailed: true });
-    const missingPaths = exportPaths.filter(didFail);
-    if (missingPaths.length) {
-      throw new Error(`Images could not be loaded: ${missingPaths.slice(0, 3).join(", ")}`);
-    }
-    await waitForPaint();
-
-    const { missing, reusedBack, mismatched } = screenshotIssues(state);
-    if (missing > 0 || reusedBack > 0 || mismatched > 0) {
-      const details = [
-        missing
-          ? `${missing} screen${missing === 1 ? "" : "s"} will export with an empty device.`
-          : null,
-        reusedBack
-          ? `${reusedBack} two-device screen${reusedBack === 1 ? "" : "s"} will reuse the primary screenshot in back.`
-          : null,
-        mismatched
-          ? `${mismatched} screen${mismatched === 1 ? "" : "s"} use${mismatched === 1 ? "s" : ""} a capture that doesn't match its iPhone Duo display, so it is letterboxed. Capture on that display.`
-          : null,
-      ].filter(Boolean);
-      toast.warning(missing || reusedBack ? "Export includes placeholder screenshots" : "Check these screenshots", {
-        description: details.join(" "),
-        duration: 7000,
-      });
-    }
-
-    // Make sure custom fonts are loaded before snapshot so typography in PNG
-    // matches what's on screen.
-    if (typeof document !== "undefined" && document.fonts && document.fonts.ready) {
-      let timeout: ReturnType<typeof setTimeout> | undefined;
-      try {
-        await Promise.race([
-          (async () => {
-            // fonts.ready only covers faces already requested; explicitly load an
-            // imported font so a not-yet-used face can't export as the fallback.
-            if (fontId === "self-hosted") await document.fonts.load(`64px ${fontFamily}`);
-            await document.fonts.ready;
-          })(),
-          new Promise<never>((_, reject) => {
-            timeout = setTimeout(() => reject(new Error("Font loading timed out")), 15000);
-          }),
-        ]);
-      } catch {
-        throw new Error("The screenshot font could not be loaded. Check the imported font file and connection, then retry.");
-      } finally {
-        clearTimeout(timeout);
-      }
-    }
-
-    const { cW, cH } = canvasSize(state.device, state.orientation);
-    const platform = platformOf(state.device);
-    const zip = new JSZip();
-    const totalUnits = sizes.length * locales.length * currentSlides.length;
-    const totalRenders = locales.length * currentSlides.length;
-    let render = 0;
-    let okCount = 0;
-    let failed = 0;
-    const errors: string[] = [];
-    const incomplete: string[] = [];
-
-    // Render each slide once per locale at canvas resolution, then scale that
-    // one render to every export size. The sizes are all scalings of the same
-    // design, so re-rendering the DOM per size only added time. PNG encoding
-    // runs in workers, so a screen encodes while the next one renders; waiting
-    // for the previous screen first keeps at most one screen's pixels queued.
-    let encoding: Promise<void> = Promise.resolve();
-    for (const locale of locales) {
-      setExportLocaleOverride(locale);
-      await waitForPaint();
-
-      for (let i = 0; i < currentSlides.length; i++) {
-        const slide = currentSlides[i];
-        render += 1;
-        setExporting(`${render}/${totalRenders}`);
-        setExportSlideIndex(i);
-        await waitForPaint();
-        const el = exportRef.current;
-        if (!el) {
-          await encoding;
-          failed += sizes.length;
-          errors.push(`${locale} screen ${i + 1}: render target missing`);
-          continue;
-        }
-        const filename = `${String(i + 1).padStart(2, "0")}-${slide.layout}.png`;
-        const label = `${locale} screen ${i + 1}`;
-        const fail = (e: unknown) => {
-          const msg = e instanceof Error ? e.message : String(e);
-          errors.push(`${label}: ${msg}`);
-          console.error("Export failed", { slideId: slide.id, locale }, e);
-        };
-        let pngs: Promise<Uint8Array[]>;
-        try {
-          const rendered = await captureSlide(el, cW, cH);
-          if (rendered.missingImages > 0) incomplete.push(label);
-          pngs = Promise.all(sizes.map((size) => rendered.toPng(size.w, size.h)));
-        } catch (e) {
-          fail(e);
-          await encoding;
-          failed += sizes.length;
-          continue;
-        }
-        // Attach rejection handling now: this screen can fail while the
-        // previous screen is still encoding.
-        const nextEncoding = pngs.then(
-          (files) => {
-            sizes.forEach((size, index) => {
-              zip.file(`${platform}/${state.device}/${size.w}x${size.h}/${locale}/${filename}`, files[index]);
-            });
-            okCount += sizes.length;
-          },
-          (e) => {
-            fail(e);
-            failed += sizes.length;
-          },
-        );
-        await encoding;
-        encoding = nextEncoding;
-      }
-    }
-    await encoding;
-
-    setExporting("Bundling…");
-
-    if (okCount > 0) {
-      try {
-        const blob = await zip.generateAsync({ type: "blob" });
-        downloadBlob(blob, `${slugify(state.appName)}-${platform}-${state.device}-${stamp()}.zip`);
-      } catch (e) {
-        toast.error("Couldn't bundle export");
-        console.error(e);
-        return;
-      }
-    }
-
-    if (incomplete.length > 0) {
-      toast.warning("Some screenshots may be missing from the export", {
-        description: `${incomplete.slice(0, 3).join(", ")}${incomplete.length > 3 ? "…" : ""}: a screenshot never finished rendering. Check those files, or export again.`,
-        duration: 12000,
-      });
-    }
-
-    const summary = `${locales.length} locale${locales.length === 1 ? "" : "s"} × ${sizes.length} size${sizes.length === 1 ? "" : "s"}`;
-    if (failed === 0) {
-      toast.success(`Exported ${okCount} PNGs (${summary})`);
-    } else if (okCount === 0) {
-      toast.error(`All ${failed} renders failed`, {
-        description: errors.slice(0, 3).join("\n"),
-      });
-    } else {
-      toast.error(`${failed} of ${totalUnits} renders failed`, {
-        description: errors.slice(0, 3).join("\n"),
-      });
-    }
-  }
-
-  async function captureSlide(el: HTMLElement, sourceW: number, sourceH: number) {
-    // html-to-image needs the node at (0,0) and untransformed. Each export size
-    // is a scaled draw of this one render, so aspect ratios that differ by a few
-    // pixels are cover-scaled rather than leaving transparent gutters.
-    const prev = {
-      left: el.style.left,
-      top: el.style.top,
-      position: el.style.position,
-      transform: el.style.transform,
-      transformOrigin: el.style.transformOrigin,
-      zIndex: el.style.zIndex,
-    };
-    el.style.left = "0px";
-    el.style.top = "0px";
-    el.style.position = "absolute";
-    el.style.transform = "none";
-    el.style.transformOrigin = "top left";
-    el.style.zIndex = "-1";
-    try {
-      return await renderSlide(el, sourceW, sourceH);
-    } finally {
-      el.style.left = prev.left || "-99999px";
-      el.style.top = prev.top || "0px";
-      el.style.position = prev.position || "absolute";
-      el.style.transform = prev.transform;
-      el.style.transformOrigin = prev.transformOrigin;
-      el.style.zIndex = prev.zIndex;
-    }
-  }
+  // The toolbar is memoised: these stay the same functions between edits, so
+  // typing on the canvas doesn't re-render its menus.
+  const toolbarActions = React.useMemo(() => ({
+    setAppName: (appName: string) => setState((p) => ({ ...p, appName })),
+    setThemeId: (themeId: string) => setState((p) => ({ ...p, themeId })),
+    setConnectedCanvas: (connectedCanvas: boolean) => setState((p) => ({ ...p, connectedCanvas })),
+    setScene: (scene: Scene | undefined) => setState((p) => ({ ...p, scene })),
+    setFontId: (fontId: ScreenshotFontId) => setState((p) => ({ ...p, fontId })),
+    setImportedFont: (importedFont: ImportedFont) => setState((p) => ({ ...p, fontId: "self-hosted", importedFont })),
+    setLocale: (locale: string) => setState((p) => ({ ...p, locale }), { history: false }),
+    setDevice: (device: Device) =>
+      setState((p) => ({ ...p, device, orientation: validOrientation(device, p.orientation) }), { history: false }),
+    // A Duo orientation is its own deck: switching opens it rather than
+    // re-laying out the current one, so both compositions survive.
+    setOrientation: (orientation: Orientation) =>
+      setState((p) => ({ ...p, orientation, device: deviceForOrientation(p.device, orientation) }), { history: false }),
+    onOpenStyleLab: () => setStyleLabOpen(true),
+    onExport: () => void exportDeck(latestState.current),
+    onResetAll: () => {
+      reset();
+      setActiveSlideId(null);
+      toast.success("Reset all devices to defaults");
+    },
+    onResetDevice: () => {
+      const { device } = latestState.current;
+      resetDevice(device);
+      setActiveSlideId(null);
+      toast.success(`Reset ${device} to defaults`);
+    },
+  }), [setState, exportDeck, reset, resetDevice]);
 
   if (!hydrated || !ready || !framesLoaded) {
     return (
@@ -481,47 +350,22 @@ export function ScreenshotEditor() {
   }
 
   const busy = !!exporting;
-  const exportState = exportProject ?? state;
-  const exportSlides = exportState.slidesByDevice[exportState.device] || [];
-  const exportCanvas = canvasSize(exportState.device, exportState.orientation);
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-background">
       <Toaster position="bottom-center" richColors closeButton />
       <Toolbar
+        {...toolbarActions}
         appName={state.appName}
-        setAppName={(v) => setState((p) => ({ ...p, appName: v }))}
         themeId={state.themeId}
-        setThemeId={(v) => setState((p) => ({ ...p, themeId: v }))}
         connectedCanvas={state.connectedCanvas}
-        setConnectedCanvas={(v) => setState((p) => ({ ...p, connectedCanvas: v }))}
         scene={state.scene}
-        setScene={(scene) => setState((p) => ({ ...p, scene }))}
-        onOpenStyleLab={() => setStyleLabOpen(true)}
         fontId={fontId}
-        setFontId={(v) => setState((p) => ({ ...p, fontId: v }))}
         importedFont={state.importedFont}
-        setImportedFont={(importedFont) => setState((p) => ({ ...p, fontId: "self-hosted", importedFont }))}
         locale={state.locale}
-        setLocale={(v) => setState((p) => ({ ...p, locale: v }), { history: false })}
         locales={state.locales}
         device={state.device}
-        setDevice={(v) => setState((p) => ({ ...p, device: v, orientation: validOrientation(v, p.orientation) }), { history: false })}
         orientation={state.orientation}
-        // A Duo orientation is its own deck: switching opens it rather than
-        // re-laying out the current one, so both compositions survive.
-        setOrientation={(v) => setState((p) => ({ ...p, orientation: v, device: deviceForOrientation(p.device, v) }), { history: false })}
-        onExport={exportAll}
-        onResetAll={() => {
-          reset();
-          setActiveSlideId(null);
-          toast.success("Reset all devices to defaults");
-        }}
-        onResetDevice={() => {
-          resetDevice(state.device);
-          setActiveSlideId(null);
-          toast.success(`Reset ${state.device} to defaults`);
-        }}
         onUndo={undo}
         onRedo={redo}
         canUndo={canUndo}
@@ -530,10 +374,16 @@ export function ScreenshotEditor() {
         savedAt={savedAt}
         saveError={saveError}
         onRetrySave={retrySave}
+        conflict={conflict}
+        onResolveConflict={resolveConflict}
         busy={busy}
       />
 
-      <div inert={busy} aria-busy={busy} className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
+      <div
+        inert={busy}
+        aria-busy={busy}
+        className={cn("relative flex min-h-0 flex-1 flex-col lg:flex-row lg:overflow-hidden", phone ? "overflow-hidden" : "overflow-y-auto")}
+      >
         <aside className="lg:w-72 w-full shrink-0 border-r bg-card lg:max-h-none max-h-64 overflow-hidden">
           <Sidebar
             slides={currentSlides}
@@ -556,7 +406,13 @@ export function ScreenshotEditor() {
           />
         </aside>
 
-        <main className="order-first flex h-[clamp(16rem,55dvh,32rem)] shrink-0 items-stretch overflow-hidden lg:order-none lg:h-auto lg:min-h-0 lg:flex-1">
+        <main
+          className={cn(
+            "order-first flex items-stretch overflow-hidden lg:order-0 lg:h-auto lg:min-h-0 lg:flex-1",
+            // On a phone the canvas takes whatever the screens and the sheet leave.
+            phone ? "min-h-0 flex-1" : "h-[clamp(16rem,55dvh,32rem)] shrink-0",
+          )}
+        >
           {activeSlide && currentSlides.length > 0 ? (
             <PreviewStage
               slides={currentSlides}
@@ -572,8 +428,8 @@ export function ScreenshotEditor() {
               scene={state.scene}
               selectedElement={selectedElement}
               onActiveSlideChange={setActiveSlideId}
-              onLabelChange={(slideId, v) => patchLocalized(slideId, "label", v)}
-              onHeadlineChange={(slideId, v) => patchLocalized(slideId, "headline", v)}
+              onLabelChange={patchLabel}
+              onHeadlineChange={patchHeadline}
               onTextElementTextChange={patchTextElementText}
               onElementChange={patchElementTransform}
               onSelectElement={setSelectedElement}
@@ -587,7 +443,7 @@ export function ScreenshotEditor() {
           )}
         </main>
 
-        <aside className="lg:w-80 w-full shrink-0 border-l bg-card lg:max-h-none max-h-96 overflow-hidden">
+        <InspectorPanel sheet={phone} label="Screen settings" meta={`editing · ${state.locale.toUpperCase()}`}>
           {activeSlide ? (
             <Inspector
               key={`${state.device}:${activeSlide.id}`}
@@ -596,6 +452,7 @@ export function ScreenshotEditor() {
               orientation={state.orientation}
               theme={theme}
               locale={state.locale}
+              embedded={phone}
               appIcon={state.appIcon}
               onAppIconChange={(appIcon) => setState((p) => ({ ...p, appIcon }))}
               selectedElementId={
@@ -617,7 +474,7 @@ export function ScreenshotEditor() {
               <p className="text-xs">Screen settings will appear here once you add or select one.</p>
             </div>
           )}
-        </aside>
+        </InspectorPanel>
       </div>
 
       <StyleLab
@@ -645,53 +502,7 @@ export function ScreenshotEditor() {
         }
       />
 
-      <div
-        aria-hidden
-        style={{
-          position: "absolute",
-          left: -99999,
-          top: 0,
-          pointerEvents: "none",
-        }}
-      >
-        {exportSlides.length > 0 && (
-          <div
-            ref={exportRef}
-            style={{
-              width: exportCanvas.cW,
-              height: exportCanvas.cH,
-              overflow: "hidden",
-              position: "absolute",
-              left: -99999,
-              top: 0,
-            }}
-          >
-            <div
-              style={{
-                position: "absolute",
-                left: -exportSlideIndex * exportCanvas.cW,
-                top: 0,
-                width: exportCanvas.cW * exportSlides.length,
-                height: exportCanvas.cH,
-              }}
-            >
-              <DeckCanvas
-                slides={exportSlides}
-                device={exportState.device}
-                orientation={exportState.orientation}
-                theme={themeById(exportState.themeId)}
-                locale={exportLocaleOverride ?? exportState.locale}
-                appName={exportState.appName}
-                appIcon={exportState.appIcon}
-                fontFamily={screenshotFontFamily(exportState.fontId)}
-                connectedCanvas={exportState.connectedCanvas}
-                scene={exportState.scene}
-                hideEmpty
-              />
-            </div>
-          </div>
-        )}
-      </div>
+      {exportLayer}
     </div>
   );
 }
@@ -712,14 +523,16 @@ function isTextEditable(target: HTMLElement | null) {
 // embeds @font-face rules it finds in document.styleSheets, while a <style>
 // cloned into the export SVG would point at a URL the SVG image can't load.
 function useImportedFontFace(font: ImportedFont | undefined) {
+  const src = font?.src;
+  const format = font?.format;
   React.useEffect(() => {
-    if (!font) return;
+    if (!src || !format) return;
     const style = document.createElement("style");
     style.dataset.importedScreenshotFont = "";
-    style.textContent = `@font-face { font-family: "${IMPORTED_FONT_FAMILY}"; src: url("${font.src}") format("${font.format}"); font-display: block; }`;
+    style.textContent = `@font-face { font-family: "${IMPORTED_FONT_FAMILY}"; src: url("${src}") format("${format}"); font-display: block; }`;
     document.head.appendChild(style);
     return () => style.remove();
-  }, [font?.src, font?.format]);
+  }, [src, format]);
 }
 
 // Measures any Apple bezels the user added to public/frames/ before the
@@ -754,10 +567,4 @@ function useFrameAssets() {
     return () => { cancelled = true; };
   }, []);
   return loaded;
-}
-
-function stamp() {
-  const d = new Date();
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`;
 }

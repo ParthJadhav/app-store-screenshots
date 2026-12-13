@@ -19,6 +19,8 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: npx playwright install chrome --with-deps
       - run: bun run typecheck
+      - run: bun run lint
+      - run: bun run test:unit
       - run: bun run build
       - run: bun run test:e2e
       - run: SCREENSHOTS_E2E_PRODUCTION=1 bun run test:e2e

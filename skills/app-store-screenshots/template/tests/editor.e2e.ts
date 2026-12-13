@@ -152,6 +152,8 @@ test('keyboard screen reorder keeps the selected screen and has a separate undo 
   await handle.press('Space');
   await expect(handle).toHaveAttribute('aria-pressed', 'true');
   await expect(screen.getByRole('status')).toContainText(/First was (picked up|moved over droppable area First)/);
+  // dnd-kit starts listening for arrow keys a tick after it announces the pick-up.
+  await new Promise(resolve => setTimeout(resolve, 150));
   await browser.keyboard.press('ArrowDown');
   await expect(screen.getByRole('status')).toContainText('over droppable area Second');
   await browser.keyboard.press('Space');

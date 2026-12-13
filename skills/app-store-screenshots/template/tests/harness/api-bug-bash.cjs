@@ -70,6 +70,17 @@ async function check(name, run) { await run(); console.log('PASS', name); passed
       assert.equal((await post('/api/project',original,{'if-match':revision})).status,412);
       assert.equal((await post('/api/project',original,{'if-match':current.headers.get('etag')})).status,200);
     });
+    await check('the revision hint matches the project ETag and changes with every write', async () => {
+      const revision = async () => { const r = await fetch(base + '/api/project/revision'); assert.equal(r.status,200); assert.equal(r.headers.get('cache-control'),'no-store'); return (await r.json()).revision; };
+      const before = await fetch(projectURL);
+      assert.equal(await revision(), before.headers.get('etag'));
+      const written = await post('/api/project',{...original,appName:'Revision probe'},{'if-match':before.headers.get('etag')});
+      assert.equal(written.status,200);
+      assert.equal(await revision(), written.headers.get('etag'));
+      assert.notEqual(written.headers.get('etag'), before.headers.get('etag'));
+      assert.equal((await fetch(base + '/api/project/revision',{method:'POST'})).status,405);
+      assert.equal((await post('/api/project',original,{'if-match':written.headers.get('etag')})).status,200);
+    });
     await check('truncated, forged, malformed base64 and wrong-type uploads are rejected', async () => {
       for (const data of [null, {}, {dataUrl:'data:image/png;base64,iVBORw0KGgo='}, {dataUrl:'data:image/jpeg;base64,/9j/'},
         {dataUrl:'data:image/png;base64,iVBORw0K!Ggo='}, {dataUrl:'data:text/html;base64,SGk='}]) {

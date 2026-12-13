@@ -116,6 +116,9 @@ cp public/app-icon.png "$PRESERVE_DIR/app-icon.png" 2>/dev/null || true
 
 # 3. Copy the current template over the old UI implementation.
 cp -R "<SKILL_DIR>/template/." "$PWD/"
+# The editor now uses Tailwind 4, configured in src/app/globals.css. The old
+# Tailwind 3 config is in the backup and would only mislead if left behind.
+rm -f tailwind.config.ts tailwind.config.js
 cp app-store-screenshots.json "$BACKUP_DIR/template-app-store-screenshots.json" 2>/dev/null || true
 
 # 4. Restore preserved user state/assets over template samples.
@@ -811,7 +814,7 @@ The current editor saves `schemaVersion: 3` (v3 adds the iPhone Duo and creative
 4. Keeps pre-v2 decks in isolated-screen mode by setting `connectedCanvas: false`, so already-clipped phones or captions do not suddenly appear in neighboring exports.
 5. Lets the user opt into connected crops with the toolbar's Connected/Isolated control when they are ready to use cross-screen placement.
 6. Saves the upgraded state back to `app-store-screenshots.json` and `localStorage` only after the file endpoint has loaded successfully, so stale browser cache cannot overwrite the canonical project file during dev-server restarts.
-7. Detects newer disk revisions before autosaving. If another tab or an agent edits the project, keep unsaved work open and export or copy it before reloading; do not force a stale save over the newer file.
+7. Detects newer disk revisions before autosaving. An open editor with nothing unsaved reloads `app-store-screenshots.json` within a few seconds of it changing, so an agent's edit shows up without a manual refresh and the replaced project stays one Undo away. An editor with unsaved work is never replaced: its save is refused and the user picks **Load disk version** or **Keep mine** in the toolbar. That choice belongs to the user; as an agent, do not force a stale save over the newer file.
 
 There are two migration modes:
 
@@ -829,8 +832,9 @@ project/
 ├── package.json
 ├── tsconfig.json
 ├── next.config.mjs
-├── tailwind.config.ts
-├── postcss.config.mjs
+├── postcss.config.mjs           # Tailwind 4 through @tailwindcss/postcss
+├── eslint.config.mjs
+├── vitest.config.mts
 ├── components.json              # ShadCN config (for future `shadcn add`)
 ├── public/
 │   ├── mockup.png               # iPhone bezel (do NOT replace without re-measuring PHONE_SCREEN)
@@ -841,20 +845,26 @@ project/
     ├── app/
     │   ├── layout.tsx           # Font + root layout
     │   ├── page.tsx             # Renders <ScreenshotEditor />
-    │   └── globals.css          # Tailwind + ShadCN tokens
+    │   ├── icon.svg             # Browser tab icon
+    │   └── globals.css          # Tailwind 4 theme (@theme), ShadCN tokens, canvas handle styles
     ├── components/
     │   ├── editor/
-    │   │   ├── screenshot-editor.tsx   # Top-level editor (state, autosave, export)
+    │   │   ├── screenshot-editor.tsx   # Top-level editor (state, selection, keyboard shortcuts)
+    │   │   ├── use-deck-export.tsx     # Export bundle: hidden full-size canvas → PNGs → zip
     │   │   ├── toolbar.tsx             # Platform tabs, device select, theme, font, locale, undo/redo, export
-    │   │   ├── sidebar.tsx             # Screen list with @dnd-kit reordering
+    │   │   ├── sidebar.tsx             # Screen list with @dnd-kit reordering; long decks draw only nearby thumbnails
     │   │   ├── slide-thumb.tsx         # Draggable screen card
-    │   │   ├── preview-stage.tsx       # ResizeObserver-scaled connected canvas
+    │   │   ├── preview-stage.tsx       # ResizeObserver-scaled connected canvas, wheel/pinch zoom
     │   │   ├── inspector.tsx           # Right-pane controls for active slide
+    │   │   ├── inspector-panel.tsx     # Inspector container: side panel, or a bottom sheet on phones
     │   │   ├── screenshot-picker.tsx   # File drop + picker
     │   │   ├── background-controls.tsx # Per-slide theme / alternate / custom background
     │   │   ├── font-importer.tsx       # Hidden input behind the toolbar's "Import font…"
     │   │   ├── image-element-canvas.tsx # Image overlay content (+ create-image-mask.ts edge fade)
     │   │   ├── slide-canvas.tsx        # Data-driven screen/deck renderer (all layouts)
+    │   │   ├── movable.tsx             # Drag / resize / rotate wrapper: centre snapping, touch handles
+    │   │   ├── editable-text.tsx       # Inline canvas copy editing
+    │   │   ├── canvas-guides.tsx       # Screen outlines and creative safe-area guides (never exported)
     │   │   └── device-frames.tsx       # Phone, IPad, AppleTV, AppleWatch, CarPlayScreen, MacWindow, Android
     │   └── ui/                         # Minimal ShadCN primitives (button, select, etc.)
     └── lib/
@@ -864,9 +874,12 @@ project/
         ├── layouts.ts                  # Layout names and default element placements
         ├── defaults.ts                 # Initial slide decks per device
         ├── types.ts                    # Slide / ProjectState / Theme types
-        ├── storage.ts                  # useProject() — autosave + undo/redo history
+        ├── storage.ts                  # useProject() — autosave, undo/redo history, live reload from disk
+        ├── project-file.ts             # Server side: project file path, read and revision
+        ├── placement.ts                # Pure geometry: clamping, centre snapping, nudging, rotation steps
+        ├── sheet.ts                    # Pure geometry: the phone inspector sheet's stops and where a drag settles
         ├── project-schema.ts           # Project JSON validation and migration on load
-        ├── image-cache.ts              # preloadImages + img() helper
+        ├── image-cache.ts              # preloadImages + img() helper + useImageCache()
         ├── contrast.ts                 # Readable caption colours on custom backgrounds
         ├── export-render.ts            # Slide → PNG; waits for every screenshot to paint
         └── utils.ts                    # cn() helper

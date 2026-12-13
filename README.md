@@ -32,15 +32,16 @@ Example screenshots generated with this skill were accepted for [Bloom Coffee Sh
 - **Device controls** – Add a device or a second display in the inspector. Remove it beside the screenshot picker or select it on the canvas and press Delete. Undo restores the layer. Use ⌘/Ctrl + Delete to remove a whole screen.
 - **Connected canvas** - view the whole screenshot strip at once, drag elements across screen boundaries, then export each screen as a precise crop.
 - **Isolated mode** - preserve legacy decks where offscreen elements should not leak into neighboring exports.
-- **Screen sidebar** - add, select, and drag-to-reorder screens with live thumbnails.
-- **Inspector** - edit layout, labels, headlines, screenshots, element stacking, and transforms from the right panel. A **Copy ideas** menu next to the headline drops in a proven formula to rewrite.
+- **Canvas controls** - zoom with Ctrl/⌘ + scroll or a pinch, nudge the selection with the arrow keys, snap to the screen's centre line while dragging (Alt places freely), and hold Shift to rotate in 15° steps. On touch screens, tap to select, then drag or resize with finger-sized handles.
+- **Screen sidebar** - add, select, and drag-to-reorder screens with live thumbnails; long decks only draw the thumbnails near view.
+- **Inspector** - edit layout, labels, headlines, screenshots, element stacking, and transforms from the right panel. A **Copy ideas** menu next to the headline drops in a proven formula to rewrite. On a phone it docks under the canvas as a bottom sheet.
 - **Theme picker** - switch palette presets from the toolbar, including one preset per named style.
 - **Style Lab** - see four complete looks for your deck side by side (palette, type, layout rhythm and scene), keep the parts you like with Colors/Type/Layout/Scene locks, shuffle or remix the rest, save favourites, apply one as a single undoable edit, and export a comparison image.
 - **Scene Playground** - restyle every screen at once: backdrops (gradient, solid, aurora, spotlight, grid, dots, ruled) that can flow across the whole strip, decorations, device shadow, glow and 3D tilt, and headline weight, case and alignment.
 - **Magnifier** - add a loupe to any screen that zooms into one detail of its screenshot; aim it on a thumbnail, set the zoom and shape, and drag it anywhere.
 - **Platform switcher** - iOS, Mac, and Android tabs keep every deck side by side while sharing the same editor workflow.
 - **Device selector** - iPhone, iPad, iPhone Duo outer and inner, Apple Vision Pro, Apple TV, Apple Watch, CarPlay, and App Store creative assets under iOS; Android phone, Android tablets, and the feature graphic under Android. The Mac tab is a single 16:10 Mac deck.
-- **Autosave** - writes to disk through `/api/project`, mirrors to `localStorage`, and detects newer disk revisions before overwriting work from another tab or agent. Failed saves can be retried; unsaved edits trigger a warning before leaving.
+- **Autosave** - writes to disk through `/api/project`, mirrors to `localStorage`, and detects newer disk revisions before overwriting work from another tab or agent. An idle editor reloads when the project file changes on disk, so agent edits appear live; if you have unsaved work you choose which version to keep. Failed saves can be retried; unsaved edits trigger a warning before leaving.
 - **Export bundle** - downloads a zip organized by platform, device, resolution, and locale.
 
 Tip: when capturing source iPhone screenshots, the 6.1-inch simulator is usually the easiest starting point because it reduces manual image adjustment inside the frames.
@@ -295,7 +296,8 @@ For headlines, `skills/app-store-screenshots/copy-ideas.md` has formulas per sli
 | Next.js | Dev server and app shell |
 | React | Editor UI |
 | TypeScript | Project and slide state safety |
-| Tailwind CSS | Styling |
+| zod | Project file validation |
+| Tailwind CSS 4 | Styling |
 | shadcn/ui + Radix | Controls, dialogs, selects, tooltips |
 | html-to-image | Exact PNG rendering |
 | JSZip | Bundle downloads |
