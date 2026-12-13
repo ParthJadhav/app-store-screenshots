@@ -108,7 +108,7 @@ export function Sidebar({
       <div className="p-3 max-lg:py-2 lg:border-b">
         <h2 className="text-sm font-semibold">Screens</h2>
         <p className="text-xs text-muted-foreground">
-          {slides.length} screen{slides.length === 1 ? "" : "s"} · {DEVICES[device].platform === "harmonyos" ? "3–5 for AppGallery" : "drag to reorder"}
+          {slides.length} screen{slides.length === 1 ? "" : "s"} · drag to reorder
         </p>
       </div>
 

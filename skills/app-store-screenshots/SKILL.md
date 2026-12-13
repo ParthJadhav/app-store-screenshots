@@ -1,6 +1,6 @@
 ---
 name: app-store-screenshots
-description: Use when building App Store or Google Play screenshot pages, generating exportable marketing screenshots for iOS, visionOS, macOS, Android or HarmonyOS apps, or scaffolding a screenshot editor with Next.js. Triggers on app store, mac app store, play store, screenshots, marketing assets, html-to-image, phone mockup, mac mockup, android screenshots, feature graphic.
+description: Use when building App Store or Google Play screenshot pages, generating exportable marketing screenshots for iOS, visionOS, macOS, or Android apps, or scaffolding a screenshot editor with Next.js. Triggers on app store, mac app store, play store, screenshots, marketing assets, html-to-image, phone mockup, mac mockup, android screenshots, feature graphic.
 ---
 
 # App Store & Google Play Screenshots Generator
@@ -14,7 +14,7 @@ Scaffold a pre-built Next.js + ShadCN editor that lets the user design and expor
 - Cross-screen mockups: phone/device frames, captions, and layered elements can be moved across adjacent screens, then exported as clipped crops
 - Drop-target screenshot picker (file → saved to `public/screenshots/uploaded/<hash>.png`)
 - Auto-save to **`app-store-screenshots.json`** at the project root (git-trackable) + `localStorage` mirror
-- Easy iOS ↔ Mac ↔ Android ↔ HarmonyOS platform switch — separate slide decks live side by side
+- Easy iOS ↔ Mac ↔ Android platform switch — separate slide decks live side by side
 - One-click bulk PNG export at every Apple/Google-required resolution via `html-to-image`
 - Light/dark variant toggle per slide, a toolbar theme picker (one palette preset per named style), locale select
 - A **Copy ideas** menu next to the headline field with formulas for hero, differentiator, feature, proof, and closer slides
@@ -29,7 +29,6 @@ Supported devices out of the box:
 - **iPhone Duo** outer and inner displays, each in portrait and landscape (four decks) — Apple App Store; see "iPhone Duo" under Step 5
 - **App Store creative assets**: universal 5244×2950, product page header 3840×1646, search results 3:2 — Apple App Store; see "App Store creative assets" under Step 5
 - **Apple Vision Pro** (3840×2160) — visionOS capture without a bezel
-- **HarmonyOS** (1080×1920 portrait or 1920×1080 landscape) — AppGallery
 - **Apple TV** (landscape, 4K + HD) — Apple App Store
 - **Apple Watch** (portrait, every Ultra/Series size) — Apple App Store
 - **CarPlay** (landscape head unit) — uploaded into the **iPhone** slot; see "Apple TV, Apple Watch and CarPlay" under Step 5
@@ -143,7 +142,7 @@ const path = require("path");
 
 const PROJECT_FILE = "app-store-screenshots.json";
 const DEFAULT_LOCALE = "en";
-const DEVICE_KEYS = ["iphone", "ipad", "duo-outer", "duo-outer-landscape", "duo-inner", "duo-inner-landscape", "tvos", "visionos", "harmony-phone", "harmony-landscape", "watchos", "carplay", "mac", "android", "android-7", "android-10", "feature-graphic", "creative-universal", "creative-header", "creative-search"];
+const DEVICE_KEYS = ["iphone", "ipad", "duo-outer", "duo-outer-landscape", "duo-inner", "duo-inner-landscape", "tvos", "visionos", "watchos", "carplay", "mac", "android", "android-7", "android-10", "feature-graphic", "creative-universal", "creative-header", "creative-search"];
 const LAYOUTS = ["hero", "device-bottom", "device-top", "two-devices", "no-device", "split-landscape", "feature-graphic"];
 
 function readJson(file) {
@@ -291,6 +290,7 @@ if (state.slidesByDevice && typeof state.slidesByDevice === "object") {
   for (const [device, slides] of Object.entries(state.slidesByDevice)) {
     // The editor only accepts known device decks; the backup keeps the original.
     if (!DEVICE_KEYS.includes(device)) {
+      state.archivedDecks = { ...state.archivedDecks, [device]: slides };
       delete state.slidesByDevice[device];
       continue;
     }
@@ -388,14 +388,14 @@ Ask the user these. Do not proceed until you have answers:
 
 ### Optional
 
-6. **Target stores** — Apple App Store, Mac App Store, Google Play, AppGallery, or a mix? Determines which platform decks to seed.
+6. **Target stores** — Apple App Store, Mac App Store, Google Play, or a mix? Determines which platform decks to seed.
 7. **iPad / Mac / Android tablet screenshots** — If yes, what sizes and orientations?
 8. **Vision Pro / Apple TV / Apple Watch / CarPlay** — Does the app have a visionOS, tvOS or watchOS app, or CarPlay support? Each gets its own deck.
 9. **iPhone Duo** — Does the app support iPhone Duo? If so, read `iphone-duo.md` before planning. Ask: what does the app do differently on the inner display (two panes, sidebar, wider grid)? Which displays and orientations have their own layout? Do they have simulator captures from each display at the exact sizes? Apple's bezels for iPhone, iPad, Watch, TV, Mac and iPhone Duo ship with the template (see Step 5); ask only whether they want a different finish.
-10. **App Store creative assets** — Do they want a product page header / search results asset? Default to one universal 5244×2950 asset; offer separate header and search assets when they need motion or different compositions. Ask for a short brand line for each; don't reuse a screenshot headline.
+10. **App Store creative assets** — Do they want a product page header / search results asset? Default to one universal 5244×2950 asset; offer separate header and search assets only if they need different compositions. Ask for a short brand line for each; don't reuse a screenshot headline.
 11. **Feature Graphic** — Want a 1024×500 Play Store banner too?
 12. **Localized screenshots** — Languages? (e.g. en, de, es, pt, ja, ar, he)
-13. **Number of slides** — Apple allows up to 10, Google Play up to 8. For HarmonyOS phones and tablets, plan 3–5.
+13. **Number of slides** — Apple allows up to 10, Google Play up to 8.
 14. **Brand colors / font** — If they want a custom theme beyond the built-in presets.
     - If the current lookup produced `brand-kit/BRAND.md`, offer its colors and fonts as that theme instead of asking from scratch. Check the colors against "Typography contrast & legibility" in `style-prompts/_QUALITY_BAR.md` first: a site's link or button color can be too light for headline text.
 15. **Additional instructions** — Anything specific.
@@ -735,16 +735,14 @@ Every Apple TV and Apple Watch size below was read from App Store Connect's own 
 | `creative-header` | 3840×1646 | Product page header |
 | `creative-search` | 3840×2560 and 1920×1280 | Search results (any 3:2 from 1920×1280 to 3840×2560) |
 
-- For motion, use the separate header or search deck and choose **Preview motion** for the active screen and locale. Check the entire loop for clipped art before **Download MP4** (silent H.264, 6 seconds, 30 fps, 3840×1646 header or 1920×1280 search). Keep the PNG bundle. Universal is static only.
-- For stills, recommend the universal asset first. Use separate header and search assets only when the universal crops don't give enough control.
+- Recommend the universal asset first. Use separate header and search assets only when the universal crops don't give enough control.
 - Default layouts sit inside the **art safe area** measured from Apple's own templates (universal x 1921–3323, y 660–1622; header x 1097–2743, y 493–1154; search x 836–3004, y 765–1795). The backdrop fills the rest. Keep the message and focal art inside the green safe-area guide. For the universal asset, the dashed header and search crops and the bottom-left previews are **estimates** (Apple doesn't publish the crop): tell the user to confirm in App Store Connect's Preview tool. Guides never export.
 - Creatives share the deck's theme, font, scene, overlays and text elements. They are not the fixed Play Store feature graphic. Write one short brand line per creative; never paste a long screenshot headline.
 - Creative assets are optional. They are reviewed through App Store Connect, separate from screenshots and from editorial artwork. Don't promise instant swaps, and don't upload or submit anything for the user.
 
-### Vision Pro, HarmonyOS and Android captures
+### Vision Pro and Android captures
 
 - For Apple Vision Pro, choose **iOS → Apple Vision Pro** (`visionos`). Use a real 3840×2160 view from visionOS. Keep the spatial context visible and use a short line beside the capture. The editor shows the capture without a headset bezel.
-- For AppGallery, choose **HarmonyOS**. Use matching captures in the separate `harmony-phone` and `harmony-landscape` decks. Export 3–5 PNGs in the requested orientation, 1080×1920 or 1920×1080. Check each file against the [AppGallery limits](https://developer.huawei.com/consumer/en/doc/app/agc-help-app-visual-asset-spec-0000002277607976/) before delivery.
 - Prefer native Android captures. When asked to reuse iOS captures, preserve the originals. If requested, trim only the measured status bar on a copy. Never stretch the UI or transplant iPhone transforms into the Android deck. The frame fits the whole capture and may leave margins. Check the exported crop for system chrome, headline overlap and lost controls in every locale.
 
 ### Mac
@@ -885,7 +883,7 @@ When you finish scaffolding, **start the dev server** (`bun dev` / `pnpm dev` / 
    bun dev       # → http://localhost:3000
    ```
    Substitute `pnpm` / `yarn` / `npm run` as appropriate for what was detected in Step 2.
-3. Which platforms have starter decks seeded (iOS, Mac, Android, HarmonyOS, or a mix).
+3. Which platforms have starter decks seeded (iOS, Mac, Android, or a mix).
 4. Any user-supplied screenshots that didn't match the expected filenames (so they can rename or use the in-editor drop target).
 5. Point them at the **Export bundle** button once they're happy with the layouts.
 6. **Invite further edits:** say something like _"Feel free to ask me to make any changes you'd like to the screenshots — copy, layout, palette, anything. I can iterate with you."_

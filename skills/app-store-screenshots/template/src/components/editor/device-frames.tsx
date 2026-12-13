@@ -55,7 +55,7 @@ function Phone({ src, style, hideEmpty }: FrameProps) {
   );
 }
 
-// Show spatial and AppGallery captures directly, without a hardware bezel.
+// Show spatial captures directly, without a hardware bezel.
 function Capture({ src, style, hideEmpty }: FrameProps) {
   const resolved = img(src);
   return (
@@ -498,8 +498,6 @@ const BUILT_IN_FRAMES: Record<Exclude<Device, DuoDevice>, FrameComponent | Recor
   iphone: Phone,
   ipad: IPad,
   visionos: Capture,
-  "harmony-phone": Capture,
-  "harmony-landscape": Capture,
   tvos: AppleTV,
   watchos: AppleWatch,
   carplay: CarPlayScreen,

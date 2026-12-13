@@ -123,8 +123,6 @@ const BUILT_IN_FRAMES: Record<Exclude<Device, DuoDevice>, BuiltInFrame | Record<
   // above or below it on the 16:10 canvas.
   mac: { aspect: FRAME_ASPECT.mac, fit: { height: 0.58, clamp: 0.86, smallClamp: 0.46 }, bezel: "mac", fillFromTop: true },
   visionos: { aspect: 16 / 9, fit: { height: 0.58, clamp: 0.58, smallClamp: 0.48 } },
-  "harmony-phone": { aspect: 9 / 16, fit: { height: 0.66, clamp: 0.7, smallClamp: 0.52 } },
-  "harmony-landscape": { aspect: 16 / 9, fit: { height: 0.58, clamp: 0.58, smallClamp: 0.48 } },
   android: { aspect: FRAME_ASPECT.android, fit: { height: 0.67, clamp: 0.82, smallClamp: 0.58, smallHeight: 0.62 } },
   "android-7": TABLET_FRAME,
   "android-10": TABLET_FRAME,

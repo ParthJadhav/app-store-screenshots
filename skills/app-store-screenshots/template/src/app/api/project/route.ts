@@ -2,7 +2,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { projectValidationError } from "@/lib/project-schema";
+import { archiveRetiredDecks, projectValidationError } from "@/lib/project-schema";
 import { rejectCrossSiteWrite } from "@/lib/request-guard";
 import { readJsonBody } from "@/lib/request-body";
 
@@ -20,7 +20,7 @@ let writes: Promise<unknown> = Promise.resolve();
 export async function GET() {
   try {
     const raw = await fs.readFile(filePath(), "utf8");
-    const parsed = JSON.parse(raw);
+    const parsed = archiveRetiredDecks(JSON.parse(raw));
     const validationError = projectValidationError(parsed);
     if (validationError) throw new Error(validationError);
     return NextResponse.json({ ok: true, state: parsed }, { headers: { ETag: revision(raw), "Cache-Control": "no-store" } });

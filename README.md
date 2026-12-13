@@ -38,7 +38,7 @@ Example screenshots generated with this skill were accepted for [Bloom Coffee Sh
 - **Style Lab** - see four complete looks for your deck side by side (palette, type, layout rhythm and scene), keep the parts you like with Colors/Type/Layout/Scene locks, shuffle or remix the rest, save favourites, apply one as a single undoable edit, and export a comparison image.
 - **Scene Playground** - restyle every screen at once: backdrops (gradient, solid, aurora, spotlight, grid, dots, ruled) that can flow across the whole strip, decorations, device shadow, glow and 3D tilt, and headline weight, case and alignment.
 - **Magnifier** - add a loupe to any screen that zooms into one detail of its screenshot; aim it on a thumbnail, set the zoom and shape, and drag it anywhere.
-- **Platform switcher** - iOS, Mac, Android, and HarmonyOS tabs keep every deck side by side while sharing the same editor workflow.
+- **Platform switcher** - iOS, Mac, and Android tabs keep every deck side by side while sharing the same editor workflow.
 - **Device selector** - iPhone, iPad, iPhone Duo outer and inner, Apple Vision Pro, Apple TV, Apple Watch, CarPlay, and App Store creative assets under iOS; Android phone, Android tablets, and the feature graphic under Android. The Mac tab is a single 16:10 Mac deck.
 - **Autosave** - writes to disk through `/api/project`, mirrors to `localStorage`, and detects newer disk revisions before overwriting work from another tab or agent. Failed saves can be retried; unsaved edits trigger a warning before leaving.
 - **Export bundle** - downloads a zip organized by platform, device, resolution, and locale.
@@ -209,8 +209,6 @@ Each iPhone Duo display and orientation has its own deck, so portrait and landsc
 
 ### App Store creative assets
 
-For a [looping creative](https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications/), choose **Creative: header** or **Creative: search**, select a screen and locale, then choose **Preview motion** in Screen settings. **Breathe** gently zooms the composition. **Drift** moves it in a small oval. Check edge crops, then choose **Download MP4** for a silent six-second loop at 30 fps (3840 × 1646 header or 1920 × 1280 search). Encoding runs locally and needs browser H.264 support. **Export bundle** still makes PNGs, including the static universal asset.
-
 | Asset | Resolution |
 |-------|------------|
 | Universal (header + search results) | 5244 x 2950 |
@@ -219,11 +217,9 @@ For a [looping creative](https://developer.apple.com/help/app-store-connect/refe
 
 Creative assets use the deck's theme, font, scene and editable copy, with layouts kept inside the art safe area measured from Apple's templates. The editor shows non-exporting safe-area guides and, for the universal asset, estimated header and search crops with live previews. Check final placement in App Store Connect's Preview tool.
 
-### Apple Vision Pro and HarmonyOS
+### Apple Vision Pro
 
 Choose **iOS → Apple Vision Pro** for a [3840 × 2160 spatial capture](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/). The editor presents the view without a hardware bezel.
-
-The **HarmonyOS** tab keeps portrait (1080 × 1920) and landscape (1920 × 1080) designs separate. Pick an orientation and export each deck from its own canvas. [AppGallery](https://developer.huawei.com/consumer/en/doc/app/agc-help-app-visual-asset-spec-0000002277607976/) specifies 3–5 phone or tablet screenshots and a 5 MB limit per PNG.
 
 ### Mac App Store
 
