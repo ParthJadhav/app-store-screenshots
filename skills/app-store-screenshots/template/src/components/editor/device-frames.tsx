@@ -548,7 +548,7 @@ function EmptySlot() {
           boxSizing: "border-box",
         }}
       >
-        Drop a screenshot here
+        Choose a screenshot in settings
       </div>
     </div>
   );

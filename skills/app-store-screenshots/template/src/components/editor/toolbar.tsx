@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { AlertTriangle, Check, Cloud, Download, FlaskConical, Redo2, RotateCcw, Undo2, UnfoldHorizontal, Upload } from "lucide-react";
+import { AlertTriangle, Check, Cloud, Download, FlaskConical, Redo2, RotateCcw, SlidersHorizontal, Undo2, UnfoldHorizontal, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -74,6 +74,7 @@ type Props = {
 export function Toolbar(props: Props) {
   const platform = platformOf(props.device);
   const hasLandscape = supportsLandscape(props.device);
+  const [toolsOpen, setToolsOpen] = React.useState(false);
   const [resetOpen, setResetOpen] = React.useState(false);
 
   const lastByPlatform = React.useRef<Record<Platform, Device>>(
@@ -98,168 +99,174 @@ export function Toolbar(props: Props) {
     id === "self-hosted" && props.importedFont?.name ? props.importedFont.name : SCREENSHOT_FONTS[id].name;
 
   return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 border-b bg-card/40 px-4 py-2">
+    <div className="flex max-h-[65dvh] shrink-0 flex-wrap items-center gap-1.5 overflow-y-auto border-b bg-card/40 px-3 py-2">
       <Input
         value={props.appName}
         onChange={(e) => props.setAppName(e.target.value)}
-        className="h-8 w-36 border-dashed text-sm font-semibold focus-visible:border-input focus-visible:border-solid focus-visible:bg-background"
+        className="h-8 w-[72px] grow md:w-28 md:grow-0 2xl:w-36 border-dashed text-sm font-semibold focus-visible:border-input focus-visible:border-solid focus-visible:bg-background"
         placeholder="App name"
         aria-label="App name"
         title="App name (click to edit)"
         disabled={props.busy}
       />
 
-      <span aria-hidden className="mx-1 h-5 w-px bg-border" />
-
-      <Button
-        type="button"
-        variant={props.connectedCanvas ? "secondary" : "outline"}
-        size="sm"
-        className="h-8 gap-1.5 px-2 text-xs"
-        onClick={() => props.setConnectedCanvas(!props.connectedCanvas)}
-        aria-pressed={props.connectedCanvas}
-        title={
-          props.connectedCanvas
-            ? "Connected canvas enabled"
-            : "Isolated screens; turn on to let elements cross screen edges"
-        }
-        disabled={props.busy}
-      >
-        <UnfoldHorizontal className="h-3.5 w-3.5" />
-        {props.connectedCanvas ? "Connected" : "Isolated"}
+      <Button type="button" variant={toolsOpen ? "secondary" : "outline"} size="sm"
+        className="h-8 gap-1.5 px-2 md:hidden" onClick={() => setToolsOpen(!toolsOpen)}
+        aria-expanded={toolsOpen} aria-controls="project-tools">
+        <SlidersHorizontal /> <span className="max-[360px]:sr-only">Tools</span>
       </Button>
+      <div id="project-tools" className={`${toolsOpen ? "flex" : "hidden"} order-last w-full flex-wrap items-center gap-1.5 border-t pt-2 md:contents`}>
+        <span aria-hidden className="mx-1 hidden h-5 w-px bg-border md:block" />
 
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        className="h-8 gap-1.5 px-2 text-xs"
-        onClick={props.onOpenStyleLab}
-        disabled={props.busy}
-        title="Style Lab: try complete looks for this deck side by side"
-      >
-        <FlaskConical className="h-3.5 w-3.5" />
-        Style Lab
-      </Button>
-      <ScenePlayground scene={props.scene} theme={activeTheme} disabled={props.busy} straightDevices={staysStraight(props.device)} onChange={props.setScene} />
-
-      <Select value={activeTheme.id} onValueChange={props.setThemeId} disabled={props.busy}>
-        <SelectTrigger className="h-8 w-40 text-xs" title="Theme" aria-label="Theme">
-          <SelectValue>
-            <ThemeOption theme={activeTheme} />
-          </SelectValue>
-        </SelectTrigger>
-        <SelectContent>
-          {Object.values(THEMES).map((theme) => (
-            <SelectItem key={theme.id} value={theme.id}>
-              <ThemeOption theme={theme} />
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-
-      <Select
-        value={props.fontId}
-        onValueChange={(fontId) => {
-          if (fontId === IMPORT_FONT_ACTION) fontImporter.current?.open();
-          else props.setFontId(fontId as ScreenshotFontId);
-        }}
-        disabled={props.busy || importingFont}
-      >
-        <SelectTrigger className="h-8 w-36 text-xs" title="Screenshot font" aria-label="Screenshot font">
-          <SelectValue placeholder="Font">
-            <span className="truncate">{importingFont ? "Importing font…" : fontLabel(props.fontId)}</span>
-          </SelectValue>
-        </SelectTrigger>
-        <SelectContent>
-          {fontIds.map((id) => (
-            <SelectItem key={id} value={id}>
-              <span style={{ fontFamily: screenshotFontFamily(id) }}>{fontLabel(id)}</span>
-            </SelectItem>
-          ))}
-          <SelectSeparator />
-          <SelectItem value={IMPORT_FONT_ACTION}>
-            <span className="flex items-center gap-1.5">
-              <Upload className="h-3.5 w-3.5" />
-              {props.importedFont ? "Replace imported font…" : "Import font…"}
-            </span>
-          </SelectItem>
-        </SelectContent>
-      </Select>
-      <FontImporter ref={fontImporter} onImported={props.setImportedFont} onUploadingChange={setImportingFont} />
-
-      <span aria-hidden className="mx-1 h-5 w-px bg-border" />
-
-      <Tabs
-        value={platform}
-        onValueChange={(p) => {
-          if (props.busy) return;
-          const next = lastByPlatform.current[p as Platform];
-          props.setDevice(next);
-        }}
-      >
-        <TabsList className="h-8 p-0.5">
-          {PLATFORMS.map(({ id, label }) => (
-            <TabsTrigger key={id} value={id} className="h-7 px-2 text-xs" disabled={props.busy}>
-              {label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
-
-      {platformDevices.length > 1 && (
-        <Select
-          value={pickerDevice}
-          onValueChange={(v) => {
-            // Moving between Duo displays keeps the orientation you're working in.
-            const keep = DEVICES[props.device].orientations ? orientation : "portrait";
-            props.setDevice(deviceForOrientation(v as Device, keep));
-          }}
+        <Button
+          type="button"
+          variant={props.connectedCanvas ? "secondary" : "outline"}
+          size="sm"
+          className="h-8 gap-1.5 px-2 text-xs"
+          onClick={() => props.setConnectedCanvas(!props.connectedCanvas)}
+          aria-pressed={props.connectedCanvas}
+          title={
+            props.connectedCanvas
+              ? "Connected canvas enabled"
+              : "Isolated screens; turn on to let elements cross screen edges"
+          }
           disabled={props.busy}
         >
-          <SelectTrigger className="h-8 w-40 text-xs" aria-label="Device" title="Device">
-            <SelectValue placeholder="Device">{DEVICES[pickerDevice].label}</SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {platformDevices.map((d) => (
-              <SelectItem key={d} value={d}>{DEVICES[d].label}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      )}
+          <UnfoldHorizontal className="h-3.5 w-3.5" />
+          {props.connectedCanvas ? "Connected" : "Isolated"}
+        </Button>
 
-      {hasLandscape && (
-        <Select
-          value={orientation}
-          onValueChange={(v) => props.setOrientation(v as Orientation)}
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="h-8 gap-1.5 px-2 text-xs"
+          onClick={props.onOpenStyleLab}
           disabled={props.busy}
+          title="Style Lab: try complete looks for this deck side by side"
         >
-          <SelectTrigger className="h-8 w-28 text-xs" aria-label="Orientation">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="portrait">Portrait</SelectItem>
-            <SelectItem value="landscape">Landscape</SelectItem>
-          </SelectContent>
-        </Select>
-      )}
+          <FlaskConical className="h-3.5 w-3.5" />
+          Style Lab
+        </Button>
+        <ScenePlayground scene={props.scene} theme={activeTheme} disabled={props.busy} straightDevices={staysStraight(props.device)} onChange={props.setScene} />
 
-      {showLocale && (
-        <Select value={props.locale} onValueChange={props.setLocale} disabled={props.busy}>
-          <SelectTrigger className="h-8 w-20 text-xs" aria-label="Locale">
-            <SelectValue />
+        <Select value={activeTheme.id} onValueChange={props.setThemeId} disabled={props.busy}>
+          <SelectTrigger className="h-8 w-36 2xl:w-40 text-xs" title="Theme" aria-label="Theme">
+            <SelectValue>
+              <ThemeOption theme={activeTheme} />
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
-            {props.locales.map((l) => (
-              <SelectItem key={l} value={l}>
-                {l.toUpperCase()}
+            {Object.values(THEMES).map((theme) => (
+              <SelectItem key={theme.id} value={theme.id}>
+                <ThemeOption theme={theme} />
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
-      )}
 
-      <div className="ml-auto flex shrink-0 items-center gap-2">
+        <Select
+          value={props.fontId}
+          onValueChange={(fontId) => {
+            if (fontId === IMPORT_FONT_ACTION) fontImporter.current?.open();
+            else props.setFontId(fontId as ScreenshotFontId);
+          }}
+          disabled={props.busy || importingFont}
+        >
+          <SelectTrigger className="h-8 w-32 2xl:w-36 text-xs" title="Screenshot font" aria-label="Screenshot font">
+            <SelectValue placeholder="Font">
+              <span className="truncate">{importingFont ? "Importing font…" : fontLabel(props.fontId)}</span>
+            </SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            {fontIds.map((id) => (
+              <SelectItem key={id} value={id}>
+                <span style={{ fontFamily: screenshotFontFamily(id) }}>{fontLabel(id)}</span>
+              </SelectItem>
+            ))}
+            <SelectSeparator />
+            <SelectItem value={IMPORT_FONT_ACTION}>
+              <span className="flex items-center gap-1.5">
+                <Upload className="h-3.5 w-3.5" />
+                {props.importedFont ? "Replace imported font…" : "Import font…"}
+              </span>
+            </SelectItem>
+          </SelectContent>
+        </Select>
+        <FontImporter ref={fontImporter} onImported={props.setImportedFont} onUploadingChange={setImportingFont} />
+
+        <span aria-hidden className="mx-1 hidden h-5 w-px bg-border md:block" />
+
+        <Tabs
+          value={platform}
+          onValueChange={(p) => {
+            if (props.busy) return;
+            const next = lastByPlatform.current[p as Platform];
+            props.setDevice(next);
+          }}
+        >
+          <TabsList className="h-8 p-0.5">
+            {PLATFORMS.map(({ id, label }) => (
+              <TabsTrigger key={id} value={id} className="h-7 px-2 text-xs" disabled={props.busy}>
+                {label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+
+        {platformDevices.length > 1 && (
+          <Select
+            value={pickerDevice}
+            onValueChange={(v) => {
+              // Moving between Duo displays keeps the orientation you're working in.
+              const keep = DEVICES[props.device].orientations ? orientation : "portrait";
+              props.setDevice(deviceForOrientation(v as Device, keep));
+            }}
+            disabled={props.busy}
+          >
+            <SelectTrigger className="h-8 w-40 text-xs" aria-label="Device" title="Device">
+              <SelectValue placeholder="Device">{DEVICES[pickerDevice].label}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {platformDevices.map((d) => (
+                <SelectItem key={d} value={d}>{DEVICES[d].label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+
+        {hasLandscape && (
+          <Select
+            value={orientation}
+            onValueChange={(v) => props.setOrientation(v as Orientation)}
+            disabled={props.busy}
+          >
+            <SelectTrigger className="h-8 w-28 text-xs" aria-label="Orientation">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="portrait">Portrait</SelectItem>
+              <SelectItem value="landscape">Landscape</SelectItem>
+            </SelectContent>
+          </Select>
+        )}
+
+        {showLocale && (
+          <Select value={props.locale} onValueChange={props.setLocale} disabled={props.busy}>
+            <SelectTrigger className="h-8 w-20 text-xs" aria-label="Locale">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {props.locales.map((l) => (
+                <SelectItem key={l} value={l}>
+                  {l.toUpperCase()}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      </div>
+      <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1">
         <SaveStatus savedAt={props.savedAt} saveError={props.saveError} />
         {props.saveError && props.onRetrySave && (
           <Button variant="ghost" size="sm" disabled={props.busy} onClick={props.onRetrySave}>Retry save</Button>
@@ -305,10 +312,11 @@ export function Toolbar(props: Props) {
           disabled={!!props.exporting || importingFont}
           size="sm"
           className="h-8"
+          aria-label={props.exporting ? undefined : "Export bundle"}
           title="Export every size × locale for this device as a zip"
         >
           <Download className="h-4 w-4" />
-          {props.exporting ? `Exporting ${props.exporting}` : "Export bundle"}
+          {props.exporting ? `Exporting ${props.exporting}` : <span className="hidden sm:inline">Export bundle</span>}
         </Button>
       </div>
 

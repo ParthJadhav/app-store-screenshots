@@ -587,7 +587,7 @@ export function ScreenshotEditor() {
           />
         </aside>
 
-        <main className="flex h-[26rem] shrink-0 items-stretch overflow-hidden lg:h-auto lg:min-h-0 lg:flex-1">
+        <main className="order-first flex h-[clamp(16rem,55dvh,32rem)] shrink-0 items-stretch overflow-hidden lg:order-none lg:h-auto lg:min-h-0 lg:flex-1">
           {activeSlide && currentSlides.length > 0 ? (
             <PreviewStage
               slides={currentSlides}
@@ -613,7 +613,7 @@ export function ScreenshotEditor() {
           ) : (
             <div className="flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center text-sm text-muted-foreground">
               <p className="font-medium text-foreground">No screen selected</p>
-              <p>Add a screen on the left to get started.</p>
+              <p>Choose Add screen to get started.</p>
             </div>
           )}
         </main>

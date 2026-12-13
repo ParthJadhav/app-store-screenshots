@@ -58,7 +58,7 @@ type Props = {
   // Preview scale (1.0 = full size). Used so react-rnd maps drag deltas correctly
   // when the canvas is rendered inside a CSS-transformed container.
   previewScale?: number;
-  /** When true, suppress the "Drop a screenshot here" placeholder. Used for export. */
+  /** When true, suppress the empty screenshot hint. Used for export. */
   hideEmpty?: boolean;
   scene?: Scene;
   /** Where this screen sits in the full deck, for backdrops that span the strip. */

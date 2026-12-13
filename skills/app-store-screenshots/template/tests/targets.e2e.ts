@@ -189,7 +189,7 @@ test('duo folded + open pairs the other display and never reuses the front captu
   await expect(screen.getByText('iPhone Duo outer screenshot', { exact: true })).toBeVisible();
   // The front device shows its capture; only the closed phone waits for one.
   await eventually(async () => {
-    await expect(await browser.evaluate(() => [...document.querySelectorAll('main')].map(m => m.textContent!.split('Drop a screenshot here').length - 1)[0])).toBe(1);
+    await expect(await browser.evaluate(() => [...document.querySelectorAll('main')].map(m => m.textContent!.split('Choose a screenshot in settings').length - 1)[0])).toBe(1);
   });
 
   await screen.getByRole('button', 'Export bundle', { exact: true }).tap();
