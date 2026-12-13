@@ -120,6 +120,8 @@ Mac is its own platform tab because App Store Connect lists macOS separately fro
 
 ## Editor controls
 
+Select a device, image, magnifier or added text layer and press Delete or Backspace, or use the trash button on the selection. Removing the front of a pair promotes the back capture. On iPhone Duo the companion keeps its own frame. The inspector can add the device back. Undo restores the original placement.
+
 ### Themes and backgrounds
 
 The toolbar **Theme** menu recolours the whole deck (backgrounds, text, accents); it doesn't touch copy, layouts or screenshots. Each screen's **Background** control in the inspector picks the theme background, the theme's alternate (dark/light) background, or a **custom colour** (colour picker or hex). A custom colour applies to that screen only and is saved as `backgroundColor` on the slide. When the theme's text or label colour would be hard to read on it (below a 4.5:1 contrast ratio for text, 3:1 for the label), the caption switches to the theme's other text colour, or to near-black / white. Text elements you've given an explicit colour keep it.

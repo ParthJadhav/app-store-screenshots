@@ -22,6 +22,21 @@ const fixture=(extra={})=>({schemaVersion:2,appName:'UI bug bash',themeId:'clean
     try{await run();passed++;console.log('PASS',name)}catch(error){failures++;console.error('FAIL',name,error.message)}
   }
   try {
+    await check('Escape cancels a draft text size without changing the canvas',async()=>{
+      const {page,latest}=await open(fixture({slidesByDevice:{watchos:[slide('Text',{textElements:[{id:'t',text:{en:'Overlay'},fontSize:26,transform:rect}]})]}}));
+      await page.locator('main [contenteditable=plaintext-only]').last().focus();
+      const input=page.getByRole('spinbutton',{name:'Text size in pixels',exact:true});
+      await input.fill('100');await input.press('Escape');await pause(800);
+      assert.equal(latest().slidesByDevice.watchos[0].textElements[0].fontSize,26);
+      await page.close();
+    });
+    await check('exploring layouts keeps the chosen secondary screenshot',async()=>{
+      const {page,latest}=await open(fixture({slidesByDevice:{watchos:[slide('Pair',{layout:'two-devices',screenshot:'/front.png',screenshotSecondary:'/back.png'})]}}));
+      const layout=page.locator('aside').last().getByRole('combobox').first();
+      await layout.click();await page.getByRole('option',{name:'Hero',exact:true}).click();
+      await layout.click();await page.getByRole('option',{name:'Two devices',exact:true}).click();await pause(800);
+      assert.equal(latest().slidesByDevice.watchos[0].screenshotSecondary,'/back.png');await page.close();
+    });
     await check('device removal promotes the back layer, protects text input and undoes one edit at a time',async()=>{
       const pair = slide('Pair',{layout:'two-devices', screenshot:'/front.png', screenshotSecondary:'/back.png',
         transforms:{deviceSecondary:rect},callout:{focusX:.5,focusY:.5,zoom:2,shape:'circle'}});
@@ -65,20 +80,19 @@ const fixture=(extra={})=>({schemaVersion:2,appName:'UI bug bash',themeId:'clean
       await page.getByRole('button',{name:'Add device',exact:true}).waitFor();
       await page.close();
     });
-    await check('Escape cancels a draft text size without changing the canvas',async()=>{
-      const {page,latest}=await open(fixture({slidesByDevice:{watchos:[slide('Text',{textElements:[{id:'t',text:{en:'Overlay'},fontSize:26,transform:rect}]})]}}));
-      await page.locator('main [contenteditable=plaintext-only]').last().focus();
-      const input=page.getByRole('spinbutton',{name:'Text size in pixels',exact:true});
-      await input.fill('100');await input.press('Escape');await pause(800);
-      assert.equal(latest().slidesByDevice.watchos[0].textElements[0].fontSize,26);
+    await check('connected thumbnails center their own headline even with tilted devices',async()=>{
+      const slides=['First','Second','Third'].map(id=>slide(id,{layout:'hero'}));
+      const {page}=await open(fixture({device:'ipad',scene:{tilt:19},slidesByDevice:{ipad:slides}}));
+      for(let i=0;i<slides.length;i++){
+        const tile=page.getByRole('button',{name:new RegExp('^Screen '+(i+1))}).locator('div[aria-hidden]').first();
+        const offset=await tile.evaluate((node,text)=>{
+          const item=[...node.querySelectorAll('[contenteditable]')].find(el=>el.textContent===text);
+          const a=node.getBoundingClientRect(),b=item.getBoundingClientRect();
+          return Math.abs(a.left+a.width/2-b.left-b.width/2);
+        },slides[i].id);
+        assert.ok(offset<2,'thumbnail '+i+' offset '+offset);
+      }
       await page.close();
-    });
-    await check('exploring layouts keeps the chosen secondary screenshot',async()=>{
-      const {page,latest}=await open(fixture({slidesByDevice:{watchos:[slide('Pair',{layout:'two-devices',screenshot:'/front.png',screenshotSecondary:'/back.png'})]}}));
-      const layout=page.locator('aside').last().getByRole('combobox').first();
-      await layout.click();await page.getByRole('option',{name:'Hero',exact:true}).click();
-      await layout.click();await page.getByRole('option',{name:'Two devices',exact:true}).click();await pause(800);
-      assert.equal(latest().slidesByDevice.watchos[0].screenshotSecondary,'/back.png');await page.close();
     });
     await check('keyboard reordering preserves selection, content, and undo',async()=>{
       const {page,latest}=await open();

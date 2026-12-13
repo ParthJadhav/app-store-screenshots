@@ -624,7 +624,8 @@ export function ScreenshotEditor() {
               selectedElementId={
                 selectedElement?.slideId === activeSlide.id ? selectedElement.elementId : null
               }
-              onChange={(patch) => updateSlide(activeSlide.id, () => patch)}
+              onChange={(patch) => setState(prev => updateSlideIn(prev, activeSlide.id, () => patch),
+                { coalesce: patch.layout === undefined })}
               onUpdate={(update) => updateSlide(activeSlide.id, update)}
               onPreviewMotion={() => exportAll(true)}
               onRemoveElement={removeElement}

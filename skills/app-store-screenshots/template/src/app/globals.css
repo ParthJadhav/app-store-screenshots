@@ -88,7 +88,6 @@
 .rnd-delete-handle,
 .rnd-rotate-handle {
   position: absolute;
-
   top: -14px;
   z-index: 20;
   display: flex;

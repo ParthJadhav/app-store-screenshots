@@ -167,6 +167,7 @@ export function Inspector({
             value={slide.layout}
             onValueChange={(layout) => {
               const next = layout as SlideLayout;
+              onSelectElement(null);
               onChange({
                 layout: next,
                 transforms: undefined,
@@ -277,7 +278,12 @@ export function Inspector({
           <Button type="button" variant="outline" size="sm" className="h-8 w-full gap-1.5 text-xs"
             onClick={() => {
               const pair = !!(drawn.device || drawn.deviceSecondary);
-              onChange({ layout: pair ? "two-devices" : DEVICES[device].newSlideLayout });
+              // A promoted back layer may still occupy the second device's
+              // default position. Recompose the pair as a single undoable edit.
+              onChange({
+                layout: pair ? "two-devices" : DEVICES[device].newSlideLayout,
+                transforms: undefined,
+              });
               onSelectElement(drawn.device ? "deviceSecondary" : "device");
             }}>
             <Plus className="h-3.5 w-3.5" />

@@ -29,6 +29,7 @@ Example screenshots generated with this skill were accepted for [Bloom Coffee Sh
 
 ## Current Editor UI
 
+- **Device controls** – Add a device or a second display in the inspector. Remove it beside the screenshot picker or select it on the canvas and press Delete. Undo restores the layer. Use ⌘/Ctrl + Delete to remove a whole screen.
 - **Connected canvas** - view the whole screenshot strip at once, drag elements across screen boundaries, then export each screen as a precise crop.
 - **Isolated mode** - preserve legacy decks where offscreen elements should not leak into neighboring exports.
 - **Screen sidebar** - add, select, and drag-to-reorder screens with live thumbnails.
