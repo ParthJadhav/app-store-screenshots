@@ -3,7 +3,7 @@ import * as React from "react";
 import JSZip from "jszip";
 import { Toaster, toast } from "sonner";
 import { DEFAULT_SCREENSHOT_FONT_ID, IMPORTED_FONT_FAMILY, hasTheme, screenshotFontFamily, themeById } from "@/lib/constants";
-import { copySlide, updateDeck, updateSlide as updateSlideIn, withElementTransform } from "@/lib/deck";
+import { copySlide, updateDeck, updateSlide as updateSlideIn, withoutElement, withElementTransform } from "@/lib/deck";
 import { canvasSize, deviceForOrientation, getExportSizes, platformOf, validOrientation } from "@/lib/devices";
 import { renderSlide, waitForPaint } from "@/lib/export-render";
 import { deckAssetPaths, preloadPaths, screenshotIssues } from "@/lib/export-assets";
@@ -189,6 +189,13 @@ export function ScreenshotEditor() {
     [setState],
   );
 
+  const removeElement = React.useCallback((id: ElementId) => {
+    if (!activeSlide || id === "caption" || exportInProgress.current) return;
+    setState(prev => updateSlideIn(prev, activeSlide.id, slide =>
+      withoutElement(slide, id, prev.device, prev.orientation)), { coalesce: false });
+    setSelectedElement(null);
+  }, [activeSlide, setState]);
+
   React.useEffect(() => {
     function onKey(e: KeyboardEvent) {
       const target = e.target as HTMLElement | null;
@@ -231,16 +238,19 @@ export function ScreenshotEditor() {
           e.preventDefault();
           duplicateSlide(activeSlide.id);
         }
-      } else if ((e.key === "Backspace" || e.key === "Delete") && (e.metaKey || e.ctrlKey)) {
-        if (activeSlide) {
+      } else if ((e.key === "Backspace" || e.key === "Delete") && !e.repeat && !e.isComposing) {
+        if (mod && activeSlide) {
           e.preventDefault();
           deleteSlide(activeSlide.id);
+        } else if (!mod && !e.altKey && selectedElement && selectedElement.slideId === activeSlide?.id && selectedElement.elementId !== "caption") {
+          e.preventDefault();
+          removeElement(selectedElement.elementId);
         }
       }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [activeSlide, currentSlides, duplicateSlide, deleteSlide, exporting, undo, redo]);
+  }, [activeSlide, currentSlides, duplicateSlide, deleteSlide, selectedElement, removeElement, exporting, undo, redo]);
 
   async function exportAll() {
     if (exportInProgress.current) return;
@@ -567,6 +577,7 @@ export function ScreenshotEditor() {
               onTextElementTextChange={patchTextElementText}
               onElementChange={patchElementTransform}
               onSelectElement={setSelectedElement}
+              onRemoveElement={removeElement}
             />
           ) : (
             <div className="flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center text-sm text-muted-foreground">
@@ -592,6 +603,7 @@ export function ScreenshotEditor() {
               }
               onChange={(patch) => updateSlide(activeSlide.id, () => patch)}
               onUpdate={(update) => updateSlide(activeSlide.id, update)}
+              onRemoveElement={removeElement}
               onSelectElement={(elementId) =>
                 setSelectedElement(
                   elementId ? { slideId: activeSlide.id, elementId } : null,
