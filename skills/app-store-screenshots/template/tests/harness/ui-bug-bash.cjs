@@ -22,6 +22,22 @@ const fixture=(extra={})=>({schemaVersion:2,appName:'UI bug bash',themeId:'clean
     try{await run();passed++;console.log('PASS',name)}catch(error){failures++;console.error('FAIL',name,error.message)}
   }
   try {
+    await check('Android keeps a tall iPhone capture intact and clear of two-line copy',async()=>{
+      const image=await require('sharp')({create:{width:1206,height:2622,channels:3,background:'#2678ed'}}).png().toBuffer();
+      const screenshot='data:image/png;base64,'+image.toString('base64');
+      const slides=['hero','device-bottom','two-devices','device-top'].map(layout=>slide(layout,{layout,screenshot,headline:{en:'Every mile\ncounts.'}}));
+      const {page}=await open(fixture({device:'android',slidesByDevice:{android:slides}}));
+      const boxes=await page.locator('main .rnd-editable').evaluateAll(nodes=>nodes.map(node=>{
+        const img=node.querySelector('img');
+        const rect=(img?node:node.querySelector('[data-placeholder="Headline goes here"]')).getBoundingClientRect();
+        return {top:rect.top,bottom:rect.bottom,fit:img&&getComputedStyle(img).objectFit};
+      }));
+      for(const [frame,caption] of [[0,1],[2,3],[4,6],[5,6],[7,8]]) {
+        assert.equal(boxes[frame].fit,'contain');
+        assert.ok(boxes[frame].top>boxes[caption].bottom+6 || boxes[frame].bottom+6<boxes[caption].top, JSON.stringify(boxes));
+      }
+      await page.close();
+    });
     await check('Escape cancels a draft text size without changing the canvas',async()=>{
       const {page,latest}=await open(fixture({slidesByDevice:{watchos:[slide('Text',{textElements:[{id:'t',text:{en:'Overlay'},fontSize:26,transform:rect}]})]}}));
       await page.locator('main [contenteditable=plaintext-only]').last().focus();
@@ -100,7 +116,7 @@ const fixture=(extra={})=>({schemaVersion:2,appName:'UI bug bash',themeId:'clean
       await page.getByRole('button',{name:'Undo',exact:true}).click();await pause(750);assert.equal(latest().slidesByDevice.watchos[0].imageElements.length,1);await page.close();
     });
     await check('all devices and layouts render and remain editable in both tablet orientations',async()=>{
-      const devices=['iphone','ipad','duo-outer','duo-inner','tvos','watchos','carplay','mac','android','android-7','android-10','feature-graphic','creative-universal'];
+      const devices=['iphone','ipad','duo-outer','duo-inner','tvos','visionos','harmony-phone','harmony-landscape','watchos','carplay','mac','android','android-7','android-10','feature-graphic','creative-universal'];
       const layouts=['Hero','Device bottom','Device top','Two devices','No device','Split (landscape)'];
       for(const device of devices) {
         const {page,latest}=await open(fixture({device,slidesByDevice:{[device]:[slide('Layout',{layout:device==='feature-graphic'?'feature-graphic':'hero'})]}}));

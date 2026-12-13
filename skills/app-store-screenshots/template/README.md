@@ -26,6 +26,8 @@ bun dev       # http://localhost:3000
 
 ## Adding screenshots
 
+Use **iOS → Apple Vision Pro** for 3840 × 2160 spatial screenshots. **HarmonyOS** has independent portrait (1080 × 1920) and landscape (1920 × 1080) decks for AppGallery. Use an original capture for each orientation. Android fits the whole capture into the frame, including when the source came from a taller phone.
+
 Two ways:
 
 1. **Drop a file in the inspector** — drag-and-drop or click Pick. The file is sent to `/api/upload`, hashed, and written to `public/screenshots/uploaded/<hash>.png`. The slide stores the resulting `/screenshots/uploaded/...` path, so commit those files alongside `app-store-screenshots.json` and the screenshots survive a `git clone`.
