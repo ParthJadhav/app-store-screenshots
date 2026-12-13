@@ -14,7 +14,7 @@ symlinkSync(path.join(source, 'node_modules'), path.join(workspace, 'node_module
 const production = process.env.SCREENSHOTS_E2E_PRODUCTION === '1';
 if (production) cpSync(path.join(source, '.next'), path.join(workspace, '.next'), { recursive: true });
 console.log(`Disposable editor workspace: ${workspace}`);
-const child = spawn(process.execPath, [path.join(source, 'node_modules/next/dist/bin/next'), production ? 'start' : 'dev', ...(production ? [] : ['--webpack']), '--hostname', '0.0.0.0', '--port', process.argv[2] || '4312'], { cwd: workspace, stdio: 'inherit', env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' } });
+const child = spawn(process.execPath, [path.join(source, 'node_modules/next/dist/bin/next'), production ? 'start' : 'dev', ...(production ? [] : ['--webpack']), '--hostname', '127.0.0.1', '--port', process.argv[2] || '4312'], { cwd: workspace, stdio: 'inherit', env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' } });
 let stopping = false;
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { stopping = true; child.kill(signal); });
 child.on('exit', (code, signal) => { rmSync(workspace, { recursive: true, force: true }); process.exit(stopping ? 0 : code ?? (signal ? 1 : 0)); });
