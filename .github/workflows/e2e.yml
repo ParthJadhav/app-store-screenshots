@@ -5,8 +5,14 @@ on:
     branches: [main]
 permissions:
   contents: read
+# A newer push to the same branch replaces the run in progress.
+concurrency:
+  group: editor-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+# Three independent jobs, so the wait is the slowest one rather than their sum.
 jobs:
-  chrome:
+  checks:
+    name: types, lint, unit
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -20,17 +26,57 @@ jobs:
         with:
           bun-version: 1.3.9
       - run: bun install --frozen-lockfile
-      - run: npx playwright install chrome --with-deps
       - run: bun run typecheck
       - run: bun run lint
       - run: bun run test:unit
-      - run: bun run build
+  chrome:
+    name: chrome (${{ matrix.mode }})
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: skills/app-store-screenshots/template
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [dev, production]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.9
+      - run: bun install --frozen-lockfile
+      - run: npx playwright install chrome --with-deps
+      - if: matrix.mode == 'production'
+        run: bun run build
       - run: bun run test:e2e
-      - run: SCREENSHOTS_E2E_PRODUCTION=1 bun run test:e2e
+        env:
+          SCREENSHOTS_E2E_PRODUCTION: ${{ matrix.mode == 'production' && '1' || '0' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: editor-e2e
+          name: editor-e2e-${{ matrix.mode }}
           path: skills/app-store-screenshots/template/.e2e/
           include-hidden-files: true
           retention-days: 7
+  browsers:
+    name: webkit, firefox
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: skills/app-store-screenshots/template
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.9
+      - run: bun install --frozen-lockfile
+      - run: npx playwright install webkit firefox --with-deps
+      - run: bun run test:browsers
+        env:
+          REQUIRE_BROWSERS: "1"
