@@ -44,8 +44,6 @@ async function zipFrom(path: string) {
 
 const EXACT: Record<string, [number, number][]> = {
   'visionos': [[3840, 2160]],
-  'harmony-phone': [[1080, 1920]],
-  'harmony-landscape': [[1920, 1080]],
   'duo-outer': [[1398, 2034]],
   'duo-outer-landscape': [[2034, 1398]],
   'duo-inner': [[2007, 2853]],
@@ -65,7 +63,7 @@ for (const [device, sizes] of Object.entries(EXACT)) {
     const pngs = Object.values(zip.files).filter(file => file.name.endsWith('.png'));
     await expect(pngs).toHaveLength(sizes.length * 2);
     for (const file of pngs) {
-      const match = file.name.match(new RegExp(`^${device.startsWith("harmony-") ? "harmonyos" : "ios"}/${device}/(\\d+)x(\\d+)/en/0[12]-(hero|no-device)\\.png$`))!;
+      const match = file.name.match(new RegExp(`^ios/${device}/(\\d+)x(\\d+)/en/0[12]-(hero|no-device)\\.png$`))!;
       await expect(match).toBeTruthy();
       const bytes = await file.async('nodebuffer');
       const [w, h] = [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];

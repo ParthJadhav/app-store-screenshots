@@ -24,6 +24,29 @@ const transform = (value: unknown) => record(value) &&
   (value.width as number) > 0 && (value.height as number) > 0 &&
   [value.rotation, value.zIndex].every(n => n === undefined || finite(n));
 
+// Older builds seeded these decks in every project. Move them out of the
+// editable collection on read only. POST still rejects unsupported targets.
+const retiredDecks = new Set(["harmony-phone", "harmony-landscape"]);
+
+export function archiveRetiredDecks(value: unknown): unknown {
+  if (!record(value) || !record(value.slidesByDevice)) return value;
+  const entries = Object.entries(value.slidesByDevice);
+  const retired = entries.filter(([key]) => retiredDecks.has(key));
+  if (!retired.length) return value;
+  const active = entries.filter(([key]) => !retiredDecks.has(key));
+  const needsFallback = typeof value.device === "string" && retiredDecks.has(value.device);
+  const fallback = active.find(([key, slides]) => isDevice(key) && Array.isArray(slides) && slides.length)?.[0];
+  return {
+    ...value,
+    ...(needsFallback ? { device: fallback ?? DEFAULT_PROJECT.device, orientation: "portrait" } : {}),
+    slidesByDevice: Object.fromEntries(active),
+    archivedDecks: {
+      ...(record(value.archivedDecks) ? value.archivedDecks : {}),
+      ...Object.fromEntries(retired),
+    },
+  };
+}
+
 /** Reject malformed generated/edited JSON before it can crash or overwrite a deck. */
 export function projectValidationError(value: unknown): string | null {
   if (!record(value) || !record(value.slidesByDevice)) return "Project must contain a slidesByDevice object";
@@ -197,7 +220,8 @@ function migrateSlide(slide: Slide): Slide {
 }
 
 /** A loaded project in the current schema, with defaults filled in. Throws if it fails validation. */
-export function normalizeProject(parsed: Partial<ProjectState>): ProjectState {
+export function normalizeProject(input: Partial<ProjectState>): ProjectState {
+  const parsed = archiveRetiredDecks(input) as Partial<ProjectState>;
   const validationError = projectValidationError(parsed);
   if (validationError) throw new Error(validationError);
   const connectedCanvas =

@@ -24,7 +24,7 @@ async function check(name, run) { await run(); console.log('PASS', name); passed
       const slide = {id:'a', layout:'no-device', screenshot:'', label:{en:'Test'}, headline:{en:'Test'}};
       const rect = {x:0,y:0,width:10,height:10};
       const invalid = [null, [], {}, {...original,schemaVersion:999}, {...original,connectedCanvas:'false'},
-        {...original,slidesByDevice:{typo:[]}}, {...original,locales:['en','en']},
+        {...original,slidesByDevice:{typo:[]}}, {...original,slidesByDevice:{'harmony-phone':[]}}, {...original,locales:['en','en']},
         ...[{headline:{en:[]}}, {transforms:{caption:{...rect,width:-1}}}, {textElements:[null]},
           {imageElements:[{id:'x',src:'a',transform:rect},{id:'x',src:'b',transform:rect}]}]
           .map(patch => ({...original, slidesByDevice:{watchos:[{...slide,...patch}]}}))];

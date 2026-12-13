@@ -173,7 +173,7 @@ const fixture=(extra={})=>({schemaVersion:2,appName:'UI bug bash',themeId:'clean
       await page.getByRole('button',{name:'Undo',exact:true}).click();await pause(750);assert.equal(latest().slidesByDevice.watchos[0].imageElements.length,1);await page.close();
     });
     await check('all devices and layouts render and remain editable in both tablet orientations',async()=>{
-      const devices=['iphone','ipad','duo-outer','duo-inner','tvos','visionos','harmony-phone','harmony-landscape','watchos','carplay','mac','android','android-7','android-10','feature-graphic','creative-universal'];
+      const devices=['iphone','ipad','duo-outer','duo-inner','tvos','visionos','watchos','carplay','mac','android','android-7','android-10','feature-graphic','creative-universal'];
       const layouts=['Hero','Device bottom','Device top','Two devices','No device','Split (landscape)'];
       for(const device of devices) {
         const {page,latest}=await open(fixture({device,slidesByDevice:{[device]:[slide('Layout',{layout:device==='feature-graphic'?'feature-graphic':'hero'})]}}));
@@ -239,13 +239,28 @@ const fixture=(extra={})=>({schemaVersion:2,appName:'UI bug bash',themeId:'clean
       assert.deepEqual(latest().slidesByDevice.watchos.map(s=>s.id),['First','Second','Third']);
       await page.close();
     });
-    await check('compact tools keep the canvas in view and switch HarmonyOS decks independently',async()=>{
+    await check('retired decks stay out of the editor and survive a save and reload',async()=>{
+      const old={'harmony-phone':[slide('Archived')],'harmony-landscape':[]};
+      const {page,latest}=await open(fixture({device:'harmony-phone',slidesByDevice:{iphone:[slide('Keep')],...old}}));
+      const headline=page.getByRole('textbox',{name:'Headline',exact:true});
+      assert.equal(await headline.inputValue(),'Keep');
+      await headline.fill('Updated');await pause(900);
+      assert.equal(latest().device,'iphone');
+      assert.deepEqual(latest().archivedDecks,old);
+      for(const key of Object.keys(old))assert.ok(!(key in latest().slidesByDevice));
+      await page.reload();await headline.waitFor();
+      assert.equal(await headline.inputValue(),'Updated');
+      await page.close();
+    });
+    await check('compact tools keep the canvas in view and switch Duo decks independently',async()=>{
       const {page,latest}=await open(fixture(),{width:390,height:844});
       const tools=page.getByRole('button',{name:'Tools',exact:true});
       const canvas=await page.locator('main').boundingBox();
       assert.ok(canvas.y<100 && canvas.y+canvas.height<844);
       await tools.click();
-      await page.getByRole('tab',{name:'HarmonyOS',exact:true}).click();
+      assert.deepEqual(await page.getByRole('tab').allTextContents(),['iOS','Mac','Android']);
+      await page.getByRole('combobox',{name:'Device',exact:true}).click();
+      await page.getByRole('option',{name:'iPhone Duo outer',exact:true}).click();
       const orientation=page.getByRole('combobox',{name:'Orientation',exact:true});
       const headline=page.getByRole('textbox',{name:'Headline',exact:true});
       await headline.fill('Portrait copy');
@@ -253,8 +268,8 @@ const fixture=(extra={})=>({schemaVersion:2,appName:'UI bug bash',themeId:'clean
       await page.getByRole('option',{name:'Landscape',exact:true}).click();
       await headline.fill('Landscape copy');
       await tools.click();await pause(850);
-      assert.equal(latest().slidesByDevice['harmony-phone'][0].headline.en,'Portrait copy');
-      assert.equal(latest().slidesByDevice['harmony-landscape'][0].headline.en,'Landscape copy');
+      assert.equal(latest().slidesByDevice['duo-outer'][0].headline.en,'Portrait copy');
+      assert.equal(latest().slidesByDevice['duo-outer-landscape'][0].headline.en,'Landscape copy');
       await page.reload();
       await headline.waitFor();
       assert.equal(await headline.inputValue(),'Landscape copy');

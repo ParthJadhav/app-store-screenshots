@@ -32,41 +32,6 @@ const fixture = (extra = {}) => ({schemaVersion:2,appName:'Bug bash',themeId:'cl
    await run(); passed++; console.log('PASS',name);
  }
  try {
- await check('creative motion paints on first open, pauses, and downloads a playable loop',async()=>{
-   for (const [device,w,h] of [['creative-header',3840,1646],['creative-search',1920,1280]]) {
-     const {page}=await open(fixture({device,slidesByDevice:{[device]:[slide('Your best work.')]}}));
-     const button=name=>page.getByRole('button',{name,exact:true});
-     await button('Preview motion').click();
-     await page.waitForFunction(()=>document.querySelector('[role=dialog] canvas')?.getContext('2d').getImageData(0,0,1,1).data[3]===255);
-     await button('Pause preview').click();
-     await button('Drift').click();
-     await button('Play preview').click();
-     const result=Promise.race([
-       page.waitForEvent('download',{timeout:120000}),
-       page.getByRole('dialog').getByRole('alert').waitFor({timeout:120000}).then(()=>null),
-     ]);
-     await button('Download MP4').click();
-     const file=await result;
-     if(file) {
-       assert.match(file.suggestedFilename(),/drift\.mp4$/);
-       const bytes=await fs.readFile(await file.path());
-       assert.equal(bytes.toString('ascii',4,8),'ftyp');
-       const info=await page.evaluate(async data=>{
-         const video=document.createElement('video');
-         video.src='data:video/mp4;base64,'+data;
-         await new Promise((resolve,reject)=>{ video.onloadeddata=resolve;video.onerror=()=>reject(new Error('MP4 decode failed')); });
-         return [video.videoWidth,video.videoHeight,Math.round(video.duration*1000)];
-       },bytes.toString('base64'));
-       assert.deepEqual(info,[w,h,6000]);
-     } else {
-       // Hosted runners may have no H.264 encoder.
-       assert.match(await page.getByRole('dialog').getByRole('alert').innerText(),/H.264 encoding at this size is unavailable/);
-     }
-     await page.keyboard.press('Escape');
-     await button('Export bundle').waitFor();
-     await page.close();
-   }
- });
  await check('menu arrows do not navigate slides',async()=>{
    const {page}=await open();
    await page.getByRole('combobox',{name:'Theme',exact:true}).click();
@@ -197,7 +162,7 @@ const fixture = (extra = {}) => ({schemaVersion:2,appName:'Bug bash',themeId:'cl
  });
  await check('every device exports real images at its advertised sizes',async()=>{
    const JSZip=require('jszip');
-   const devices=['iphone','ipad','duo-outer','duo-outer-landscape','duo-inner','duo-inner-landscape','tvos','visionos','harmony-phone','harmony-landscape','watchos','carplay','mac','android','android-7','android-10','feature-graphic','creative-universal','creative-header','creative-search'];
+   const devices=['iphone','ipad','duo-outer','duo-outer-landscape','duo-inner','duo-inner-landscape','tvos','visionos','watchos','carplay','mac','android','android-7','android-10','feature-graphic','creative-universal','creative-header','creative-search'];
    for(const device of devices) {
      const bootstrap=await open();
      const src=await bootstrap.page.evaluate(()=>{const c=document.createElement('canvas');c.width=200;c.height=400;const x=c.getContext('2d');x.fillStyle='#ff00ff';x.fillRect(0,0,200,400);return c.toDataURL()});
@@ -207,8 +172,9 @@ const fixture = (extra = {}) => ({schemaVersion:2,appName:'Bug bash',themeId:'cl
      await page.getByRole('button',{name:'Export bundle',exact:true}).click();
      const file=await (await downloaded).path();const zip=await JSZip.loadAsync(await fs.readFile(file));
      const pngs=Object.values(zip.files).filter(f=>f.name.endsWith('.png'));
-     const expected={iphone:4,ipad:2,'duo-outer':1,'duo-outer-landscape':1,'duo-inner':1,'duo-inner-landscape':1,tvos:2,visionos:1,"harmony-phone":1,"harmony-landscape":1,watchos:6,carplay:4,mac:4,android:1,'android-7':1,'android-10':1,'feature-graphic':1,'creative-universal':1,'creative-header':1,'creative-search':2};
+     const expected={iphone:4,ipad:2,'duo-outer':1,'duo-outer-landscape':1,'duo-inner':1,'duo-inner-landscape':1,tvos:2,visionos:1,watchos:6,carplay:4,mac:4,android:1,'android-7':1,'android-10':1,'feature-graphic':1,'creative-universal':1,'creative-header':1,'creative-search':2};
      assert.equal(pngs.length,expected[device],device);
+     assert.ok(Object.values(zip.files).every(file=>file.dir||file.name.endsWith('.png')),device);
      for(const png of pngs) {
        const bytes=await png.async('nodebuffer');const [,w,h]=png.name.match(/\/(\d+)x(\d+)\//);
        assert.equal(bytes.readUInt32BE(16),Number(w));assert.equal(bytes.readUInt32BE(20),Number(h));

@@ -11,7 +11,6 @@ import {
   ImagePlus,
   Lightbulb,
   Plus,
-  Play,
   RotateCcw,
   RotateCw,
   Trash2,
@@ -88,7 +87,6 @@ type Props = {
   locale: string;
   appIcon?: string;
   onAppIconChange: (src: string) => void;
-  onPreviewMotion: () => void;
   onRemoveElement: (id: ElementId) => void;
   selectedElementId: ElementId | null;
   onChange: (patch: Partial<Slide>) => void;
@@ -112,7 +110,6 @@ export function Inspector({
   locale,
   appIcon,
   onAppIconChange,
-  onPreviewMotion,
   onRemoveElement,
   selectedElementId,
   onChange,
@@ -199,12 +196,6 @@ export function Inspector({
               : "; the backdrop fills the rest."}{" "}
             Write a short brand line here; don&apos;t reuse a long screenshot headline.
           </p>
-        )}
-
-        {(device === "creative-header" || device === "creative-search") && (
-          <Button type="button" variant="outline" className="w-full" onClick={onPreviewMotion}>
-            <Play /> Preview motion
-          </Button>
         )}
 
         <BackgroundControls slide={isFeatureGraphic ? { ...slide, inverted: slide.inverted ?? true } : slide} theme={theme} onChange={onChange} />

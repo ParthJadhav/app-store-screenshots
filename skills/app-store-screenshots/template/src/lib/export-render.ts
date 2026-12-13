@@ -35,7 +35,6 @@ const SVG_PREFIX = "data:image/svg+xml;charset=utf-8,";
 type Box = { x: number; y: number; w: number; h: number };
 
 export type RenderedSlide = {
-  canvas: HTMLCanvasElement;
   /** Draw the settled slide at the given export size as opaque 24-bit PNG bytes. */
   toPng: (w: number, h: number) => Promise<Uint8Array>;
   /** Visible images that never appeared in the render. 0 when all is well. */
@@ -207,7 +206,6 @@ export async function renderSlide(
   }
 
   return {
-    canvas,
     missingImages,
     toPng: (w, h) => {
       if (w === width && h === height) return encodeCanvasPng(canvas);
