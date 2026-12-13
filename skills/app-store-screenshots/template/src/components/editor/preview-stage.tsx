@@ -35,6 +35,7 @@ type Props = {
   onHeadlineChange: (slideId: string, v: string) => void;
   onTextElementTextChange: (slideId: string, id: string, v: string) => void;
   onElementChange: (slideId: string, id: ElementId, t: ElementTransform) => void;
+  onRemoveElement: (id: ElementId) => void;
   onSelectElement: (element: SelectedElement | null) => void;
 };
 
@@ -59,6 +60,7 @@ export function PreviewStage({
   onTextElementTextChange,
   onElementChange,
   onSelectElement,
+  onRemoveElement,
 }: Props) {
   const containerRef = React.useRef<HTMLDivElement>(null);
   const scrollerRef = React.useRef<HTMLDivElement>(null);
@@ -163,6 +165,7 @@ export function PreviewStage({
                 onTextElementTextChange,
                 onElementChange,
                 onSelectElement,
+                onRemoveElement,
                 onSelectScreen: handleCanvasActiveSlideChange,
               }}
             />

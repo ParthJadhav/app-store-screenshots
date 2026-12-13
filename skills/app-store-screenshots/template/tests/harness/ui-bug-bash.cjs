@@ -53,6 +53,63 @@ const fixture=(extra={})=>({schemaVersion:2,appName:'UI bug bash',themeId:'clean
       await layout.click();await page.getByRole('option',{name:'Two devices',exact:true}).click();await pause(800);
       assert.equal(latest().slidesByDevice.watchos[0].screenshotSecondary,'/back.png');await page.close();
     });
+    await check('device removal promotes the back layer, protects text input and undoes one edit at a time',async()=>{
+      const pair = slide('Pair',{layout:'two-devices', screenshot:'/front.png', screenshotSecondary:'/back.png',
+        transforms:{deviceSecondary:rect},callout:{focusX:.5,focusY:.5,zoom:2,shape:'circle'}});
+      const {page,latest}=await open(fixture({slidesByDevice:{watchos:[pair]}}));
+      const button=name=>page.getByRole('button',{name,exact:true});
+      const state=()=>latest().slidesByDevice.watchos[0];
+      await button('Remove front device').click(); await pause(750);
+      assert.equal(state().screenshot,'/back.png');
+      assert.equal(state().callout,undefined);
+      assert.deepEqual(state().transforms.device,rect);
+      assert.equal(state().transforms.deviceSecondary,undefined);
+      await button('Delete selected element').waitFor({state:'hidden'});
+      await page.locator('main .rnd-editable').first().getByRole('button',{name:'Rotate element'}).focus();
+      const headline=page.getByRole('textbox',{name:'Headline',exact:true});
+      await headline.fill('Edit!');await headline.press('Backspace');
+      assert.equal(await headline.inputValue(),'Edit');
+      await page.locator('main .rnd-editable').first().getByRole('button',{name:'Rotate element'}).focus();
+      await page.keyboard.press('Delete');
+      await button('Add device').waitFor();
+      await button('Undo').click();
+      await button('Remove device').waitFor();
+      assert.equal(await headline.inputValue(),'Edit');
+      await page.locator('main .rnd-editable').first().getByRole('button',{name:'Rotate element'}).focus();
+      await button('Delete selected element').click();
+      await button('Add device').click();
+      await button('Add second device').click();
+      await button('Remove back device').click();
+      await button('Remove device').waitFor();
+      await page.close();
+    });
+    await check('Duo removal retains the other display in its own frame',async()=>{
+      const device='duo-outer';
+      const pair=slide('Pair',{layout:'two-devices', screenshot:'/outer.png', screenshotSecondary:'/inner.png'});
+      const {page,latest}=await open(fixture({device,slidesByDevice:{[device]:[pair]}}));
+      await page.getByRole('button',{name:'Remove front device'}).click();await pause(750);
+      const kept=latest().slidesByDevice[device][0];
+      assert.equal(kept.layout,'no-device');
+      assert.ok(kept.transforms.deviceSecondary);
+      assert.equal(kept.screenshotSecondary,'/inner.png');
+      await page.getByRole('button',{name:'Remove back device'}).click();
+      await page.getByRole('button',{name:'Add device',exact:true}).waitFor();
+      await page.close();
+    });
+    await check('connected thumbnails center their own headline even with tilted devices',async()=>{
+      const slides=['First','Second','Third'].map(id=>slide(id,{layout:'hero'}));
+      const {page}=await open(fixture({device:'ipad',scene:{tilt:19},slidesByDevice:{ipad:slides}}));
+      for(let i=0;i<slides.length;i++){
+        const tile=page.getByRole('button',{name:new RegExp('^Screen '+(i+1))}).locator('div[aria-hidden]').first();
+        const offset=await tile.evaluate((node,text)=>{
+          const item=[...node.querySelectorAll('[contenteditable]')].find(el=>el.textContent===text);
+          const a=node.getBoundingClientRect(),b=item.getBoundingClientRect();
+          return Math.abs(a.left+a.width/2-b.left-b.width/2);
+        },slides[i].id);
+        assert.ok(offset<2,'thumbnail '+i+' offset '+offset);
+      }
+      await page.close();
+    });
     await check('keyboard reordering preserves selection, content, and undo',async()=>{
       const {page,latest}=await open();
       await page.getByRole('button',{name:/^Screen 2/}).click();

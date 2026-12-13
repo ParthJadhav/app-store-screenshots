@@ -9,7 +9,7 @@ import type { Device, ProjectState, Slide } from "./types";
 // device falls back to the front screenshot.
 function drawnDevices(state: ProjectState, slide: Slide, device: Device) {
   const { device: front, deviceSecondary: back } = elementRects(slide, device, state.orientation);
-  return { any: !!(front || back), back: !!back };
+  return { any: !!(front || back), front: !!front, back: !!back };
 }
 
 /** Screenshots, icon and overlays a deck draws, in every locale. */
@@ -22,7 +22,7 @@ function deckImages(state: ProjectState, device: Device): string[] {
     }
     const drawn = drawnDevices(state, slide, device);
     for (const locale of state.locales) {
-      if (drawn.any) paths.push(resolveScreenshot(slide.screenshot, locale));
+      if (drawn.front || (drawn.back && !isDuoDevice(device) && !slide.screenshotSecondary)) paths.push(resolveScreenshot(slide.screenshot, locale));
       if (drawn.back) paths.push(resolveScreenshot(slide.screenshotSecondary, locale));
     }
     for (const image of slide.imageElements || []) paths.push(image.src);
@@ -59,7 +59,7 @@ export function screenshotIssues(state: ProjectState) {
   const slides = state.slidesByDevice[device] || [];
   // On iPhone Duo the back device is the other display: it never reuses the
   // front capture, so a missing one leaves that device empty.
-  const duoPair = (slide: Slide) => isDuoDevice(device) && slide.layout === "two-devices";
+  const duo = isDuoDevice(device);
   // A capture from another display is letterboxed inside a Duo frame, never
   // cropped or stretched, so name it rather than let it pass unnoticed.
   const fitsDisplay = (raw: string | undefined, display: Device) =>
@@ -69,16 +69,15 @@ export function screenshotIssues(state: ProjectState) {
     );
   const drawn = slides.map((slide) => ({ slide, ...drawnDevices(state, slide, device) }));
   return {
-    missing: drawn.filter(({ slide, any }) =>
-      any && (!slide.screenshot || (duoPair(slide) && !slide.screenshotSecondary)),
+    missing: drawn.filter(({ slide, front, back }) =>
+      (front && !slide.screenshot) || (back && !slide.screenshotSecondary && (duo || !slide.screenshot)),
     ).length,
     reusedBack: drawn.filter(({ slide, back }) =>
-      back && !duoPair(slide) && !!slide.screenshot && !slide.screenshotSecondary,
+      back && !duo && !!slide.screenshot && !slide.screenshotSecondary,
     ).length,
     mismatched: isDuoDevice(device)
-      ? drawn.filter(({ slide, any, back }) =>
-          any &&
-          (!fitsDisplay(slide.screenshot, device) || (back && !fitsDisplay(slide.screenshotSecondary, duoCompanion(device)))),
+      ? drawn.filter(({ slide, front, back }) =>
+          (front && !fitsDisplay(slide.screenshot, device)) || (back && !fitsDisplay(slide.screenshotSecondary, duoCompanion(device))),
         ).length
       : 0,
   };

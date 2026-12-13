@@ -11,6 +11,7 @@ import {
   ImagePlus,
   Lightbulb,
   Plus,
+  Play,
   RotateCcw,
   RotateCw,
   Trash2,
@@ -87,6 +88,8 @@ type Props = {
   locale: string;
   appIcon?: string;
   onAppIconChange: (src: string) => void;
+  onPreviewMotion: () => void;
+  onRemoveElement: (id: ElementId) => void;
   selectedElementId: ElementId | null;
   onChange: (patch: Partial<Slide>) => void;
   /** Patch computed from the slide's latest state (safe after async work). */
@@ -109,6 +112,8 @@ export function Inspector({
   locale,
   appIcon,
   onAppIconChange,
+  onPreviewMotion,
+  onRemoveElement,
   selectedElementId,
   onChange,
   onUpdate,
@@ -128,6 +133,16 @@ export function Inspector({
   const headlinePlaceholder = localeHeadline
     ? headlineDefault
     : pickText(slide.headline, locale) || headlineDefault;
+
+  function removeButton(id: "device" | "deviceSecondary", label: string) {
+    return (
+      <Button type="button" size="sm" variant="ghost" title={label} aria-label={label}
+        className="h-7 w-7 p-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+        onClick={() => onRemoveElement(id)}>
+        <Trash2 className="h-3.5 w-3.5" />
+      </Button>
+    );
+  }
 
   function setLocaleField(key: "label" | "headline", value: string) {
     onChange({ [key]: writeLocalized(slide[key], locale, value) } as Partial<Slide>);
@@ -152,6 +167,7 @@ export function Inspector({
             value={slide.layout}
             onValueChange={(layout) => {
               const next = layout as SlideLayout;
+              onSelectElement(null);
               onChange({
                 layout: next,
                 transforms: undefined,
@@ -183,6 +199,12 @@ export function Inspector({
               : "; the backdrop fills the rest."}{" "}
             Write a short brand line here; don&apos;t reuse a long screenshot headline.
           </p>
+        )}
+
+        {(device === "creative-header" || device === "creative-search") && (
+          <Button type="button" variant="outline" className="w-full" onClick={onPreviewMotion}>
+            <Play /> Preview motion
+          </Button>
         )}
 
         <BackgroundControls slide={isFeatureGraphic ? { ...slide, inverted: slide.inverted ?? true } : slide} theme={theme} onChange={onChange} />
@@ -218,11 +240,12 @@ export function Inspector({
 
         <TypographySection slide={slide} isFeatureGraphic={isFeatureGraphic} onChange={onChange} />
 
-        {(drawn.device || drawn.deviceSecondary) && (
+        {drawn.device && (
           <div className="space-y-1.5">
-            <Label className="text-xs">
-              {drawn.deviceSecondary ? "Front device screenshot" : "Screenshot"}
-            </Label>
+            <div className="flex items-center justify-between">
+              <Label className="text-xs">{drawn.deviceSecondary ? "Front device screenshot" : "Screenshot"}</Label>
+              {removeButton("device", drawn.deviceSecondary ? "Remove front device" : "Remove device")}
+            </div>
             <ScreenshotPicker
               label="Primary"
               value={slide.screenshot}
@@ -235,9 +258,10 @@ export function Inspector({
 
         {drawn.deviceSecondary && (
           <div className="space-y-1.5">
-            <Label className="text-xs">
-              {companion ? `${DEVICES[companion].label} screenshot` : "Back device screenshot"}
-            </Label>
+            <div className="flex items-center justify-between">
+              <Label className="text-xs">{companion ? `${DEVICES[companion].label} screenshot` : "Back device screenshot"}</Label>
+              {removeButton("deviceSecondary", "Remove back device")}
+            </div>
             <ScreenshotPicker
               label={companion ? DEVICES[companion].label : "Secondary (back layer)"}
               value={slide.screenshotSecondary || ""}
@@ -248,6 +272,23 @@ export function Inspector({
               <CaptureNote device={companion} src={resolveScreenshot(slide.screenshotSecondary, locale)} />
             )}
           </div>
+        )}
+
+        {!isFeatureGraphic && (!drawn.device || !drawn.deviceSecondary) && (
+          <Button type="button" variant="outline" size="sm" className="h-8 w-full gap-1.5 text-xs"
+            onClick={() => {
+              const pair = !!(drawn.device || drawn.deviceSecondary);
+              // A promoted back layer may still occupy the second device's
+              // default position. Recompose the pair as a single undoable edit.
+              onChange({
+                layout: pair ? "two-devices" : DEVICES[device].newSlideLayout,
+                transforms: undefined,
+              });
+              onSelectElement(drawn.device ? "deviceSecondary" : "device");
+            }}>
+            <Plus className="h-3.5 w-3.5" />
+            {drawn.device || drawn.deviceSecondary ? (companion ? "Add other display" : "Add second device") : "Add device"}
+          </Button>
         )}
 
         <CalloutControls

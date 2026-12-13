@@ -29,6 +29,7 @@ Example screenshots generated with this skill were accepted for [Bloom Coffee Sh
 
 ## Current Editor UI
 
+- **Device controls** – Add a device or a second display in the inspector. Remove it beside the screenshot picker or select it on the canvas and press Delete. Undo restores the layer. Use ⌘/Ctrl + Delete to remove a whole screen.
 - **Connected canvas** - view the whole screenshot strip at once, drag elements across screen boundaries, then export each screen as a precise crop.
 - **Isolated mode** - preserve legacy decks where offscreen elements should not leak into neighboring exports.
 - **Screen sidebar** - add, select, and drag-to-reorder screens with live thumbnails.
@@ -81,6 +82,8 @@ Build App Store and Google Play screenshots for my app.
 ```
 
 The skill guides the agent to ask for your app context, source screenshots, platforms, locales, visual direction, and slide count before generating the editor project.
+
+If your app is live and you don’t have the icon handy, the skill can offer an optional [easybrandkit](https://github.com/MakersMCP/easybrandkit) lookup. With your permission it reads the public listing and site for an icon, colors and font suggestions. Review the results before using them. You still supply original app screenshots.
 
 ## Example Prompts
 
@@ -205,6 +208,8 @@ App Store Connect has no CarPlay screenshot slot: CarPlay shots are uploaded int
 Each iPhone Duo display and orientation has its own deck, so portrait and landscape keep independent compositions. Landscape decks make the device the hero under a one-line headline, and **Folded + open** pairs the closed phone with the opened one. [`iphone-duo.md`](skills/app-store-screenshots/iphone-duo.md) has the design research and the rules the skill follows: the displays, what real Duo captures look like, and what the first published sets do. Use real captures from each display: a capture from another display is letterboxed, never cropped or stretched, and the editor says so. Apple's product bezels from [Apple Design Resources](https://developer.apple.com/design/resources/) ship in the template's `public/frames/`, so iPhone, iPad, Apple Watch, Apple TV, Mac and iPhone Duo are drawn in Apple's own frames. The editor measures each frame's screen cutout. Swap a file for another finish from Apple's pack. Apple licenses the bezels for mock-ups of apps for Apple platforms only. See the [template README](skills/app-store-screenshots/template/README.md#iphone-duo) for the file names.
 
 ### App Store creative assets
+
+For a [looping creative](https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications/), choose **Creative: header** or **Creative: search**, select a screen and locale, then choose **Preview motion** in Screen settings. **Breathe** gently zooms the composition. **Drift** moves it in a small oval. Check edge crops, then choose **Download MP4** for a silent six-second loop at 30 fps (3840 × 1646 header or 1920 × 1280 search). Encoding runs locally and needs browser H.264 support. **Export bundle** still makes PNGs, including the static universal asset.
 
 | Asset | Resolution |
 |-------|------------|

@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import { Rnd } from "react-rnd";
-import { RotateCw } from "lucide-react";
+import { RotateCw, Trash2 } from "lucide-react";
 import type {
   Device,
   ElementId,
@@ -39,6 +39,7 @@ type EditHandlers = {
   onHeadlineChange?: (v: string) => void;
   onTextElementTextChange?: (id: string, v: string) => void;
   onElementChange?: (id: ElementId, t: ElementTransform) => void;
+  onRemoveElement?: (id: ElementId) => void;
   onSelectElement?: (id: ElementId | null) => void;
 };
 
@@ -70,6 +71,7 @@ type DeckEditHandlers = {
   onHeadlineChange?: (slideId: string, v: string) => void;
   onTextElementTextChange?: (slideId: string, id: string, v: string) => void;
   onElementChange?: (slideId: string, id: ElementId, t: ElementTransform) => void;
+  onRemoveElement?: (id: ElementId) => void;
   onSelectElement?: (element: SelectedElement | null) => void;
   onSelectScreen?: (slideId: string) => void;
 };
@@ -468,6 +470,7 @@ export function DeckCanvas({
               onHeadlineChange: (v) => edit?.onHeadlineChange?.(slide.id, v),
               onTextElementTextChange: (id, v) => edit?.onTextElementTextChange?.(slide.id, id, v),
               onElementChange: (id, t) => edit?.onElementChange?.(slide.id, id, t),
+              onRemoveElement: edit?.onRemoveElement,
               onSelectElement: (id) => {
                 edit?.onSelectScreen?.(slide.id);
                 edit?.onSelectElement?.(id ? { slideId: slide.id, elementId: id } : null);
@@ -913,6 +916,7 @@ function SlideElements({
         lockAspectRatio={aspect}
         zIndex={zIndex}
         allowOverflow
+        onRemove={() => edit?.onRemoveElement?.(id)}
         selected={selectedElementId === id}
         onSelect={() => edit?.onSelectElement?.(id)}
       >
@@ -949,6 +953,7 @@ function SlideElements({
         lockAspectRatio={callout.shape === "circle" ? 1 : undefined}
         zIndex={zIndex}
         allowOverflow
+        onRemove={() => edit?.onRemoveElement?.("callout")}
         selected={selectedElementId === "callout"}
         onSelect={() => edit?.onSelectElement?.("callout")}
       >
@@ -991,6 +996,7 @@ function SlideElements({
           )
         }
         zIndex={zIndex}
+        onRemove={() => edit?.onRemoveElement?.(elementId)}
         selected={selectedElementId === elementId}
         onSelect={() => edit?.onSelectElement?.(elementId)}
         allowOverflow={allowCrossScreen}
@@ -1057,6 +1063,7 @@ function SlideElements({
           )
         }
         zIndex={zIndex}
+        onRemove={() => edit?.onRemoveElement?.(elementId)}
         selected={selectedElementId === elementId}
         onSelect={() => edit?.onSelectElement?.(elementId)}
         allowOverflow={allowCrossScreen}
@@ -1127,6 +1134,7 @@ function Movable({
   rotation = 0,
   allowOverflow = false,
   selected = false,
+  onRemove,
   onSelect,
 }: {
   rect: Rect;
@@ -1141,6 +1149,7 @@ function Movable({
   rotation?: number;
   allowOverflow?: boolean;
   selected?: boolean;
+  onRemove?: () => void;
   onSelect?: () => void;
 }) {
   const rotationRef = React.useRef(rotation);
@@ -1233,6 +1242,7 @@ function Movable({
 
   return (
     <Rnd
+      cancel=".rnd-delete-handle, .rnd-rotate-handle"
       bounds={allowOverflow ? undefined : "parent"}
       scale={previewScale}
       lockAspectRatio={lockAspectRatio}
@@ -1268,6 +1278,18 @@ function Movable({
       className={selected ? "rnd-editable rnd-selected" : "rnd-editable"}
     >
       {rotated}
+      {selected && onRemove && (
+        <button
+          type="button"
+          className="rnd-delete-handle"
+          style={{ left: -14 / controlScale, top: -14 / controlScale, width: 28 / controlScale, height: 28 / controlScale }}
+          onClick={(event) => { event.stopPropagation(); onRemove(); }}
+          title="Delete selected element (Delete)"
+          aria-label="Delete selected element"
+        >
+          <Trash2 style={{ width: 14 / controlScale, height: 14 / controlScale }} />
+        </button>
+      )}
       <button
         type="button"
         className="rnd-rotate-handle"

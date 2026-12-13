@@ -85,9 +85,9 @@
   outline-style: solid;
 }
 
+.rnd-delete-handle,
 .rnd-rotate-handle {
   position: absolute;
-  right: -14px;
   top: -14px;
   z-index: 20;
   display: flex;
@@ -116,6 +116,18 @@
 .rnd-rotate-handle:hover,
 .rnd-rotate-handle:focus-visible {
   transform: scale(1.05);
+}
+
+.rnd-delete-handle {
+  opacity: 1;
+  cursor: pointer;
+  color: #b91c1c;
+  border-color: #fca5a5;
+}
+.rnd-delete-handle:hover,
+.rnd-delete-handle:focus-visible {
+  color: white;
+  background: #b91c1c;
 }
 
 .rnd-rotate-handle:active {
