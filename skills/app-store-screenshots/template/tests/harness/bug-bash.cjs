@@ -503,6 +503,39 @@ const fixture = (extra = {}) => ({schemaVersion:2,appName:'Bug bash',themeId:'cl
      } finally {await page.close();}
    } finally {assert.equal((await save(original.state)).status,200);}
  });
+ await check('canvas text that still has focus shows a change made on disk, and typing continues from it',async()=>{
+   const original=await (await fetch(baseURL+'/api/project')).json();
+   const save=state=>fetch(baseURL+'/api/project',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(state)});
+   const onDisk=async()=>(await (await fetch(baseURL+'/api/project')).json()).state;
+   const headlineOnDisk=async()=>(await onDisk()).slidesByDevice.watchos[0].headline.en;
+   const settles=async value=>{for(let i=0;i<40&&await headlineOnDisk()!==value;i++)await pause(250);assert.equal(await headlineOnDisk(),value)};
+   const page=await browser.newPage({viewport:{width:1600,height:1000}});
+   page.on('pageerror',error=>errors.push(error.message));
+   try {
+     assert.equal((await save(fixture())).status,200);
+     await page.goto(baseURL);await page.getByRole('button',{name:'Export bundle',exact:true}).waitFor();
+     const headline=page.locator('main [contenteditable="plaintext-only"]').nth(1);
+     // Type on the canvas, let it save, and leave the caret where it is.
+     await headline.click();await page.keyboard.press('ControlOrMeta+a');await page.keyboard.type('Typed here');
+     await settles('Typed here');await pause(900);
+     assert.equal(await headline.evaluate(el=>document.activeElement===el),true);
+     // Something else rewrites that headline in the file.
+     const edited=await onDisk();edited.slidesByDevice.watchos[0].headline.en='From disk';
+     assert.equal((await save(edited)).status,200);
+     await page.getByText('Project updated from disk',{exact:true}).first().waitFor({timeout:15000});
+     assert.equal(await headline.evaluate(el=>document.activeElement===el),true);
+     assert.equal(await headline.textContent(),'From disk');
+     // The next keystroke builds on what the project holds, not on what was showing before.
+     await page.keyboard.press('ControlOrMeta+ArrowDown');await page.keyboard.press('End');await page.keyboard.type('!');
+     await settles('From disk!');
+     assert.equal(await headline.textContent(),'From disk!');
+     // Its own typing is still left alone mid-edit: clearing it does not refill it.
+     await page.keyboard.press('ControlOrMeta+a');await page.keyboard.press('Backspace');await pause(300);
+     assert.equal((await headline.textContent()).trim(),'');
+     await page.keyboard.type('Retyped');await settles('Retyped');
+     assert.equal(await page.getByText('save failed',{exact:true}).count(),0);
+   } finally {await page.close();assert.equal((await save(original.state)).status,200);}
+ });
  await check('a conflict with nothing unsaved follows the file instead of asking',async()=>{
    const original=await (await fetch(baseURL+'/api/project')).json();
    const save=state=>fetch(baseURL+'/api/project',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(state)});

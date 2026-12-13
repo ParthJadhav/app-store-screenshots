@@ -17,13 +17,21 @@ type Props = {
 /** Canvas copy that is edited in place. Read-only (and exported as plain text) unless `editable`. */
 export function EditableText({ value, editable, onChange, style, multiline = false, placeholder, onFocus }: Props) {
   const ref = React.useRef<HTMLDivElement>(null);
-  React.useEffect(() => {
+  // True while this element's own input is being committed.
+  const typing = React.useRef(false);
+  React.useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     const incoming = value || "";
-    if (el.textContent !== incoming && document.activeElement !== el) {
-      el.textContent = incoming;
-    }
+    if (el.textContent === incoming) return;
+    // The element's own typing is left as typed while it has focus: rewriting
+    // it would move the caret, and a cleared translation would refill with its
+    // fallback mid-edit. A value that arrives any other way (the project file
+    // changed on disk, Undo) replaces it even then. Otherwise the canvas would
+    // keep showing text the project no longer holds, and the next keystroke
+    // would save that stale text over the change.
+    if (document.activeElement === el && typing.current) return;
+    el.textContent = incoming;
   }, [value]);
 
   const handleInput = (e: React.FormEvent<HTMLDivElement>) => {
@@ -31,8 +39,12 @@ export function EditableText({ value, editable, onChange, style, multiline = fal
     // A cleared contenteditable keeps a placeholder <br>, which innerText
     // reports as "\n"; that would save a blank line instead of clearing.
     const raw = e.currentTarget.textContent ? e.currentTarget.innerText : "";
-    const text = (raw || "").replace(/ /g, " ");
+    const text = (raw || "").replace(/\u00a0/g, " ");
+    typing.current = true;
     onChange(multiline ? text : text.replace(/\n/g, ""));
+    // React commits this edit before the next task, so any value that arrives
+    // after it came from somewhere else.
+    setTimeout(() => { typing.current = false; }, 0);
   };
 
   return (
