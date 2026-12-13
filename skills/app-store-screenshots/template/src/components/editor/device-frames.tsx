@@ -55,6 +55,19 @@ function Phone({ src, style, hideEmpty }: FrameProps) {
   );
 }
 
+// Show spatial and AppGallery captures directly, without a hardware bezel.
+function Capture({ src, style, hideEmpty }: FrameProps) {
+  const resolved = img(src);
+  return (
+    <div style={{ ...style, overflow: "hidden", background: "#121214", borderRadius: "2.5% / 4%",
+      boxShadow: "0 18px 60px rgba(0,0,0,.22)" }}>
+      {resolved ? (
+        <img src={resolved} alt="" draggable={false} style={{ width: "100%", height: "100%", objectFit: "contain" }} />
+      ) : hideEmpty ? null : <EmptySlot />}
+    </div>
+  );
+}
+
 function AndroidPhone({ src, style, hideEmpty }: FrameProps) {
   const resolved = img(src);
   return (
@@ -100,7 +113,7 @@ function AndroidPhone({ src, style, hideEmpty }: FrameProps) {
             <img
               src={resolved}
               alt=""
-              style={{ display: "block", width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }}
+              style={{ display: "block", width: "100%", height: "100%", objectFit: "contain", objectPosition: "center" }}
               draggable={false}
             />
           ) : hideEmpty ? null : (
@@ -156,7 +169,7 @@ function AndroidTabletP({ src, style, hideEmpty }: FrameProps) {
             <img
               src={resolved}
               alt=""
-              style={{ display: "block", width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }}
+              style={{ display: "block", width: "100%", height: "100%", objectFit: "contain", objectPosition: "center" }}
               draggable={false}
             />
           ) : hideEmpty ? null : (
@@ -212,7 +225,7 @@ function AndroidTabletL({ src, style, hideEmpty }: FrameProps) {
             <img
               src={resolved}
               alt=""
-              style={{ display: "block", width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }}
+              style={{ display: "block", width: "100%", height: "100%", objectFit: "contain", objectPosition: "center" }}
               draggable={false}
             />
           ) : hideEmpty ? null : (
@@ -484,6 +497,9 @@ const TABLET_FRAMES: Record<Orientation, FrameComponent> = { portrait: AndroidTa
 const BUILT_IN_FRAMES: Record<Exclude<Device, DuoDevice>, FrameComponent | Record<Orientation, FrameComponent>> = {
   iphone: Phone,
   ipad: IPad,
+  visionos: Capture,
+  "harmony-phone": Capture,
+  "harmony-landscape": Capture,
   tvos: AppleTV,
   watchos: AppleWatch,
   carplay: CarPlayScreen,

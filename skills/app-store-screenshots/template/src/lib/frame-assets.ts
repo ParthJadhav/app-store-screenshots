@@ -97,11 +97,11 @@ const CREATIVE_FRAME: BuiltInFrame = {
   bezel: "iphone-portrait",
 };
 
-// Android frames are placed as if they had the iPhone and earlier tablet
-// aspects; changing that would move every existing Android placement.
+// Size the device from its rendered frame. Keep a two-line caption clear
+// of both devices, including the taller back layer on a pair.
 const TABLET_FRAME: Record<Orientation, BuiltInFrame> = {
-  portrait: { aspect: FRAME_ASPECT.tabletPortrait, sizedAs: 0.667, fit: { height: 0.72, clamp: 0.8, smallClamp: 0.62 } },
-  landscape: { aspect: FRAME_ASPECT.tabletLandscape, sizedAs: 1.5, fit: { height: 0.75, clamp: 0.62, smallClamp: 0.5 } },
+  portrait: { aspect: FRAME_ASPECT.tabletPortrait, fit: { height: 0.65, clamp: 0.8, smallClamp: 0.62, smallHeight: 0.62 } },
+  landscape: { aspect: FRAME_ASPECT.tabletLandscape, fit: { height: 0.58, clamp: 0.58, smallClamp: 0.5 } },
 };
 
 const BUILT_IN_FRAMES: Record<Exclude<Device, DuoDevice>, BuiltInFrame | Record<Orientation, BuiltInFrame>> = {
@@ -122,7 +122,10 @@ const BUILT_IN_FRAMES: Record<Exclude<Device, DuoDevice>, BuiltInFrame | Record<
   // Contained like the TV: height-bound so the window clears the caption block
   // above or below it on the 16:10 canvas.
   mac: { aspect: FRAME_ASPECT.mac, fit: { height: 0.58, clamp: 0.86, smallClamp: 0.46 }, bezel: "mac", fillFromTop: true },
-  android: { aspect: FRAME_ASPECT.android, sizedAs: FRAME_ASPECT.iphone, fit: PHONE_FIT },
+  visionos: { aspect: 16 / 9, fit: { height: 0.58, clamp: 0.58, smallClamp: 0.48 } },
+  "harmony-phone": { aspect: 9 / 16, fit: { height: 0.66, clamp: 0.7, smallClamp: 0.52 } },
+  "harmony-landscape": { aspect: 16 / 9, fit: { height: 0.58, clamp: 0.58, smallClamp: 0.48 } },
+  android: { aspect: FRAME_ASPECT.android, fit: { height: 0.67, clamp: 0.82, smallClamp: 0.58, smallHeight: 0.62 } },
   "android-7": TABLET_FRAME,
   "android-10": TABLET_FRAME,
   // The Play Store banner draws no device.

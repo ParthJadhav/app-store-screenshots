@@ -7,6 +7,9 @@ export type Device =
   | "duo-outer-landscape"
   | "duo-inner"
   | "duo-inner-landscape"
+  | "visionos"
+  | "harmony-phone"
+  | "harmony-landscape"
   | "tvos"
   | "watchos"
   | "carplay"
@@ -22,7 +25,7 @@ export type Device =
 
 export type Orientation = "portrait" | "landscape";
 
-export type Platform = "ios" | "macos" | "android";
+export type Platform = "ios" | "macos" | "android" | "harmonyos";
 
 // Layouts the editor can render. Vary across slides for visual rhythm.
 export type SlideLayout =

@@ -200,7 +200,7 @@ export function Toolbar(props: Props) {
       >
         <TabsList className="h-8 p-0.5">
           {PLATFORMS.map(({ id, label }) => (
-            <TabsTrigger key={id} value={id} className="h-7 px-3 text-xs" disabled={props.busy}>
+            <TabsTrigger key={id} value={id} className="h-7 px-2 text-xs" disabled={props.busy}>
               {label}
             </TabsTrigger>
           ))}
@@ -217,7 +217,7 @@ export function Toolbar(props: Props) {
           }}
           disabled={props.busy}
         >
-          <SelectTrigger className="h-8 w-36 text-xs" aria-label="Device" title="Device">
+          <SelectTrigger className="h-8 w-40 text-xs" aria-label="Device" title="Device">
             <SelectValue placeholder="Device">{DEVICES[pickerDevice].label}</SelectValue>
           </SelectTrigger>
           <SelectContent>

@@ -106,6 +106,23 @@ export const DEVICES: Record<Device, DeviceSpec> = {
     duo: { display: "inner", companion: "duo-outer" },
     newSlideLayout: "split-landscape", rearrangeable: false, contained: true,
   },
+  visionos: {
+    label: "Apple Vision Pro", platform: "ios", canvas: { w: 3840, h: 2160 },
+    exportSizes: [{ label: "Vision Pro", w: 3840, h: 2160 }],
+    newSlideLayout: "split-landscape", rearrangeable: false, contained: true,
+  },
+  "harmony-phone": {
+    label: "HarmonyOS", platform: "harmonyos", canvas: { w: 1080, h: 1920 },
+    exportSizes: [{ label: "Portrait", w: 1080, h: 1920 }],
+    orientations: { portrait: "harmony-phone", landscape: "harmony-landscape" },
+    newSlideLayout: "device-bottom", rearrangeable: true, contained: true,
+  },
+  "harmony-landscape": {
+    label: "HarmonyOS", platform: "harmonyos", canvas: { w: 1920, h: 1080 },
+    exportSizes: [{ label: "Landscape", w: 1920, h: 1080 }],
+    orientations: { portrait: "harmony-phone", landscape: "harmony-landscape" },
+    newSlideLayout: "split-landscape", rearrangeable: false, contained: true,
+  },
   // App Store Connect display type APP_APPLE_TV. Verified 18 Aug 2026 via
   // `asc screenshots sizes --all`; these are the only accepted dimensions.
   // 16:9 landscape-only; 1920x1080 is a clean 2x downscale of the 4K canvas.
@@ -197,6 +214,7 @@ export const PLATFORMS: { id: Platform; label: string }[] = [
   { id: "ios", label: "iOS" },
   { id: "macos", label: "Mac" },
   { id: "android", label: "Android" },
+  { id: "harmonyos", label: "HarmonyOS" },
 ];
 
 export function isDevice(value: unknown): value is Device {

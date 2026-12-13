@@ -333,6 +333,7 @@ export function ScreenshotEditor() {
     let failed = 0;
     const errors: string[] = [];
     const incomplete: string[] = [];
+    const oversized: string[] = [];
 
     // Render each slide once per locale at canvas resolution, then scale that
     // one render to every export size. The sizes are all scalings of the same
@@ -380,6 +381,7 @@ export function ScreenshotEditor() {
         const nextEncoding = pngs.then(
           (files) => {
             sizes.forEach((size, index) => {
+              if (platform === "harmonyos" && files[index].byteLength > 5_000_000) oversized.push(label);
               zip.file(`${platform}/${state.device}/${size.w}x${size.h}/${locale}/${filename}`, files[index]);
             });
             okCount += sizes.length;
@@ -408,6 +410,12 @@ export function ScreenshotEditor() {
       }
     }
 
+    if (oversized.length > 0) {
+      toast.warning("Check AppGallery file sizes", {
+        description: `These PNGs exceed 5 MB. Compress them before upload. ${oversized.join(", ")}`,
+        duration: 12000,
+      });
+    }
     if (incomplete.length > 0) {
       toast.warning("Some screenshots may be missing from the export", {
         description: `${incomplete.slice(0, 3).join(", ")}${incomplete.length > 3 ? "…" : ""}: a screenshot never finished rendering. Check those files, or export again.`,

@@ -213,6 +213,16 @@ export const DEFAULT_PROJECT: ProjectState = {
     android: makeStarterSlides(),
     ipad: ipadStarter(),
     tvos: tvStarter(),
+    visionos: [
+      { id: nid(), layout: "split-landscape", label: en("IN YOUR SPACE"), headline: en("A wider\nperspective."), screenshot: "" },
+      { id: nid(), layout: "hero", label: en("EXPLORE"), headline: en("See every detail."), screenshot: "", inverted: true },
+    ],
+    "harmony-phone": makeStarterSlides().slice(0, 4),
+    "harmony-landscape": [
+      { id: nid(), layout: "split-landscape", label: en("EXPLORE"), headline: en("Take a\ncloser look."), screenshot: "" },
+      { id: nid(), layout: "hero", label: en("FOCUS"), headline: en("One task at a time."), screenshot: "", inverted: true },
+      { id: nid(), layout: "device-top", label: en("SHARE"), headline: en("Bring everyone along."), screenshot: "" },
+    ],
     watchos: watchStarter(),
     carplay: carplayStarter(),
     mac: macStarter(),
