@@ -390,7 +390,7 @@ Ask the user these. Do not proceed until you have answers:
 7. **iPad / Mac / Android tablet screenshots** — If yes, what sizes and orientations?
 8. **Apple TV / Apple Watch / CarPlay** — Does the app have a tvOS or watchOS app, or CarPlay support? Each gets its own deck.
 9. **iPhone Duo** — Does the app support iPhone Duo? If so, read `iphone-duo.md` before planning. Ask: what does the app do differently on the inner display (two panes, sidebar, wider grid)? Which displays and orientations have their own layout? Do they have simulator captures from each display at the exact sizes? Apple's bezels for iPhone, iPad, Watch, TV, Mac and iPhone Duo ship with the template (see Step 5); ask only whether they want a different finish.
-10. **App Store creative assets** — Do they want a product page header / search results asset? Default to one universal 5244×2950 asset; offer separate header and search assets only if they need different compositions. Ask for a short brand line for each; don't reuse a screenshot headline.
+10. **App Store creative assets** — Do they want a product page header / search results asset? Default to one universal 5244×2950 asset; offer separate header and search assets when they need motion or different compositions. Ask for a short brand line for each; don't reuse a screenshot headline.
 11. **Feature Graphic** — Want a 1024×500 Play Store banner too?
 12. **Localized screenshots** — Languages? (e.g. en, de, es, pt, ja, ar, he)
 13. **Number of slides** — Apple allows up to 10, Google Play up to 8.
@@ -733,7 +733,8 @@ Every Apple TV and Apple Watch size below was read from App Store Connect's own 
 | `creative-header` | 3840×1646 | Product page header |
 | `creative-search` | 3840×2560 and 1920×1280 | Search results (any 3:2 from 1920×1280 to 3840×2560) |
 
-- Recommend the universal asset first. Use separate header and search assets only when the universal crops don't give enough control.
+- For motion, use the separate header or search deck and choose **Preview motion** for the active screen and locale. Check the entire loop for clipped art before **Download MP4** (silent H.264, 6 seconds, 30 fps, 3840×1646 header or 1920×1280 search). Keep the PNG bundle. Universal is static only.
+- For stills, recommend the universal asset first. Use separate header and search assets only when the universal crops don't give enough control.
 - Default layouts sit inside the **art safe area** measured from Apple's own templates (universal x 1921–3323, y 660–1622; header x 1097–2743, y 493–1154; search x 836–3004, y 765–1795). The backdrop fills the rest. Keep the message and focal art inside the green safe-area guide. For the universal asset, the dashed header and search crops and the bottom-left previews are **estimates** (Apple doesn't publish the crop): tell the user to confirm in App Store Connect's Preview tool. Guides never export.
 - Creatives share the deck's theme, font, scene, overlays and text elements. They are not the fixed Play Store feature graphic. Write one short brand line per creative; never paste a long screenshot headline.
 - Creative assets are optional. They are reviewed through App Store Connect, separate from screenshots and from editorial artwork. Don't promise instant swaps, and don't upload or submit anything for the user.

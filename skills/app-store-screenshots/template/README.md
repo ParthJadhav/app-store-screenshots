@@ -40,6 +40,8 @@ Update the matching `screenshot` fields in `app-store-screenshots.json` to point
 
 ## Exporting
 
+For a [looping creative](https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications/), choose **Creative: header** or **Creative: search**, select a screen and locale, then choose **Preview motion** in Screen settings. **Breathe** gently zooms the composition. **Drift** moves it in a small oval. Check edge crops, then choose **Download MP4** for a silent six-second loop at 30 fps (3840 × 1646 header or 1920 × 1280 search). Encoding runs locally and needs browser H.264 support. **Export bundle** still makes PNGs, including the static universal asset.
+
 The toolbar dropdown lists every Apple/Google-required size for the current device. Click **Export bundle** to download a zip. In Connected mode, each PNG is clipped from the connected canvas, so an element that straddles two screens appears split exactly where you placed it. In Isolated mode, each screen clips its own elements and legacy offscreen content cannot leak into neighboring exports.
 
 Exports lock the editor through preparation and bundling and render a fixed project snapshot. Referenced images that cannot be loaded stop the export with an error; empty screenshot fields still produce the existing placeholder warning.

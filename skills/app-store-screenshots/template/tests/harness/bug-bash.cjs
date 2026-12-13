@@ -32,6 +32,41 @@ const fixture = (extra = {}) => ({schemaVersion:2,appName:'Bug bash',themeId:'cl
    await run(); passed++; console.log('PASS',name);
  }
  try {
+ await check('creative motion paints on first open, pauses, and downloads a playable loop',async()=>{
+   for (const [device,w,h] of [['creative-header',3840,1646],['creative-search',1920,1280]]) {
+     const {page}=await open(fixture({device,slidesByDevice:{[device]:[slide('Your best work.')]}}));
+     const button=name=>page.getByRole('button',{name,exact:true});
+     await button('Preview motion').click();
+     await page.waitForFunction(()=>document.querySelector('[role=dialog] canvas')?.getContext('2d').getImageData(0,0,1,1).data[3]===255);
+     await button('Pause preview').click();
+     await button('Drift').click();
+     await button('Play preview').click();
+     const result=Promise.race([
+       page.waitForEvent('download',{timeout:120000}),
+       page.getByRole('dialog').getByRole('alert').waitFor({timeout:120000}).then(()=>null),
+     ]);
+     await button('Download MP4').click();
+     const file=await result;
+     if(file) {
+       assert.match(file.suggestedFilename(),/drift\.mp4$/);
+       const bytes=await fs.readFile(await file.path());
+       assert.equal(bytes.toString('ascii',4,8),'ftyp');
+       const info=await page.evaluate(async data=>{
+         const video=document.createElement('video');
+         video.src='data:video/mp4;base64,'+data;
+         await new Promise((resolve,reject)=>{ video.onloadeddata=resolve;video.onerror=()=>reject(new Error('MP4 decode failed')); });
+         return [video.videoWidth,video.videoHeight,Math.round(video.duration*1000)];
+       },bytes.toString('base64'));
+       assert.deepEqual(info,[w,h,6000]);
+     } else {
+       // Hosted runners may have no H.264 encoder.
+       assert.match(await page.getByRole('dialog').getByRole('alert').innerText(),/H.264 encoding at this size is unavailable/);
+     }
+     await page.keyboard.press('Escape');
+     await button('Export bundle').waitFor();
+     await page.close();
+   }
+ });
  await check('menu arrows do not navigate slides',async()=>{
    const {page}=await open();
    await page.getByRole('combobox',{name:'Theme',exact:true}).click();

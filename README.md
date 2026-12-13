@@ -208,6 +208,8 @@ Each iPhone Duo display and orientation has its own deck, so portrait and landsc
 
 ### App Store creative assets
 
+For a [looping creative](https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications/), choose **Creative: header** or **Creative: search**, select a screen and locale, then choose **Preview motion** in Screen settings. **Breathe** gently zooms the composition. **Drift** moves it in a small oval. Check edge crops, then choose **Download MP4** for a silent six-second loop at 30 fps (3840 × 1646 header or 1920 × 1280 search). Encoding runs locally and needs browser H.264 support. **Export bundle** still makes PNGs, including the static universal asset.
+
 | Asset | Resolution |
 |-------|------------|
 | Universal (header + search results) | 5244 x 2950 |
