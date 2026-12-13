@@ -37,6 +37,77 @@ describe("projectValidationError", () => {
   ])("rejects %s", (_name, project, message) => {
     expect(projectValidationError(project)).toBe(message);
   });
+
+  // Every message the API can answer with, so a rewrite of the validator
+  // cannot quietly change what a script or the editor is told.
+  const t = { x: 0, y: 0, width: 10, height: 10 };
+  const screen = (extra: object) => ({ slidesByDevice: { iphone: [{ id: "a", layout: "hero", ...extra }] } });
+  it.each([
+    ["null", null, "Project must contain a slidesByDevice object"],
+    ["a list", [], "Project must contain a slidesByDevice object"],
+    ["decks as a list", { slidesByDevice: [] }, "Project must contain a slidesByDevice object"],
+    ["schema version 0", { slidesByDevice: {}, schemaVersion: 0 }, "Unsupported project schema version"],
+    ["a fractional schema version", { slidesByDevice: {}, schemaVersion: 1.5 }, "Unsupported project schema version"],
+    ["a text schema version", { slidesByDevice: {}, schemaVersion: "2" }, "Unsupported project schema version"],
+    ["connectedCanvas as text", { slidesByDevice: {}, connectedCanvas: "false" }, "connectedCanvas must be a boolean"],
+    ["a numeric app name", { slidesByDevice: {}, appName: 1 }, "appName must be a string"],
+    ["a numeric theme", { slidesByDevice: {}, themeId: 1 }, "themeId must be a string"],
+    ["a numeric locale", { slidesByDevice: {}, locale: 1 }, "locale must be a string"],
+    ["an app icon object", { slidesByDevice: {}, appIcon: {} }, "appIcon must be a string"],
+    ["a null app name", { slidesByDevice: {}, appName: null }, "appName must be a string"],
+    ["an unknown orientation", { slidesByDevice: {}, orientation: "diagonal" }, "Unknown project orientation"],
+    ["locales as text", { slidesByDevice: {}, locales: "en" }, "locales must be a list of unique locale codes"],
+    ["a numeric locale code", { slidesByDevice: {}, locales: [1] }, "locales must be a list of unique locale codes"],
+    ["scene as a list", { slidesByDevice: {}, scene: [] }, "scene must be an object"],
+    ["scene as text", { slidesByDevice: {}, scene: "aurora" }, "scene must be an object"],
+    ["saved looks as an object", { slidesByDevice: {}, savedLooks: {} }, "savedLooks must be a list of looks"],
+    ["a saved look that is text", { slidesByDevice: {}, savedLooks: ["x"] }, "savedLooks must be a list of looks"],
+    ["a retired deck", { slidesByDevice: { "harmony-phone": [] } }, "Unknown deck device: harmony-phone"],
+    ["a deck that is an object", { slidesByDevice: { iphone: {} } }, "iphone deck must be an array"],
+    ["a screen that is null", { slidesByDevice: { iphone: [null] } }, "iphone screens must have unique non-empty ids"],
+    ["a blank screen id", { slidesByDevice: { iphone: [{ id: "  ", layout: "hero" }] } }, "iphone screens must have unique non-empty ids"],
+    ["a numeric screen id", { slidesByDevice: { iphone: [{ id: 1, layout: "hero" }] } }, "iphone screens must have unique non-empty ids"],
+    ["a missing layout", { slidesByDevice: { android: [{ id: "a" }] } }, "android: unknown screen layout"],
+    ["a numeric screenshot", screen({ screenshot: 1 }), "iphone: screenshot must be a string"],
+    ["a null second screenshot", screen({ screenshotSecondary: null }), "iphone: screenshotSecondary must be a string"],
+    ["a label that is a list of lists", screen({ label: { en: [] } }), "iphone: copy must be text or a locale-to-text object"],
+    ["a numeric headline", screen({ headline: 5 }), "iphone: copy must be text or a locale-to-text object"],
+    ["a headline list", screen({ headline: ["x"] }), "iphone: copy must be text or a locale-to-text object"],
+    ["inverted as text", screen({ inverted: "yes" }), "iphone: inverted must be a boolean"],
+    ["a callout that is text", screen({ callout: "x" }), "iphone: invalid callout"],
+    ["a callout with a text zoom", screen({ callout: { zoom: "2" } }), "iphone: invalid callout"],
+    ["a callout with an infinite focus", screen({ callout: { focusX: Infinity } }), "iphone: invalid callout"],
+    ["transforms as a list", screen({ transforms: [] }), "iphone: invalid element transform"],
+    ["a transform for an unknown element", screen({ transforms: { sticker: t } }), "iphone: invalid element transform"],
+    ["a transform missing its height", screen({ transforms: { device: { x: 0, y: 0, width: 5 } } }), "iphone: invalid element transform"],
+    ["a transform with a text rotation", screen({ transforms: { caption: { ...t, rotation: "5" } } }), "iphone: invalid element transform"],
+    ["text elements as an object", screen({ textElements: {} }), "iphone: textElements must be an array"],
+    ["a null text element", screen({ textElements: [null] }), "iphone: textElements must have unique non-empty ids"],
+    ["duplicate text ids", screen({ textElements: [{ id: "t", transform: t }, { id: "t", transform: t }] }), "iphone: textElements must have unique non-empty ids"],
+    ["a text element without a transform", screen({ textElements: [{ id: "t" }] }), "iphone: invalid textElements transform"],
+    ["a text element with list copy", screen({ textElements: [{ id: "t", transform: t, text: [] }] }), "iphone: invalid text element"],
+    ["a text element with a zero weight", screen({ textElements: [{ id: "t", transform: t, fontWeight: 0 }] }), "iphone: invalid text element"],
+    ["image elements as text", screen({ imageElements: "x" }), "iphone: imageElements must be an array"],
+    ["duplicate image ids", screen({ imageElements: [{ id: "i", src: "a", transform: t }, { id: "i", src: "b", transform: t }] }), "iphone: imageElements must have unique non-empty ids"],
+    ["an image with a negative width", screen({ imageElements: [{ id: "i", src: "a", transform: { ...t, width: -1 } }] }), "iphone: invalid imageElements transform"],
+    ["an image without a source", screen({ imageElements: [{ id: "i", transform: t }] }), "iphone: image src must be a string"],
+  ])("answers %s with its own message", (_name, project, message) => {
+    expect(projectValidationError(project)).toBe(message);
+  });
+
+  it.each([
+    ["only decks", { slidesByDevice: {} }],
+    ["legacy text copy", screen({ label: "LABEL", headline: "One\nTwo" })],
+    ["localised copy", screen({ label: { en: "L", de: "L" }, headline: {} })],
+    ["a partial callout", screen({ callout: { zoom: 2 } })],
+    ["every built-in transform", screen({ transforms: { device: t, deviceSecondary: { ...t, rotation: 5, zIndex: 2 }, caption: t, callout: t } })],
+    ["overlays", screen({ textElements: [{ id: "t", transform: t, text: { en: "x" }, fontSize: 40 }], imageElements: [{ id: "i", src: "/a.png", transform: t }] })],
+    ["unknown extra keys", { slidesByDevice: {}, archivedDecks: { "harmony-phone": [] }, somethingNew: 1 }],
+    ["the same id on two decks", { slidesByDevice: { iphone: [{ id: "a", layout: "hero" }], android: [{ id: "a", layout: "hero" }] } }],
+    ["region and script locales", { slidesByDevice: {}, locales: ["en", "pt-BR", "zh_Hans"] }],
+  ])("accepts %s", (_name, project) => {
+    expect(projectValidationError(project)).toBeNull();
+  });
 });
 
 describe("normalizeProject", () => {

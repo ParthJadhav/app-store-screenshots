@@ -39,7 +39,8 @@
     "react-rnd": "^10.5.6",
     "sharp": "0.35.4",
     "sonner": "^2",
-    "tailwind-merge": "^3"
+    "tailwind-merge": "^3",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@e2e-dev/web": "0.11.2",
