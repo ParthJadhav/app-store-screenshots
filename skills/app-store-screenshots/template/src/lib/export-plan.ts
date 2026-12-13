@@ -9,7 +9,14 @@ export type ExportScope = { kind: "deck" } | { kind: "screen"; slideId: string }
 
 // Starter screens get fresh ids every session, so a starter deck that was saved
 // and reopened differs from this session's only by its ids.
-const withoutIds = (slides: Slide[]): unknown => JSON.parse(JSON.stringify(slides, (key, value) => (key === "id" ? undefined : value)));
+// Only the identifiers are left out: "id" is also the Indonesian language code,
+// a key in every piece of translated copy.
+const withoutIds = (slides: Slide[]): unknown =>
+  slides.map(({ id: _slide, textElements, imageElements, ...content }) => ({
+    ...content,
+    textElements: textElements?.map(({ id: _text, ...element }) => element),
+    imageElements: imageElements?.map(({ id: _image, ...element }) => element),
+  }));
 
 /**
  * Every project carries a starter deck for each device. A deck is in use once

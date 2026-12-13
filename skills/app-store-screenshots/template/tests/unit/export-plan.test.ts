@@ -57,6 +57,14 @@ describe("exportPlan", () => {
     const mac = reopened.slidesByDevice.mac;
     const edited = { ...reopened, slidesByDevice: { ...reopened.slidesByDevice, mac: [{ ...mac[0], headline: { en: "Ours" } }, ...mac.slice(1)] } };
     expect(exportPlan(edited, { kind: "all" }).map((deck) => deck.project.device)).toEqual(["iphone", "mac"]);
+    // "id" is also Indonesian: a deck whose only change is its Indonesian copy is in use.
+    const watch = reopened.slidesByDevice.watchos;
+    const indonesian = { ...reopened, locales: ["en", "id"], slidesByDevice: { ...reopened.slidesByDevice, watchos: [{ ...watch[0], headline: { ...watch[0].headline, id: "Di pergelangan tangan." } }, ...watch.slice(1)] } };
+    expect(exportPlan(indonesian, { kind: "all" }).map((deck) => deck.project.device)).toEqual(["iphone", "watchos"]);
+    // Overlays keep their own generated ids out of the comparison too.
+    const overlay = { id: "t-one", text: { en: "New" }, transform: { x: 0, y: 0, width: 100, height: 40 } };
+    const twin = (id: string) => ({ ...reopened, slidesByDevice: { ...reopened.slidesByDevice, mac: [{ ...mac[0], textElements: [{ ...overlay, id }] }, ...mac.slice(1)] } });
+    expect(exportPlan(twin("t-one"), { kind: "all" }).map((deck) => deck.project.device)).toEqual(["iphone", "mac"]);
   });
 
   it("a deck is exported in an orientation its device has", () => {
