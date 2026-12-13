@@ -1,18 +1,23 @@
 // What an export covers: which decks, which of their screens, at which sizes.
 import { DEFAULT_PROJECT } from "./defaults";
 import { ALL_DEVICES, getExportSizes, platformOf, validOrientation, type ExportSize } from "./devices";
-import type { Device, ProjectState } from "./types";
+import type { Device, ProjectState, Slide } from "./types";
 import { sameJson, slugify } from "./utils";
 
 /** The open deck, one screen of it, or every deck in use. */
 export type ExportScope = { kind: "deck" } | { kind: "screen"; slideId: string } | { kind: "all" };
 
+// Starter screens get fresh ids every session, so a starter deck that was saved
+// and reopened differs from this session's only by its ids.
+const withoutIds = (slides: Slide[]): unknown => JSON.parse(JSON.stringify(slides, (key, value) => (key === "id" ? undefined : value)));
+
 /**
  * Every project carries a starter deck for each device. A deck is in use once
- * it differs from that starter, or while it is the one open.
+ * its content differs from that starter, or while it is the one open.
  */
 export function deckInUse(state: ProjectState, device: Device): boolean {
-  return device === state.device || !sameJson(state.slidesByDevice[device] || [], DEFAULT_PROJECT.slidesByDevice[device] || []);
+  if (device === state.device) return true;
+  return !sameJson(withoutIds(state.slidesByDevice[device] || []), withoutIds(DEFAULT_PROJECT.slidesByDevice[device] || []));
 }
 
 export type DeckExport = {

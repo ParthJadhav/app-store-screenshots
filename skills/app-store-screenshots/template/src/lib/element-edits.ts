@@ -6,9 +6,25 @@ import { imageElementKey, isImageElementId, isTextElementId, textElementKey, toI
 import { elementRects, elementZ } from "./layouts";
 import { clampRect } from "./placement";
 import { isRecord } from "./utils";
-import type { BuiltInElementId, Device, ElementId, ElementTransform, ImageElement, Orientation, Slide, TextElement } from "./types";
+import type { BuiltInElementId, Device, ElementId, ElementTransform, ImageElement, Orientation, ProjectState, Slide, TextElement } from "./types";
 
 type Canvas = { cW: number; cH: number };
+
+/**
+ * Where an overlay may sit, as the canvas clamps it: one screen, or the whole
+ * strip on a connected canvas. `offsetX` is the left edge of the element's
+ * screen within those bounds (0 unless connected).
+ */
+export type PlacementBounds = { width: number; height: number; offsetX: number; allowOverflow: boolean };
+
+/** The bounds for an element on the open deck's screen at `index`. */
+export function placementBounds(state: ProjectState, index: number, allowOverflow: boolean): PlacementBounds {
+  const { cW, cH } = canvasSize(state.device, state.orientation);
+  const screens = (state.slidesByDevice[state.device] || []).length;
+  return state.connectedCanvas
+    ? { width: cW * Math.max(1, screens), height: cH, offsetX: Math.max(0, index) * cW, allowOverflow }
+    : { width: cW, height: cH, offsetX: 0, allowOverflow };
+}
 
 /** An overlay lifted off a screen, with the canvas it was placed on so it can be fitted to another. */
 export type CopiedElement =
@@ -53,14 +69,17 @@ export function copyElement(slide: Slide, id: ElementId, device: Device, orienta
  * `copied` added to `slide` as a new top-most element. On a canvas of another
  * size it keeps its relative position and scales with the canvas; where it
  * would land exactly on an element that is already there, it steps aside.
+ * It is kept within `within`, which defaults to the element's own screen.
  */
 export function pasteElement(
   slide: Slide,
   copied: CopiedElement,
   device: Device,
   orientation: Orientation,
+  within?: PlacementBounds,
 ): { patch: Partial<Slide>; id: ElementId } {
   const { cW, cH } = canvasSize(device, orientation);
+  const bounds = within ?? { width: cW, height: cH, offsetX: 0, allowOverflow: true };
   const from = copied.canvas;
   const scale = Math.min(cW / from.cW, cH / from.cH);
   const source = copied.element.transform;
@@ -76,8 +95,12 @@ export function pasteElement(
     y += step;
   }
 
+  // Clamp where the canvas draws it, so an overlay resting on a neighbouring
+  // screen of a connected canvas gets its copy beside it, not pulled back.
+  const placed = clampRect({ x: x + bounds.offsetX, y, width, height }, bounds.width, bounds.height, bounds.allowOverflow);
   const transform: ElementTransform = {
-    ...clampRect({ x, y, width, height }, cW, cH, true),
+    ...placed,
+    x: placed.x - bounds.offsetX,
     rotation: source.rotation ?? 0,
     zIndex: topZ(slide, device, orientation),
   };
@@ -98,9 +121,9 @@ export function pasteElement(
 }
 
 /** A copy of one overlay on the same screen, or null when `id` isn't one. */
-export function duplicateElement(slide: Slide, id: ElementId, device: Device, orientation: Orientation) {
+export function duplicateElement(slide: Slide, id: ElementId, device: Device, orientation: Orientation, within?: PlacementBounds) {
   const copied = copyElement(slide, id, device, orientation);
-  return copied ? pasteElement(slide, copied, device, orientation) : null;
+  return copied ? pasteElement(slide, copied, device, orientation, within) : null;
 }
 
 export function serializeElement(copied: CopiedElement): string {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { canvasSize } from "@/lib/devices";
-import { copyElement, duplicateElement, isCopyable, parseElement, pasteElement, serializeElement, topZ } from "@/lib/element-edits";
+import { DEFAULT_PROJECT } from "@/lib/defaults";
+import { copyElement, duplicateElement, isCopyable, parseElement, pasteElement, placementBounds, serializeElement, topZ } from "@/lib/element-edits";
 import { toImageElementId, toTextElementId } from "@/lib/elements";
 import type { Slide } from "@/lib/types";
 
@@ -48,6 +49,32 @@ describe("copying overlays", () => {
     const second = duplicateElement({ ...source, ...first.patch }, toImageElementId("i1"), "iphone", "portrait")!;
     const xs = second.patch.imageElements!.map((element) => element.transform.x);
     expect(new Set(xs).size).toBe(3);
+  });
+
+  it("on a connected canvas a duplicate stays beside an overlay that rests on the next screen", () => {
+    const { cW, cH } = canvasSize("iphone", "portrait");
+    // 400px wide at x=1420: wholly on the second screen, though it belongs to the first.
+    const resting = { ...image, transform: { x: cW + 100, y: 60, width: 400, height: 300, zIndex: 8 } };
+    const source = slide({ imageElements: [resting] });
+    const state = { ...DEFAULT_PROJECT, device: "iphone" as const, orientation: "portrait" as const, slidesByDevice: { ...DEFAULT_PROJECT.slidesByDevice, iphone: [source, slide({ id: "s2" }), slide({ id: "s3" })] } };
+    const step = Math.round(cW * 0.03);
+
+    const connected = placementBounds({ ...state, connectedCanvas: true }, 0, true);
+    expect(connected).toEqual({ width: cW * 3, height: cH, offsetX: 0, allowOverflow: true });
+    const copy = duplicateElement(source, toImageElementId("i1"), "iphone", "portrait", connected)!.patch.imageElements![1];
+    expect(copy.transform).toMatchObject({ x: cW + 100 + step, y: 60 + step, width: 400, height: 300 });
+
+    // From the last screen the strip ends at that screen's right edge.
+    const last = placementBounds({ ...state, connectedCanvas: true }, 2, true);
+    expect(last.offsetX).toBe(cW * 2);
+    const atEnd = duplicateElement(source, toImageElementId("i1"), "iphone", "portrait", last)!.patch.imageElements![1];
+    expect(atEnd.transform.x).toBe(cW - 40);
+
+    // Isolated screens clip their overlays, so the copy is brought fully inside its own screen.
+    const isolated = placementBounds({ ...state, connectedCanvas: false }, 0, false);
+    expect(isolated).toEqual({ width: cW, height: cH, offsetX: 0, allowOverflow: false });
+    const inside = duplicateElement(source, toImageElementId("i1"), "iphone", "portrait", isolated)!.patch.imageElements![1];
+    expect(inside.transform).toMatchObject({ x: cW - 400, width: 400 });
   });
 
   it("a paste onto another screen keeps the element where it was", () => {

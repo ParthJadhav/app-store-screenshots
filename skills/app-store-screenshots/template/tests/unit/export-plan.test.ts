@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_PROJECT } from "@/lib/defaults";
 import { getExportSizes } from "@/lib/devices";
 import { bundleName, exportCount, exportFolder, exportPlan, screenFileName } from "@/lib/export-plan";
+import { normalizeProject } from "@/lib/project-schema";
 import type { Device, ProjectState, Slide } from "@/lib/types";
 
 const slide = (id: string): Slide => ({ id, layout: "hero", label: {}, headline: { en: id }, screenshot: "" });
@@ -44,6 +45,18 @@ describe("exportPlan", () => {
     // A starter deck that has been through a save and reload is still a starter deck.
     const reloaded = JSON.parse(JSON.stringify({ ...state, device: "watchos" })) as ProjectState;
     expect(exportPlan(reloaded, { kind: "all" }).map((deck) => deck.project.device)).toEqual(["ipad", "watchos"]);
+  });
+
+  it("a starter deck saved in an earlier session, under that session's screen ids, is still untouched", () => {
+    // Starter screens get new ids each time the editor starts; the saved file keeps the old ones.
+    const saved = JSON.parse(JSON.stringify(DEFAULT_PROJECT)) as ProjectState;
+    for (const slides of Object.values(saved.slidesByDevice)) slides.forEach((s, index) => (s.id = `earlier-session-${index}`));
+    const reopened = normalizeProject({ ...saved, device: "iphone" });
+    expect(exportPlan(reopened, { kind: "all" }).map((deck) => deck.project.device)).toEqual(["iphone"]);
+    // Changing a screen's copy, and nothing else, puts its deck in use.
+    const mac = reopened.slidesByDevice.mac;
+    const edited = { ...reopened, slidesByDevice: { ...reopened.slidesByDevice, mac: [{ ...mac[0], headline: { en: "Ours" } }, ...mac.slice(1)] } };
+    expect(exportPlan(edited, { kind: "all" }).map((deck) => deck.project.device)).toEqual(["iphone", "mac"]);
   });
 
   it("a deck is exported in an orientation its device has", () => {

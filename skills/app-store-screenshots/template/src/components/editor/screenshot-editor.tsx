@@ -5,7 +5,7 @@ import { useAppearance } from "@/lib/use-appearance";
 import { DEFAULT_SCREENSHOT_FONT_ID, IMPORTED_FONT_FAMILY, hasTheme, screenshotFontFamily, themeById } from "@/lib/constants";
 import { copySlide, updateDeck, updateSlide as updateSlideIn, withLocale, withoutElement, withoutLocale, withElementTransform } from "@/lib/deck";
 import { canvasSize, deviceForOrientation, validOrientation } from "@/lib/devices";
-import { ELEMENT_CLIPBOARD_TYPE, copyElement, duplicateElement, isCopyable, parseElement, pasteElement, serializeElement, type CopiedElement } from "@/lib/element-edits";
+import { ELEMENT_CLIPBOARD_TYPE, copyElement, duplicateElement, isCopyable, parseElement, pasteElement, placementBounds, serializeElement, type CopiedElement, type PlacementBounds } from "@/lib/element-edits";
 import { preloadPaths } from "@/lib/export-assets";
 import { setFrameAssets, type FrameFile, type MeasuredFrame } from "@/lib/frame-assets";
 import { preloadImages, useImageCache } from "@/lib/image-cache";
@@ -227,12 +227,16 @@ export function ScreenshotEditor() {
 
   // Overlays (text and images) can be duplicated, and pasted onto any screen
   // that takes them. Each is its own undo step and leaves the new one selected.
-  const addCopy = React.useCallback((slideId: string, make: (slide: Slide, device: Device, orientation: Orientation) => ReturnType<typeof duplicateElement>) => {
+  const addCopy = React.useCallback((slideId: string, make: (slide: Slide, device: Device, orientation: Orientation, within: PlacementBounds) => ReturnType<typeof duplicateElement>) => {
     if (exportRunningRef.current) return false;
     const made: { id: ElementId | null } = { id: null };
     setState((prev) => {
-      const slide = (prev.slidesByDevice[prev.device] || []).find((s) => s.id === slideId);
-      const result = slide && !isFeatureGraphic(slide, prev.device) ? make(slide, prev.device, prev.orientation) : null;
+      const slides = prev.slidesByDevice[prev.device] || [];
+      const index = slides.findIndex((s) => s.id === slideId);
+      const slide = slides[index];
+      // Text and image overlays only cross screen edges on a connected canvas.
+      const within = placementBounds(prev, index, prev.connectedCanvas);
+      const result = slide && !isFeatureGraphic(slide, prev.device) ? make(slide, prev.device, prev.orientation, within) : null;
       if (!result) return prev;
       made.id = result.id;
       return updateSlideIn(prev, slideId, () => result.patch);
@@ -242,12 +246,12 @@ export function ScreenshotEditor() {
   }, [exportRunningRef, setState]);
 
   const duplicateSelectedElement = React.useCallback((id: ElementId) => {
-    if (currentSlideId) addCopy(currentSlideId, (slide, device, orientation) => duplicateElement(slide, id, device, orientation));
+    if (currentSlideId) addCopy(currentSlideId, (slide, device, orientation, within) => duplicateElement(slide, id, device, orientation, within));
   }, [addCopy, currentSlideId]);
 
   const pasteCopiedElement = React.useCallback((copied: CopiedElement) => {
     if (!currentSlideId) return;
-    const pasted = addCopy(currentSlideId, (slide, device, orientation) => pasteElement(slide, copied, device, orientation));
+    const pasted = addCopy(currentSlideId, (slide, device, orientation, within) => pasteElement(slide, copied, device, orientation, within));
     if (!pasted && !exportRunningRef.current) toast("Can't paste here", { description: "This screen doesn't take extra text or images." });
   }, [addCopy, currentSlideId, exportRunningRef]);
 
@@ -300,13 +304,7 @@ export function ScreenshotEditor() {
       const slide = slides[index];
       const current = slide && getElementTransform(slide, prev.device, prev.orientation, elementId);
       if (!slide || !current) return prev;
-      const { cW, cH } = canvasSize(prev.device, prev.orientation);
-      const next = nudged(current, dx, dy, {
-        width: prev.connectedCanvas ? cW * slides.length : cW,
-        height: cH,
-        offsetX: prev.connectedCanvas ? index * cW : 0,
-        allowOverflow: canLeaveScreen(elementId, prev.connectedCanvas),
-      });
+      const next = nudged(current, dx, dy, placementBounds(prev, index, canLeaveScreen(elementId, prev.connectedCanvas)));
       if (next.x === current.x && next.y === current.y) return prev;
       return updateSlideIn(prev, slideId, (s) => withElementTransform(s, elementId, next));
     });

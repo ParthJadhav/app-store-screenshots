@@ -1052,6 +1052,24 @@ const fixture = (extra = {}) => ({
       assert.equal(images(0, 'android').length, 1);
       await context.close();
     });
+    await check('a duplicate of an overlay resting on the next screen stays beside it', async () => {
+      // Watch screens are 422px wide: this image belongs to the first screen and sits wholly on the second.
+      const far = { id: 'far', src: '', transform: { x: 470, y: 200, width: 120, height: 90, zIndex: 6 } };
+      const { page, latest } = await open(
+        fixture({ slidesByDevice: { watchos: [slide('First', { imageElements: [far] }), slide('Second'), slide('Third')] } }),
+      );
+      await page
+        .locator('main .rnd-editable:not(:has([contenteditable]))')
+        .getByRole('button', { name: 'Rotate element', exact: true })
+        .focus();
+      await page.getByRole('button', { name: 'Duplicate image element', exact: true }).click();
+      await pause(800);
+      const [original, copy] = latest().slidesByDevice.watchos[0].imageElements;
+      assert.deepEqual(original.transform, far.transform);
+      // One step (3% of the screen's width) down and to the right of the original, not pulled back to the first screen.
+      assert.ok(Math.abs(copy.transform.x - 483) < 1 && Math.abs(copy.transform.y - 213) < 1, JSON.stringify(copy.transform));
+      await page.close();
+    });
     await check('the editor turns dark on request, remembers it, and follows the system when asked', async () => {
       const { page } = await open();
       const dark = () => page.evaluate(() => document.documentElement.classList.contains('dark'));
