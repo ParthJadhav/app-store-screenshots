@@ -35,6 +35,20 @@ async function check(name, run) { await run(); console.log('PASS', name); passed
       for (const route of ['/api/project','/api/upload','/api/upload-font']) {
         for (const type of ['text/plain','application/json-invalid']) assert.equal((await post(route,{}, {'content-type':type})).status,415);
         for (const origin of ['null','https://evil.example','http://localhost:9999']) assert.equal((await post(route,{}, {origin})).status,403);
+        // Use Node's HTTP client so the test controls the raw Host header.
+        const port = new URL(base).port;
+        for (const host of [`untrusted.invalid:${port}`, 'localhost:1']) {
+          for (const origin of [undefined, `http://${host}`]) {
+            const status = await new Promise((resolve, reject) => {
+              const headers = {host, 'content-type':'application/json', ...(origin && {origin})};
+              require('node:http').request(base + route, {method:'POST', headers}, res => {
+                res.resume();
+                resolve(res.statusCode);
+              }).on('error', reject).end('{}');
+            });
+            assert.equal(status, 403, route);
+          }
+        }
         assert.equal((await post(route,{}, {'sec-fetch-site':'cross-site'})).status,403);
       }
       for (const host of ['localhost','127.0.0.1']) {

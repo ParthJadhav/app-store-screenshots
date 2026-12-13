@@ -14,13 +14,14 @@ export function rejectCrossSiteWrite(req: Request): GuardFailure | null {
     return { error: "Content-Type must be application/json", status: 415 };
   }
 
-  // 2. Another local app (including a different port) is a different origin.
+  // Next sets PORT to the actual listening port, including a CLI override
+  // or a fallback after a busy port. Never infer trust from request headers.
+  const port = process.env.PORT || "3000";
+  const suffix = port === "80" ? "" : `:${port}`;
+  const host = req.headers.get("host")?.toLowerCase();
   const origin = req.headers.get("origin");
-  // Next can canonicalize req.url to localhost even when the browser used
-  // 127.0.0.1 or a LAN address. Host is the browser's actual request authority.
-  const target = new URL(req.url);
-  target.host = req.headers.get("host") || target.host;
-  if (origin && origin !== target.origin) {
+  if (!["localhost", "127.0.0.1", "[::1]"].some(name => host === name + suffix) ||
+      (origin !== null && origin.toLowerCase() !== `http://${host}`)) {
     return { error: "Cross-origin write rejected", status: 403 };
   }
 

@@ -2,6 +2,8 @@
 
 A pre-built Next.js + ShadCN editor for generating App Store and Google Play screenshots. Scaffolded by the `app-store-screenshots` skill.
 
+The editor writes project files and uploads locally. Development and production bind to IPv4 loopback. Open the printed local address on this machine. Keep the editor private, as it has no user authentication. The write routes accept loopback hosts on the running port and require a matching origin when supplied.
+
 ## Quick start
 
 Requires Node.js 20.9 or newer.
