@@ -82,6 +82,8 @@ Build App Store and Google Play screenshots for my app.
 
 The skill guides the agent to ask for your app context, source screenshots, platforms, locales, visual direction, and slide count before generating the editor project.
 
+If your app is live and you don’t have the icon handy, the skill can offer an optional [easybrandkit](https://github.com/MakersMCP/easybrandkit) lookup. With your permission it reads the public listing and site for an icon, colors and font suggestions. Review the results before using them. You still supply original app screenshots.
+
 ## Example Prompts
 
 ```text
