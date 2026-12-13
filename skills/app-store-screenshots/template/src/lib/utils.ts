@@ -23,3 +23,18 @@ export function downloadBlob(blob: Blob, filename: string) {
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
+
+/**
+ * Whether two values would be written as the same JSON, whatever order their
+ * keys are in. Like JSON, a property holding `undefined` counts as absent.
+ */
+export function sameJson(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((item, i) => sameJson(item, b[i]));
+  }
+  if (!isRecord(a) || !isRecord(b)) return false;
+  const present = (record: Record<string, unknown>) => Object.keys(record).filter((key) => record[key] !== undefined);
+  const keys = present(a);
+  return keys.length === present(b).length && keys.every((key) => sameJson(a[key], b[key]));
+}

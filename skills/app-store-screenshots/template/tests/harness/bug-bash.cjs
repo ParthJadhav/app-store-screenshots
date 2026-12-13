@@ -413,7 +413,7 @@ const fixture = (extra = {}) => ({schemaVersion:2,appName:'Bug bash',themeId:'cl
      await page.goto(baseURL);await page.getByRole('button',{name:'Export bundle',exact:true}).waitFor();
      const name=page.getByRole('textbox',{name:'App name',exact:true});
      assert.equal(await name.inputValue(),'Before');
-     // Opening writes the migrated project once; let that settle before counting.
+     // Opening writes the migrated fixture once; let that settle before counting.
      await pause(1500);
      let writes=0;page.on('request',request=>{if(request.method()==='POST'&&request.url().endsWith('/api/project'))writes++});
      assert.equal((await save(fixture({appName:'Edited by an agent'}))).status,200);
@@ -441,7 +441,73 @@ const fixture = (extra = {}) => ({schemaVersion:2,appName:'Bug bash',themeId:'cl
      assert.equal(await name.inputValue(),'Unsaved here');
    } finally {await page.close();assert.equal((await save(original.state)).status,200);}
  });
+ await check('long decks keep every screen row and draw only the thumbnails near view',async()=>{
+   const drawn=page=>page.locator('[data-slide-id]').evaluateAll(rows=>rows.map(row=>!!row.querySelector('button > div[aria-hidden]').firstElementChild));
+   const deck=count=>fixture({device:'iphone',connectedCanvas:false,slidesByDevice:{iphone:Array.from({length:count},(_,i)=>slide('s'+i,{headline:{en:'Screen '+(i+1)}}))}});
+   // A deck of ordinary length draws every thumbnail, as it always has.
+   const short=await open(deck(12));
+   assert.deepEqual(await drawn(short.page),Array(12).fill(true));
+   await short.page.close();
+   const {page,latest}=await open(deck(40));
+   try {
+     await page.waitForFunction(()=>document.querySelectorAll('[data-slide-id] button > div[aria-hidden] > *').length<40);
+     let rows=await drawn(page);
+     assert.equal(rows.length,40);
+     assert.equal(rows[0],true);assert.equal(rows[39],false);
+     assert.ok(rows.filter(Boolean).length<=24,`${rows.filter(Boolean).length} thumbnails drawn`);
+     // Selecting a screen far down the list scrolls to it and draws it.
+     await page.getByRole('button',{name:/^Screen 40 /}).click();
+     await page.waitForFunction(()=>!!document.querySelector('[data-slide-id="s39"] button > div[aria-hidden] > *'));
+     rows=await drawn(page);
+     assert.equal(rows[39],true);assert.equal(rows[0],false);
+     // Rows out of view still reorder from the keyboard.
+     const grip=page.getByRole('button',{name:/^Reorder screen 40 /});
+     await grip.focus();await page.keyboard.press('Space');await pause(150);
+     await page.keyboard.press('ArrowUp');await pause(150);await page.keyboard.press('Space');
+     for(let i=0;i<40&&latest().slidesByDevice.iphone[38].id!=='s39';i++)await pause(100);
+     assert.deepEqual(latest().slidesByDevice.iphone.slice(37).map(s=>s.id),['s37','s39','s38']);
+   } finally {await page.close();}
+ });
+ await check('opening a project that is already current writes nothing',async()=>{
+   const original=await (await fetch(baseURL+'/api/project')).json();
+   const save=state=>fetch(baseURL+'/api/project',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(state)});
+   const revision=async()=>(await (await fetch(baseURL+'/api/project/revision')).json()).revision;
+   const opened=async()=>{
+     const page=await browser.newPage({viewport:{width:1600,height:1000}});
+     page.on('pageerror',error=>errors.push(error.message));
+     let writes=0;page.on('request',request=>{if(request.method()==='POST'&&request.url().endsWith('/api/project'))writes++});
+     try {
+       await page.goto(baseURL);await page.getByRole('button',{name:'Export bundle',exact:true}).waitFor();
+       await pause(1500);
+       // Either way nothing is left unsaved, and the toolbar says so.
+       await page.getByTitle(/^Project saved/).waitFor();
+       assert.equal(await page.evaluate(()=>{const event=new Event('beforeunload',{cancelable:true});window.dispatchEvent(event);return event.defaultPrevented}),false);
+       return writes;
+     } finally {await page.close();}
+   };
+   try {
+     // An older file is brought up to date once...
+     assert.equal((await save(fixture({appName:'Opened twice'}))).status,200);
+     assert.equal(await opened(),1);
+     // ...and from then on opening the editor leaves the file alone.
+     const before=await revision();
+     assert.equal(await opened(),0);
+     assert.equal(await revision(),before);
+     // An edit still saves.
+     const page=await browser.newPage({viewport:{width:1600,height:1000}});
+     try {
+       await page.goto(baseURL);await page.getByRole('button',{name:'Export bundle',exact:true}).waitFor();
+       await page.getByRole('textbox',{name:'App name',exact:true}).fill('Edited after opening');
+       for(let i=0;i<40&&await revision()===before;i++)await pause(250);
+       assert.equal((await (await fetch(baseURL+'/api/project')).json()).state.appName,'Edited after opening');
+     } finally {await page.close();}
+   } finally {assert.equal((await save(original.state)).status,200);}
+ });
  await check('a conflict with nothing unsaved follows the file instead of asking',async()=>{
+   const original=await (await fetch(baseURL+'/api/project')).json();
+   const save=state=>fetch(baseURL+'/api/project',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(state)});
+   // An older file, so that opening it has something to write back.
+   assert.equal((await save(fixture({appName:'Needs migrating'}))).status,200);
    const page=await browser.newPage({viewport:{width:1600,height:1000}});
    page.on('pageerror',error=>errors.push(error.message));
    let refused=0,writes=0;
@@ -458,7 +524,7 @@ const fixture = (extra = {}) => ({schemaVersion:2,appName:'Bug bash',themeId:'cl
      assert.equal(await page.getByRole('button',{name:'Keep mine',exact:true}).count(),0);
      assert.equal(await page.getByText('save failed',{exact:true}).count(),0);
      assert.equal(await page.evaluate(()=>{const event=new Event('beforeunload',{cancelable:true});window.dispatchEvent(event);return event.defaultPrevented}),false);
-   } finally {await page.close();}
+   } finally {await page.close();assert.equal((await save(original.state)).status,200);}
  });
  await check('silent and throwing PNG workers fall back instead of hanging export',async()=>{
    for(const mode of ['silent','throw']) {
@@ -499,11 +565,59 @@ const fixture = (extra = {}) => ({schemaVersion:2,appName:'Bug bash',themeId:'cl
    await page.getByText(/The screenshot font could not be loaded/).waitFor({timeout:5000});
    assert.equal(await page.locator('[inert]').count(),0);await page.close();
  });
- await check('narrow screens retain a usable canvas and scrollable inspector',async()=>{
-   const {page}=await open();await page.setViewportSize({width:390,height:844});
-   const main=await page.locator('main').boundingBox();assert.ok(main.height>=360);
-   assert.equal(await page.locator('main').evaluate(el=>el.parentElement.scrollHeight>el.parentElement.clientHeight),true);
-   await page.locator('textarea').first().fill('Mobile edit');assert.equal(await page.locator('textarea').first().inputValue(),'Mobile edit');await page.close();
+ await check('phones dock the inspector as a bottom sheet under a canvas that stays in view',async()=>{
+   const {page,latest}=await open();await page.setViewportSize({width:390,height:844});
+   try {
+     const sheet=page.locator('aside[data-sheet]');await sheet.waitFor();
+     const main=page.locator('main');
+     const handle=page.getByRole('button',{name:/^Screen settings:/});
+     const rests=async stop=>{await page.waitForFunction(stop=>document.querySelector('aside[data-sheet]')?.dataset.sheet===stop,stop);await pause(350)};
+     // Half open: the canvas and the controls share the screen, and the page does not scroll.
+     await rests('half');
+     let canvas=await main.boundingBox(),panel=await sheet.boundingBox();
+     assert.ok(canvas.height>=280,JSON.stringify(canvas));
+     assert.ok(panel.y>=canvas.y+canvas.height&&Math.abs(panel.y+panel.height-844)<1,JSON.stringify(panel));
+     assert.equal(await main.evaluate(el=>el.parentElement.scrollHeight>el.parentElement.clientHeight),false);
+     assert.equal(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight&&document.documentElement.scrollWidth<=innerWidth),true);
+     // The controls scroll inside the sheet and edit the deck.
+     const body=sheet.locator('.overflow-y-auto').first();
+     assert.equal(await body.evaluate(el=>el.scrollHeight>el.clientHeight),true);
+     const headline=page.getByRole('textbox',{name:'Headline',exact:true});
+     await headline.fill('Mobile edit');await pause(900);
+     assert.equal(latest().slidesByDevice.watchos[0].headline.en,'Mobile edit');
+     // A tap on the handle puts it away: the canvas takes the room, the controls leave the tab order.
+     await handle.click();await rests('peek');
+     assert.equal(await handle.getAttribute('aria-expanded'),'false');
+     assert.ok((await main.boundingBox()).height>=canvas.height+200);
+     assert.equal((await sheet.boundingBox()).height,44);
+     assert.equal(await headline.evaluate(el=>!!el.closest('[inert]')),true);
+     // Arrow keys step through the stops. Fully open it covers the canvas instead of squeezing it.
+     await handle.focus();await page.keyboard.press('ArrowUp');await rests('half');
+     await page.keyboard.press('ArrowUp');await rests('full');
+     panel=await sheet.boundingBox();assert.ok(panel.y<80&&panel.height>700,JSON.stringify(panel));
+     assert.equal(Math.round((await main.boundingBox()).height),Math.round(canvas.height));
+     assert.equal(await headline.evaluate(el=>!!el.closest('[inert]')),false);
+     // Dragging the handle follows the pointer and settles on the nearest stop.
+     const grip=await handle.boundingBox();const x=grip.x+grip.width/2,y=grip.y+10;
+     await page.mouse.move(x,y);await page.mouse.down();
+     for(let i=1;i<=10;i++){await page.mouse.move(x,y+i*45);await pause(16)}
+     const dragged=await sheet.boundingBox();assert.ok(Math.abs(dragged.y-(panel.y+450))<3,JSON.stringify(dragged));
+     await page.mouse.up();await rests('half');
+     assert.equal(await handle.getAttribute('aria-expanded'),'true');
+     // The drag's own click is not also a tap, and the next tap still counts.
+     await handle.click();await rests('peek');
+     await handle.click();await rests('half');
+     // A wider window gets the side panel back, with what was typed still in it.
+     await page.setViewportSize({width:1600,height:1000});
+     await page.waitForFunction(()=>!document.querySelector('aside[data-sheet]'));
+     assert.equal(await headline.inputValue(),'Mobile edit');
+     assert.equal(await page.locator('[inert]').count(),0);
+     await page.getByRole('heading',{name:'Screen settings',exact:true}).waitFor();
+     // A phone on its side is too short for a sheet: it keeps the scrolling page.
+     await page.setViewportSize({width:740,height:360});await pause(200);
+     assert.equal(await sheet.count(),0);
+     assert.equal(await main.evaluate(el=>el.parentElement.scrollHeight>el.parentElement.clientHeight),true);
+   } finally {await page.close();}
  });
  await check('encoding failures are handled while a previous screen is still encoding',async()=>{
    const context=await browser.newContext({viewport:{width:1600,height:1000}});

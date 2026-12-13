@@ -71,7 +71,11 @@ export function StyleLab({
   const slides = state.slidesByDevice[state.device] || [];
   const rearrange = canRearrange(state.device, state.orientation);
   const saved = state.savedLooks || [];
-  const base = React.useMemo(() => currentLook(state), [state]);
+  // What the previews draw. Saving a look rewrites the project but none of
+  // this, so it must not redraw every deck on the board.
+  const { savedLooks: _savedLooks, ...drawn } = state;
+  const deck: ProjectState = useShallowStable(drawn);
+  const base = React.useMemo(() => currentLook(deck), [deck]);
   const looks = React.useMemo(
     () => slots.map((slot) => withLocks(generateLook(slot.direction, slot.seed), base, locks)),
     [slots, base, locks],
@@ -211,7 +215,8 @@ export function StyleLab({
                   key={row.key}
                   title={row.title}
                   look={row.look}
-                  project={row.current ? state : applyLook(state, row.look, locks)}
+                  deck={deck}
+                  locks={locks}
                   height={previewH}
                   current={row.current}
                   actions={
@@ -256,7 +261,8 @@ export function StyleLab({
                       key={`saved-${look.id}`}
                       title={look.name}
                       look={look}
-                      project={applyLook(state, look, locks)}
+                      deck={deck}
+                      locks={locks}
                       height={previewH}
                       actions={
                         <>
@@ -264,7 +270,7 @@ export function StyleLab({
                             type="button"
                             size="sm"
                             variant="ghost"
-                            className="h-7 w-7 p-0 hover:text-destructive"
+                            className="touch-target h-7 w-7 p-0 hover:text-destructive"
                             onClick={() => onSavedLooksChange(saved.filter((s) => s.id !== look.id))}
                             aria-label={`Remove saved look ${look.name}`}
                             title="Remove from saved looks"
@@ -339,17 +345,28 @@ function describe(look: Look) {
   ].filter(Boolean).join(" · ");
 }
 
+/** `value`, but the same object for as long as none of its own properties change. */
+function useShallowStable<T extends object>(value: T): T {
+  const [kept, setKept] = React.useState(value);
+  const keys = Object.keys(value) as (keyof T)[];
+  const same = keys.length === Object.keys(kept).length && keys.every((key) => kept[key] === value[key]);
+  if (!same) setKept(value);
+  return same ? kept : value;
+}
+
 function LookRow({
   title,
   look,
-  project,
+  deck,
+  locks,
   height,
   current,
   actions,
 }: {
   title: string;
   look: Look;
-  project: ProjectState;
+  deck: ProjectState;
+  locks: Locks;
   height: number;
   current?: boolean;
   actions: React.ReactNode;
@@ -374,12 +391,25 @@ function LookRow({
         <div className="flex shrink-0 items-center gap-1">{actions}</div>
       </div>
       <div className="overflow-x-auto">
-        <DeckPreview project={project} height={height} />
+        <LookPreview deck={deck} look={current ? undefined : look} locks={locks} height={height} />
       </div>
     </section>
   );
 }
 
+/**
+ * The deck restyled with one look (or as it is, without one). A look is
+ * compared by what it contains: remixing one row builds every row's look
+ * afresh, and only the row that actually changed should be drawn again.
+ */
+const LookPreview = React.memo(
+  function LookPreview({ deck, look, locks, height }: { deck: ProjectState; look?: Look; locks: Locks; height: number }) {
+    const project = React.useMemo(() => (look ? applyLook(deck, look, locks) : deck), [deck, look, locks]);
+    return <DeckPreview project={project} height={height} />;
+  },
+  (a, b) =>
+    a.deck === b.deck && a.locks === b.locks && a.height === b.height && JSON.stringify(a.look) === JSON.stringify(b.look),
+);
 
 /** A whole deck, scaled to `height`, exactly as the export would render it. */
 function DeckPreview({ project, height }: { project: ProjectState; height: number }) {

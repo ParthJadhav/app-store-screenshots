@@ -257,6 +257,33 @@ const fixture=(extra={})=>({schemaVersion:2,appName:'UI bug bash',themeId:'clean
       assert.equal(await page.evaluate(()=>window.visualViewport.scale),1);
       await page.close();
     });
+    await check('compact inspector controls take a finger on touch screens without changing size',async()=>{
+      const {page,latest}=await open(fixture(),{width:390,height:844},{hasTouch:true,isMobile:true,deviceScaleFactor:2});
+      await page.locator('aside[data-sheet]').waitFor();
+      const handle=page.getByRole('button',{name:/^Screen settings:/});
+      await handle.focus();await page.keyboard.press('ArrowUp');
+      await page.waitForFunction(()=>document.querySelector('aside[data-sheet]').dataset.sheet==='full');await pause(350);
+      const scale=()=>latest().slidesByDevice.watchos[0].typography?.headlineScale;
+      const slider=page.getByRole('slider',{name:'Headline size',exact:true});
+      await slider.scrollIntoViewIfNeeded();await pause(200);
+      // The strip that responds is 40px tall; the track is drawn where it always was.
+      let box=await slider.boundingBox();assert.ok(box.height>=40,JSON.stringify(box));
+      await page.touchscreen.tap(box.x+box.width*0.8,box.y+box.height-4);await pause(750);
+      assert.ok(scale()>1,`low tap: ${scale()}`);
+      await page.touchscreen.tap(box.x+box.width*0.2,box.y+4);await pause(750);
+      assert.ok(scale()<1,`high tap: ${scale()}`);
+      // The 20px reset button answers a tap that lands just outside it.
+      const reset=page.getByRole('button',{name:'Reset headline to 100%',exact:true});
+      box=await reset.boundingBox();assert.equal(box.width,20);assert.equal(box.height,20);
+      await page.touchscreen.tap(box.x-8,box.y+box.height/2);await pause(750);
+      assert.equal(scale()??1,1);
+      await page.close();
+      // With a mouse nothing is enlarged.
+      const desktop=await open(fixture());
+      box=await desktop.page.getByRole('slider',{name:'Headline size',exact:true}).boundingBox();
+      assert.ok(box.height<24,JSON.stringify(box));
+      await desktop.page.close();
+    });
     await check('all devices and layouts render and remain editable in both tablet orientations',async()=>{
       const devices=['iphone','ipad','duo-outer','duo-inner','tvos','visionos','watchos','carplay','mac','android','android-7','android-10','feature-graphic','creative-universal'];
       const layouts=['Hero','Device bottom','Device top','Two devices','No device','Split (landscape)'];

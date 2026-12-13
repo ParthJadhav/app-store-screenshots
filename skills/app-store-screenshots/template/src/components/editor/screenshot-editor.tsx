@@ -11,13 +11,20 @@ import { getElementTransform } from "@/lib/layouts";
 import { writeLocalized } from "@/lib/locale";
 import { canLeaveScreen, nudgeStep, nudged } from "@/lib/placement";
 import { useProject } from "@/lib/storage";
-import type { ElementId, ElementTransform, ImportedFont, SelectedElement, Slide } from "@/lib/types";
+import { useMediaQuery } from "@/lib/use-media-query";
+import { cn } from "@/lib/utils";
+import type { Device, ElementId, ElementTransform, ImportedFont, Orientation, Scene, ScreenshotFontId, SelectedElement, Slide } from "@/lib/types";
 import { Inspector } from "./inspector";
+import { InspectorPanel } from "./inspector-panel";
 import { PreviewStage } from "./preview-stage";
 import { Sidebar } from "./sidebar";
 import { StyleLab } from "./style-lab";
 import { Toolbar } from "./toolbar";
 import { useDeckExport } from "./use-deck-export";
+
+// A phone held upright: too narrow for side panels, tall enough for a sheet
+// under the canvas. Shorter screens (a phone on its side) keep the scrolling page.
+const PHONE = "(width < 48rem) and (height >= 30rem)";
 
 export function ScreenshotEditor() {
   const { state, setState, hydrated, savedAt, saveError, retrySave, conflict, resolveConflict, diskLoads, reset, resetDevice, undo, redo, canUndo, canRedo } = useProject();
@@ -29,6 +36,7 @@ export function ScreenshotEditor() {
   // The inspector's previews and capture warnings read the image cache too.
   useImageCache();
   const [styleLabOpen, setStyleLabOpen] = React.useState(false);
+  const phone = useMediaQuery(PHONE);
   // The latest committed project, for actions that must check nothing changed since.
   const latestState = React.useRef(state);
   React.useLayoutEffect(() => {
@@ -126,10 +134,12 @@ export function ScreenshotEditor() {
     [setState],
   );
 
+  // Reads the committed project instead of closing over it, so the sidebar's
+  // memoised thumbnails keep the same handler from one edit to the next.
   const deleteSlide = React.useCallback(
     (id: string) => {
-      const dev = state.device;
-      const slides = state.slidesByDevice[dev] || [];
+      const dev = latestState.current.device;
+      const slides = latestState.current.slidesByDevice[dev] || [];
       const idx = slides.findIndex((s) => s.id === id);
       if (idx === -1) return;
       const snap = slides[idx];
@@ -151,7 +161,7 @@ export function ScreenshotEditor() {
         duration: 6000,
       });
     },
-    [setState, state.device, state.slidesByDevice],
+    [setState],
   );
 
   const addSlide = React.useCallback(
@@ -297,6 +307,37 @@ export function ScreenshotEditor() {
     return () => window.removeEventListener("keydown", onKey);
   }, [activeSlide, currentSlides, duplicateSlide, deleteSlide, selectedElement, removeElement, nudgeElement, state.device, state.orientation, exportInProgress, undo, redo]);
 
+  // The toolbar is memoised: these stay the same functions between edits, so
+  // typing on the canvas doesn't re-render its menus.
+  const toolbarActions = React.useMemo(() => ({
+    setAppName: (appName: string) => setState((p) => ({ ...p, appName })),
+    setThemeId: (themeId: string) => setState((p) => ({ ...p, themeId })),
+    setConnectedCanvas: (connectedCanvas: boolean) => setState((p) => ({ ...p, connectedCanvas })),
+    setScene: (scene: Scene | undefined) => setState((p) => ({ ...p, scene })),
+    setFontId: (fontId: ScreenshotFontId) => setState((p) => ({ ...p, fontId })),
+    setImportedFont: (importedFont: ImportedFont) => setState((p) => ({ ...p, fontId: "self-hosted", importedFont })),
+    setLocale: (locale: string) => setState((p) => ({ ...p, locale }), { history: false }),
+    setDevice: (device: Device) =>
+      setState((p) => ({ ...p, device, orientation: validOrientation(device, p.orientation) }), { history: false }),
+    // A Duo orientation is its own deck: switching opens it rather than
+    // re-laying out the current one, so both compositions survive.
+    setOrientation: (orientation: Orientation) =>
+      setState((p) => ({ ...p, orientation, device: deviceForOrientation(p.device, orientation) }), { history: false }),
+    onOpenStyleLab: () => setStyleLabOpen(true),
+    onExport: () => void exportDeck(latestState.current),
+    onResetAll: () => {
+      reset();
+      setActiveSlideId(null);
+      toast.success("Reset all devices to defaults");
+    },
+    onResetDevice: () => {
+      const { device } = latestState.current;
+      resetDevice(device);
+      setActiveSlideId(null);
+      toast.success(`Reset ${device} to defaults`);
+    },
+  }), [setState, exportDeck, reset, resetDevice]);
+
   if (!hydrated || !ready || !framesLoaded) {
     return (
       <div className="flex h-screen items-center justify-center">
@@ -314,39 +355,17 @@ export function ScreenshotEditor() {
     <div className="flex h-dvh flex-col overflow-hidden bg-background">
       <Toaster position="bottom-center" richColors closeButton />
       <Toolbar
+        {...toolbarActions}
         appName={state.appName}
-        setAppName={(v) => setState((p) => ({ ...p, appName: v }))}
         themeId={state.themeId}
-        setThemeId={(v) => setState((p) => ({ ...p, themeId: v }))}
         connectedCanvas={state.connectedCanvas}
-        setConnectedCanvas={(v) => setState((p) => ({ ...p, connectedCanvas: v }))}
         scene={state.scene}
-        setScene={(scene) => setState((p) => ({ ...p, scene }))}
-        onOpenStyleLab={() => setStyleLabOpen(true)}
         fontId={fontId}
-        setFontId={(v) => setState((p) => ({ ...p, fontId: v }))}
         importedFont={state.importedFont}
-        setImportedFont={(importedFont) => setState((p) => ({ ...p, fontId: "self-hosted", importedFont }))}
         locale={state.locale}
-        setLocale={(v) => setState((p) => ({ ...p, locale: v }), { history: false })}
         locales={state.locales}
         device={state.device}
-        setDevice={(v) => setState((p) => ({ ...p, device: v, orientation: validOrientation(v, p.orientation) }), { history: false })}
         orientation={state.orientation}
-        // A Duo orientation is its own deck: switching opens it rather than
-        // re-laying out the current one, so both compositions survive.
-        setOrientation={(v) => setState((p) => ({ ...p, orientation: v, device: deviceForOrientation(p.device, v) }), { history: false })}
-        onExport={() => exportDeck(state)}
-        onResetAll={() => {
-          reset();
-          setActiveSlideId(null);
-          toast.success("Reset all devices to defaults");
-        }}
-        onResetDevice={() => {
-          resetDevice(state.device);
-          setActiveSlideId(null);
-          toast.success(`Reset ${state.device} to defaults`);
-        }}
         onUndo={undo}
         onRedo={redo}
         canUndo={canUndo}
@@ -360,7 +379,11 @@ export function ScreenshotEditor() {
         busy={busy}
       />
 
-      <div inert={busy} aria-busy={busy} className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
+      <div
+        inert={busy}
+        aria-busy={busy}
+        className={cn("relative flex min-h-0 flex-1 flex-col lg:flex-row lg:overflow-hidden", phone ? "overflow-hidden" : "overflow-y-auto")}
+      >
         <aside className="lg:w-72 w-full shrink-0 border-r bg-card lg:max-h-none max-h-64 overflow-hidden">
           <Sidebar
             slides={currentSlides}
@@ -383,7 +406,13 @@ export function ScreenshotEditor() {
           />
         </aside>
 
-        <main className="order-first flex h-[clamp(16rem,55dvh,32rem)] shrink-0 items-stretch overflow-hidden lg:order-0 lg:h-auto lg:min-h-0 lg:flex-1">
+        <main
+          className={cn(
+            "order-first flex items-stretch overflow-hidden lg:order-0 lg:h-auto lg:min-h-0 lg:flex-1",
+            // On a phone the canvas takes whatever the screens and the sheet leave.
+            phone ? "min-h-0 flex-1" : "h-[clamp(16rem,55dvh,32rem)] shrink-0",
+          )}
+        >
           {activeSlide && currentSlides.length > 0 ? (
             <PreviewStage
               slides={currentSlides}
@@ -414,7 +443,7 @@ export function ScreenshotEditor() {
           )}
         </main>
 
-        <aside className="lg:w-80 w-full shrink-0 border-l bg-card lg:max-h-none max-h-96 overflow-hidden">
+        <InspectorPanel sheet={phone} label="Screen settings" meta={`editing · ${state.locale.toUpperCase()}`}>
           {activeSlide ? (
             <Inspector
               key={`${state.device}:${activeSlide.id}`}
@@ -423,6 +452,7 @@ export function ScreenshotEditor() {
               orientation={state.orientation}
               theme={theme}
               locale={state.locale}
+              embedded={phone}
               appIcon={state.appIcon}
               onAppIconChange={(appIcon) => setState((p) => ({ ...p, appIcon }))}
               selectedElementId={
@@ -444,7 +474,7 @@ export function ScreenshotEditor() {
               <p className="text-xs">Screen settings will appear here once you add or select one.</p>
             </div>
           )}
-        </aside>
+        </InspectorPanel>
       </div>
 
       <StyleLab

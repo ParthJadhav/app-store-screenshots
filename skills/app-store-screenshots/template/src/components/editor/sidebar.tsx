@@ -43,6 +43,37 @@ type Props = {
   onAdd: (slide: Slide) => void;
 };
 
+// Decks up to this long draw every thumbnail. Longer ones keep every row (so
+// reordering and keyboard navigation are unchanged) but only draw the
+// miniature screens near the visible part of the list.
+const WINDOW_FROM = 16;
+const WINDOW_MARGIN = "600px";
+
+/** Ids of the rows in or near view, or null until the list has been measured. */
+function useRowsInView(list: React.RefObject<HTMLDivElement | null>, order: string, enabled: boolean) {
+  const [inView, setInView] = React.useState<ReadonlySet<string> | null>(null);
+  React.useEffect(() => {
+    const root = list.current;
+    if (!enabled || !root) return;
+    const observer = new IntersectionObserver((entries) => {
+      setInView((prev) => {
+        const next = new Set(prev);
+        for (const entry of entries) {
+          const id = (entry.target as HTMLElement).dataset.slideId;
+          if (!id) continue;
+          if (entry.isIntersecting) next.add(id);
+          else next.delete(id);
+        }
+        return next;
+      });
+    }, { root, rootMargin: WINDOW_MARGIN });
+    for (const row of root.querySelectorAll("[data-slide-id]")) observer.observe(row);
+    return () => observer.disconnect();
+    // `order` changes when a screen is added, removed or moved: observe the new rows.
+  }, [list, order, enabled]);
+  return enabled ? inView : null;
+}
+
 export function Sidebar({
   slides,
   activeId,
@@ -89,6 +120,9 @@ export function Sidebar({
     }
   }, [activeId, activeIndex, compact]);
 
+  const windowed = slides.length > WINDOW_FROM;
+  const inView = useRowsInView(strip, slides.map((slide) => slide.id).join("|"), windowed);
+
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -133,9 +167,13 @@ export function Sidebar({
                   fontFamily={fontFamily}
                   connectedCanvas={connectedCanvas}
                   scene={scene}
-                  onSelect={() => onSelect(slide.id)}
-                  onDelete={() => onDelete(slide.id)}
-                  onDuplicate={() => onDuplicate(slide.id)}
+                  // The open screen is always drawn: a screen just added is scrolled to
+                  // before the list has been measured again. Until the first
+                  // measurement, so is the top of the list.
+                  preview={!windowed || slide.id === activeId || (inView ? inView.has(slide.id) : i < WINDOW_FROM)}
+                  onSelect={onSelect}
+                  onDelete={onDelete}
+                  onDuplicate={onDuplicate}
                 />
               ))}
               {slides.length === 0 && (

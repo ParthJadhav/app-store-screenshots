@@ -82,7 +82,7 @@ export function CalloutControls({
           type="button"
           variant="ghost"
           size="icon"
-          className="h-6 w-6 hover:text-destructive"
+          className="touch-target h-6 w-6 hover:text-destructive"
           aria-label="Remove magnifier"
           title="Remove magnifier"
           onClick={() => {

@@ -83,7 +83,7 @@ export function ScenePlayground({
               type="button"
               variant="ghost"
               size="icon"
-              className="h-7 w-7"
+              className="touch-target h-7 w-7"
               onClick={() => onChange(undefined)}
               disabled={classic}
               title="Back to the classic scene"

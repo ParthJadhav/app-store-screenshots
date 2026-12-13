@@ -845,16 +845,18 @@ project/
     ├── app/
     │   ├── layout.tsx           # Font + root layout
     │   ├── page.tsx             # Renders <ScreenshotEditor />
+    │   ├── icon.svg             # Browser tab icon
     │   └── globals.css          # Tailwind 4 theme (@theme), ShadCN tokens, canvas handle styles
     ├── components/
     │   ├── editor/
     │   │   ├── screenshot-editor.tsx   # Top-level editor (state, selection, keyboard shortcuts)
     │   │   ├── use-deck-export.tsx     # Export bundle: hidden full-size canvas → PNGs → zip
     │   │   ├── toolbar.tsx             # Platform tabs, device select, theme, font, locale, undo/redo, export
-    │   │   ├── sidebar.tsx             # Screen list with @dnd-kit reordering
+    │   │   ├── sidebar.tsx             # Screen list with @dnd-kit reordering; long decks draw only nearby thumbnails
     │   │   ├── slide-thumb.tsx         # Draggable screen card
     │   │   ├── preview-stage.tsx       # ResizeObserver-scaled connected canvas, wheel/pinch zoom
     │   │   ├── inspector.tsx           # Right-pane controls for active slide
+    │   │   ├── inspector-panel.tsx     # Inspector container: side panel, or a bottom sheet on phones
     │   │   ├── screenshot-picker.tsx   # File drop + picker
     │   │   ├── background-controls.tsx # Per-slide theme / alternate / custom background
     │   │   ├── font-importer.tsx       # Hidden input behind the toolbar's "Import font…"
@@ -875,6 +877,7 @@ project/
         ├── storage.ts                  # useProject() — autosave, undo/redo history, live reload from disk
         ├── project-file.ts             # Server side: project file path, read and revision
         ├── placement.ts                # Pure geometry: clamping, centre snapping, nudging, rotation steps
+        ├── sheet.ts                    # Pure geometry: the phone inspector sheet's stops and where a drag settles
         ├── project-schema.ts           # Project JSON validation and migration on load
         ├── image-cache.ts              # preloadImages + img() helper + useImageCache()
         ├── contrast.ts                 # Readable caption colours on custom backgrounds

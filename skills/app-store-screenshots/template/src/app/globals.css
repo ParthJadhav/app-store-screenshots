@@ -103,6 +103,23 @@
   }
 }
 
+/* A finger-sized hit area for a compact control on touch screens. The control
+   keeps its size and its place; only where a tap lands on it grows. */
+@utility touch-target {
+  @media (pointer: coarse) {
+    position: relative;
+    &::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: max(100%, 2.5rem);
+      height: max(100%, 2.5rem);
+      translate: -50% -50%;
+    }
+  }
+}
+
 @layer base {
   /* Tailwind 4 defaults borders to currentColor and buttons to the arrow cursor. */
   *,
@@ -115,6 +132,14 @@
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
+  }
+  /* Sliders are a few pixels tall. On touch screens the strip that responds
+     grows above and below the track, without moving anything around it. */
+  @media (pointer: coarse) {
+    input[type="range"] {
+      padding-block: 0.75rem;
+      margin-block: -0.75rem;
+    }
   }
   body {
     @apply bg-background text-foreground;

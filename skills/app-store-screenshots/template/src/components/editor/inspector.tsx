@@ -93,6 +93,8 @@ type Props = {
   /** Patch computed from the slide's latest state (safe after async work). */
   onUpdate: (update: (slide: Slide) => Partial<Slide>) => void;
   onSelectElement: (id: ElementId | null) => void;
+  /** Inside the phone sheet, whose handle already carries the title. */
+  embedded?: boolean;
 };
 
 const ELEMENT_LABEL: Record<BuiltInElementId, string> = {
@@ -115,6 +117,7 @@ export function Inspector({
   onChange,
   onUpdate,
   onSelectElement,
+  embedded,
 }: Props) {
   const isFeatureGraphic = isBanner(slide, device);
   const drawn = elementRects(slide, device, orientation);
@@ -134,7 +137,7 @@ export function Inspector({
   function removeButton(id: "device" | "deviceSecondary", label: string) {
     return (
       <Button type="button" size="sm" variant="ghost" title={label} aria-label={label}
-        className="h-7 w-7 p-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+        className="touch-target h-7 w-7 p-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
         onClick={() => onRemoveElement(id)}>
         <Trash2 className="h-3.5 w-3.5" />
       </Button>
@@ -147,13 +150,15 @@ export function Inspector({
 
   return (
     <div className="flex h-full flex-col">
-      <div className="border-b p-3">
-        <div className="flex items-baseline justify-between gap-2">
-          <h2 className="text-sm font-semibold">Screen settings</h2>
-          <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
-            editing · {locale.toUpperCase()}
-          </span>
-        </div>
+      <div className={cn("border-b", embedded ? "px-3 pb-2" : "p-3")}>
+        {!embedded && (
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="text-sm font-semibold">Screen settings</h2>
+            <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+              editing · {locale.toUpperCase()}
+            </span>
+          </div>
+        )}
         <p className="text-xs text-muted-foreground">{layoutHint(slide.layout, device)}</p>
       </div>
 
@@ -342,7 +347,7 @@ function CopyIdeasMenu({ onPick }: { onPick: (formula: string) => void }) {
           type="button"
           variant="ghost"
           size="sm"
-          className="h-6 gap-1 px-1.5 text-[11px] text-muted-foreground"
+          className="touch-target h-6 gap-1 px-1.5 text-[11px] text-muted-foreground"
           title="Insert a headline formula, then replace the [bracketed] words"
         >
           <Lightbulb className="h-3 w-3" />
@@ -719,7 +724,7 @@ function ActiveElementPanel({
             type="button"
             variant="ghost"
             size="icon"
-            className="h-6 w-6 hover:text-destructive"
+            className="touch-target h-6 w-6 hover:text-destructive"
             onClick={textElement ? onDeleteText : onDeleteImage}
             title={textElement ? "Delete text element" : "Delete image element"}
             aria-label={textElement ? "Delete text element" : "Delete image element"}
@@ -1069,7 +1074,7 @@ function TypographySection({
             type="button"
             variant="ghost"
             size="sm"
-            className="h-6 shrink-0 gap-1 px-1.5 text-[11px] text-muted-foreground"
+            className="touch-target h-6 shrink-0 gap-1 px-1.5 text-[11px] text-muted-foreground"
             onClick={() => onChange({ typography: undefined })}
             title="Reset all text sizes to 100%"
           >
@@ -1161,7 +1166,7 @@ function ResetButton({
       type="button"
       variant="ghost"
       size="icon"
-      className={cn("h-5 w-5 text-muted-foreground [&_svg]:size-3", !visible && "invisible")}
+      className={cn("touch-target h-5 w-5 text-muted-foreground [&_svg]:size-3", !visible && "invisible")}
       onClick={onClick}
       title={label}
       aria-label={label}

@@ -74,7 +74,9 @@ type Props = {
   busy: boolean;
 };
 
-export function Toolbar(props: Props) {
+// Memoised with its two long menus: Radix renders a closed Select's items too,
+// so without this every keystroke on the canvas re-rendered each theme and font.
+export const Toolbar = React.memo(function Toolbar(props: Props) {
   const platform = platformOf(props.device);
   const hasLandscape = supportsLandscape(props.device);
   const [toolsOpen, setToolsOpen] = React.useState(false);
@@ -95,11 +97,7 @@ export function Toolbar(props: Props) {
   const orientation = orientationOf(props.device, props.orientation);
   const activeTheme = themeById(props.themeId);
 
-  const fontImporter = React.useRef<FontImporterHandle>(null);
   const [importingFont, setImportingFont] = React.useState(false);
-  const fontIds = (Object.keys(SCREENSHOT_FONTS) as ScreenshotFontId[]).filter((id) => fontAvailable(id, props.importedFont));
-  const fontLabel = (id: ScreenshotFontId) =>
-    id === "self-hosted" && props.importedFont?.name ? props.importedFont.name : SCREENSHOT_FONTS[id].name;
 
   return (
     <div className="flex max-h-[65dvh] shrink-0 flex-wrap items-center gap-1.5 overflow-y-auto border-b bg-card/40 px-3 py-2">
@@ -153,50 +151,16 @@ export function Toolbar(props: Props) {
         </Button>
         <ScenePlayground scene={props.scene} theme={activeTheme} disabled={props.busy} straightDevices={staysStraight(props.device)} onChange={props.setScene} />
 
-        <Select value={activeTheme.id} onValueChange={props.setThemeId} disabled={props.busy}>
-          <SelectTrigger className="h-8 w-36 2xl:w-40 text-xs" title="Theme" aria-label="Theme">
-            <SelectValue>
-              <ThemeOption theme={activeTheme} />
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {Object.values(THEMES).map((theme) => (
-              <SelectItem key={theme.id} value={theme.id}>
-                <ThemeOption theme={theme} />
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        <Select
-          value={props.fontId}
-          onValueChange={(fontId) => {
-            if (fontId === IMPORT_FONT_ACTION) fontImporter.current?.open();
-            else props.setFontId(fontId as ScreenshotFontId);
-          }}
-          disabled={props.busy || importingFont}
-        >
-          <SelectTrigger className="h-8 w-32 2xl:w-36 text-xs" title="Screenshot font" aria-label="Screenshot font">
-            <SelectValue placeholder="Font">
-              <span className="truncate">{importingFont ? "Importing font…" : fontLabel(props.fontId)}</span>
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {fontIds.map((id) => (
-              <SelectItem key={id} value={id}>
-                <span style={{ fontFamily: screenshotFontFamily(id) }}>{fontLabel(id)}</span>
-              </SelectItem>
-            ))}
-            <SelectSeparator />
-            <SelectItem value={IMPORT_FONT_ACTION}>
-              <span className="flex items-center gap-1.5">
-                <Upload className="h-3.5 w-3.5" />
-                {props.importedFont ? "Replace imported font…" : "Import font…"}
-              </span>
-            </SelectItem>
-          </SelectContent>
-        </Select>
-        <FontImporter ref={fontImporter} onImported={props.setImportedFont} onUploadingChange={setImportingFont} />
+        <ThemeSelect theme={activeTheme} onChange={props.setThemeId} disabled={props.busy} />
+        <FontSelect
+          fontId={props.fontId}
+          importedFont={props.importedFont}
+          onChange={props.setFontId}
+          onImported={props.setImportedFont}
+          importing={importingFont}
+          onImportingChange={setImportingFont}
+          disabled={props.busy}
+        />
 
         <span aria-hidden className="mx-1 hidden h-5 w-px bg-border md:block" />
 
@@ -372,7 +336,91 @@ export function Toolbar(props: Props) {
       </Dialog>
     </div>
   );
-}
+});
+
+const ThemeSelect = React.memo(function ThemeSelect({
+  theme,
+  onChange,
+  disabled,
+}: {
+  theme: Theme;
+  onChange: (id: string) => void;
+  disabled: boolean;
+}) {
+  return (
+    <Select value={theme.id} onValueChange={onChange} disabled={disabled}>
+      <SelectTrigger className="h-8 w-36 2xl:w-40 text-xs" title="Theme" aria-label="Theme">
+        <SelectValue>
+          <ThemeOption theme={theme} />
+        </SelectValue>
+      </SelectTrigger>
+      <SelectContent>
+        {Object.values(THEMES).map((option) => (
+          <SelectItem key={option.id} value={option.id}>
+            <ThemeOption theme={option} />
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+});
+
+const FontSelect = React.memo(function FontSelect({
+  fontId,
+  importedFont,
+  onChange,
+  onImported,
+  importing,
+  onImportingChange,
+  disabled,
+}: {
+  fontId: ScreenshotFontId;
+  importedFont?: ImportedFont;
+  onChange: (id: ScreenshotFontId) => void;
+  onImported: (font: ImportedFont) => void;
+  importing: boolean;
+  onImportingChange: (importing: boolean) => void;
+  disabled: boolean;
+}) {
+  const importer = React.useRef<FontImporterHandle>(null);
+  const fontIds = (Object.keys(SCREENSHOT_FONTS) as ScreenshotFontId[]).filter((id) => fontAvailable(id, importedFont));
+  const fontLabel = (id: ScreenshotFontId) =>
+    id === "self-hosted" && importedFont?.name ? importedFont.name : SCREENSHOT_FONTS[id].name;
+
+  return (
+    <>
+      <Select
+        value={fontId}
+        onValueChange={(next) => {
+          if (next === IMPORT_FONT_ACTION) importer.current?.open();
+          else onChange(next as ScreenshotFontId);
+        }}
+        disabled={disabled || importing}
+      >
+        <SelectTrigger className="h-8 w-32 2xl:w-36 text-xs" title="Screenshot font" aria-label="Screenshot font">
+          <SelectValue placeholder="Font">
+            <span className="truncate">{importing ? "Importing font…" : fontLabel(fontId)}</span>
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          {fontIds.map((id) => (
+            <SelectItem key={id} value={id}>
+              <span style={{ fontFamily: screenshotFontFamily(id) }}>{fontLabel(id)}</span>
+            </SelectItem>
+          ))}
+          <SelectSeparator />
+          <SelectItem value={IMPORT_FONT_ACTION}>
+            <span className="flex items-center gap-1.5">
+              <Upload className="h-3.5 w-3.5" />
+              {importedFont ? "Replace imported font…" : "Import font…"}
+            </span>
+          </SelectItem>
+        </SelectContent>
+      </Select>
+      <FontImporter ref={importer} onImported={onImported} onUploadingChange={onImportingChange} />
+    </>
+  );
+});
 
 function ThemeOption({ theme }: { theme: Theme }) {
   return (

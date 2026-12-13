@@ -4,6 +4,7 @@ import { STORAGE_KEY } from "./constants";
 import { DEFAULT_PROJECT } from "./defaults";
 import { normalizeProject } from "./project-schema";
 import type { Device, ProjectState } from "./types";
+import { sameJson } from "./utils";
 
 const HISTORY_LIMIT = 50;
 // Coalesce rapid edits (typing, slider drags) into a single undo step.
@@ -25,8 +26,12 @@ function loadFromLocalStorage(): ProjectState | null {
   }
 }
 
+/**
+ * `current` is false when the file is missing or reading it changed something
+ * (an older format, a retired deck, a repaired value), so it should be written back.
+ */
 async function loadFromFile(): Promise<
-  { ok: true; state: ProjectState | null; revision: string | null } | { ok: false; error: string }
+  { ok: true; state: ProjectState | null; revision: string | null; current: boolean } | { ok: false; error: string }
 > {
   if (typeof window === "undefined") return { ok: false, error: "Window is not available" };
   try {
@@ -34,8 +39,9 @@ async function loadFromFile(): Promise<
     const json = (await resp.json()) as { ok: boolean; state: Partial<ProjectState> | null; error?: string };
     if (!resp.ok || !json.ok) return { ok: false, error: json.error || `HTTP ${resp.status}` };
     const revision = resp.headers.get("etag");
-    if (!json.state) return { ok: true, state: null, revision };
-    return { ok: true, state: normalizeProject(json.state), revision };
+    if (!json.state) return { ok: true, state: null, revision, current: false };
+    const state = normalizeProject(json.state);
+    return { ok: true, state, revision, current: sameJson(state, json.state) };
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : "Project file could not be loaded" };
   }
@@ -143,6 +149,9 @@ export function useProject() {
       if (fromFile.ok) {
         fileRevision.current = fromFile.revision;
         if (fromFile.state) {
+          // Nothing to write when the file already holds exactly this: opening
+          // the editor then leaves the file, and its git status, untouched.
+          if (fromFile.current) fromDisk.current = fromFile.state;
           commit(fromFile.state);
         } else {
           commit(DEFAULT_PROJECT);
@@ -350,13 +359,15 @@ export function useProject() {
     }), { coalesce: false });
   }, [setState]);
 
+  const retrySave = useCallback(() => setRetry((value) => value + 1), []);
+
   return {
     state,
     setState,
     hydrated,
     savedAt,
     saveError,
-    retrySave: fileReady ? () => setRetry((value) => value + 1) : undefined,
+    retrySave: fileReady ? retrySave : undefined,
     /** The last save was refused because the file changed on disk. */
     conflict,
     resolveConflict,
