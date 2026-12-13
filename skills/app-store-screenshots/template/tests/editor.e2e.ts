@@ -1,7 +1,7 @@
 import { test } from '@e2e-dev/web';
 import type { Browser } from '@e2e-dev/web';
 import { expect } from 'e2e';
-import { readFile, readdir } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import JSZip from 'jszip';
 import sharp from 'sharp';
 
@@ -45,15 +45,15 @@ test('create duplicate delete and undo preserve selection and copy', async ({ ap
 test('locale edits stay independent and Arabic canvas has RTL direction', async ({ app, browser, screen }) => {
   await mock(browser); await app.open('/');
   await screen.getByRole('combobox', 'Locale').tap();
-  await screen.getByRole('option', 'DE', { exact: true }).tap();
+  await screen.getByRole('option', /^DE\b/).tap();
   await screen.getByRole('textbox', 'Headline').fill('Deutsch');
   await screen.getByRole('combobox', 'Locale').tap();
-  await screen.getByRole('option', 'AR', { exact: true }).tap();
+  await screen.getByRole('option', /^AR\b/).tap();
   await screen.getByRole('textbox', 'Headline').fill('مرحبا بالعالم');
   await expect(browser.locator('main [contenteditable="plaintext-only"]').nth(1)).toContainText('مرحبا بالعالم');
   await expect(await browser.evaluate(() => getComputedStyle(document.querySelectorAll('main [contenteditable="plaintext-only"]')[1]).direction)).toBe('rtl');
   await screen.getByRole('combobox', 'Locale').tap();
-  await screen.getByRole('option', 'EN', { exact: true }).tap();
+  await screen.getByRole('option', /^EN\b/).tap();
   await expect(screen.getByRole('textbox', 'Headline')).toHaveValue('First');
 });
 
@@ -76,7 +76,8 @@ test('connected mode toggles and survives undo and redo', async ({ app, browser,
   await expect(screen.getByRole('button', 'Connected', { exact: true })).toHaveAttribute('aria-pressed', 'true');
   await screen.getByRole('button', 'Redo').tap();
   await expect(screen.getByRole('button', 'Isolated', { exact: true })).toBeVisible();
-  await screen.getByRole('button', 'Reset', { exact: true }).tap();
+  await screen.getByRole('button', 'More', { exact: true }).tap();
+  await screen.getByRole('menuitem', 'Reset screens…', { exact: true }).tap();
   await expect(screen.getByRole('dialog')).toBeVisible();
   await screen.getByRole('button', 'Cancel', { exact: true }).tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0);
@@ -115,9 +116,8 @@ test('missing referenced images prevent downloads and unlock controls', async ({
 test('real ZIP exports exact RGB dimensions locale filenames and composition', async ({ app, browser, screen }) => {
   await mock(browser, fixture('watchos', { locales: ['en', 'de'] })); await app.open('/');
   const download = await browser.waitForDownload(() => screen.getByRole('button', 'Export bundle', { exact: true }).tap(), { timeout: 120_000 });
-  const matches = (await readdir('.e2e/artifacts', { recursive: true })).filter(file => file.endsWith(download.path));
-  await expect(matches).toHaveLength(1);
-  const zip = await JSZip.loadAsync(await readFile(`.e2e/artifacts/${matches[0]}`));
+  await expect(download.suggestedFilename).toMatch(/^tester-army-ios-watchos-[\d-]+\.zip$/);
+  const zip = await JSZip.loadAsync(await readFile(download.absolutePath));
   const pngs = Object.values(zip.files).filter(file => file.name.endsWith('.png'));
   await expect(pngs).toHaveLength(24);
   for (const file of pngs) {
@@ -140,6 +140,8 @@ test('real disk autosave reload and cache preserve edits', async ({ app, browser
     const saved = browser.waitForResponse('**/api/project');
     await screen.getByRole('textbox', 'App name').fill('Persisted army');
     await expect((await saved).status).toBe(200);
+    // The editor still counts the edit as unsaved until it has read the response, and would ask before leaving.
+    await expect(browser.locator('[title^="Project saved"]')).toBeVisible();
     await browser.reload(); await expect(screen.getByRole('textbox', 'App name')).toHaveValue('Persisted army');
     await expect((await (await fetch(endpoint)).json()).state.appName).toBe('Persisted army');
     await expect(await browser.evaluate(() => Object.keys(localStorage).length > 0)).toBe(true);

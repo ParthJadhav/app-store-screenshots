@@ -55,7 +55,7 @@ export function CalloutControls({
       <div className="flex items-center justify-between gap-2 rounded-md border bg-muted/30 p-3">
         <div className="min-w-0">
           <Label className="text-xs font-semibold">Magnifier</Label>
-          <p className="text-[11px] text-muted-foreground">Zoom into one detail of the screenshot.</p>
+          <p className="text-xs text-muted-foreground">Zoom into one detail of the screenshot.</p>
         </div>
         <Button
           type="button"
@@ -106,8 +106,8 @@ export function CalloutControls({
 
       <div className="stack-1">
         <div className="flex items-center justify-between">
-          <Label className="text-[11px] text-muted-foreground">Zoom</Label>
-          <span className="text-[11px] tabular-nums text-muted-foreground">{callout.zoom.toFixed(1)}×</span>
+          <Label className="text-xs text-muted-foreground">Zoom</Label>
+          <span className="text-xs tabular-nums text-muted-foreground">{callout.zoom.toFixed(1)}×</span>
         </div>
         <input
           type="range"
@@ -174,7 +174,7 @@ function FocusPicker({
 
   return (
     <div className="stack-1">
-      <Label className="text-[11px] text-muted-foreground">Focus — click or drag on the screenshot</Label>
+      <Label className="text-xs text-muted-foreground">Focus — click or drag on the screenshot</Label>
       <div
         ref={ref}
         role="slider"
@@ -213,7 +213,7 @@ function FocusPicker({
         {src ? (
           <img src={src} alt="" draggable={false} className="block w-full" />
         ) : (
-          <span className="absolute inset-0 flex items-center justify-center p-2 text-center text-[10px] text-neutral-400">
+          <span className="absolute inset-0 flex items-center justify-center p-2 text-center text-xs text-neutral-400">
             Add a screenshot first
           </span>
         )}

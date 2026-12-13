@@ -12,10 +12,12 @@ type Props = {
   multiline?: boolean;
   placeholder?: string;
   onFocus?: () => void;
+  /** What a screen reader calls the field while it is editable, e.g. "Headline, screen 2". */
+  label?: string;
 };
 
 /** Canvas copy that is edited in place. Read-only (and exported as plain text) unless `editable`. */
-export function EditableText({ value, editable, onChange, style, multiline = false, placeholder, onFocus }: Props) {
+export function EditableText({ value, editable, onChange, style, multiline = false, placeholder, onFocus, label }: Props) {
   const ref = React.useRef<HTMLDivElement>(null);
   // True while this element's own input is being committed.
   const typing = React.useRef(false);
@@ -57,6 +59,11 @@ export function EditableText({ value, editable, onChange, style, multiline = fal
       // colours and fonts on the canvas while the export uses the plain copy.
       contentEditable={editable ? "plaintext-only" : false}
       suppressContentEditableWarning
+      // A bare contenteditable <div> has no role, so assistive tech would
+      // announce nothing. Read-only copies (thumbnails, export) stay plain text.
+      role={editable ? "textbox" : undefined}
+      aria-multiline={editable ? multiline : undefined}
+      aria-label={editable ? label : undefined}
       data-placeholder={editable ? placeholder : undefined}
       onInput={handleInput}
       onFocus={() => onFocus?.()}

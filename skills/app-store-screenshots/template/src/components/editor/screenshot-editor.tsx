@@ -1,17 +1,19 @@
 "use client";
 import * as React from "react";
 import { Toaster, toast } from "sonner";
+import { useAppearance } from "@/lib/use-appearance";
 import { DEFAULT_SCREENSHOT_FONT_ID, IMPORTED_FONT_FAMILY, hasTheme, screenshotFontFamily, themeById } from "@/lib/constants";
-import { copySlide, updateDeck, updateSlide as updateSlideIn, withoutElement, withElementTransform } from "@/lib/deck";
+import { copySlide, updateDeck, updateSlide as updateSlideIn, withLocale, withoutElement, withoutLocale, withElementTransform } from "@/lib/deck";
 import { canvasSize, deviceForOrientation, validOrientation } from "@/lib/devices";
+import { ELEMENT_CLIPBOARD_TYPE, copyElement, duplicateElement, isCopyable, parseElement, pasteElement, placementBounds, serializeElement, type CopiedElement, type PlacementBounds } from "@/lib/element-edits";
 import { preloadPaths } from "@/lib/export-assets";
 import { setFrameAssets, type FrameFile, type MeasuredFrame } from "@/lib/frame-assets";
 import { preloadImages, useImageCache } from "@/lib/image-cache";
-import { getElementTransform } from "@/lib/layouts";
-import { writeLocalized } from "@/lib/locale";
+import { getElementTransform, isFeatureGraphic } from "@/lib/layouts";
+import { localeName, pickText, writeLocalized } from "@/lib/locale";
 import { canLeaveScreen, nudgeStep, nudged } from "@/lib/placement";
 import { useProject } from "@/lib/storage";
-import { useMediaQuery } from "@/lib/use-media-query";
+import { usePhoneLayout } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
 import type { Device, ElementId, ElementTransform, ImportedFont, Orientation, Scene, ScreenshotFontId, SelectedElement, Slide } from "@/lib/types";
 import { Inspector } from "./inspector";
@@ -22,31 +24,32 @@ import { StyleLab } from "./style-lab";
 import { Toolbar } from "./toolbar";
 import { useDeckExport } from "./use-deck-export";
 
-// A phone held upright: too narrow for side panels, tall enough for a sheet
-// under the canvas. Shorter screens (a phone on its side) keep the scrolling page.
-const PHONE = "(width < 48rem) and (height >= 30rem)";
-
 export function ScreenshotEditor() {
   const { state, setState, hydrated, savedAt, saveError, retrySave, conflict, resolveConflict, diskLoads, reset, resetDevice, undo, redo, canUndo, canRedo } = useProject();
   const [activeSlideId, setActiveSlideId] = React.useState<string | null>(null);
   const [selectedElement, setSelectedElement] = React.useState<SelectedElement | null>(null);
-  const { exporting, inProgress: exportInProgress, exportDeck, layer: exportLayer } = useDeckExport();
+  const { exporting, inProgress: exportRunningRef, exportDeck, layer: exportLayer } = useDeckExport();
   const [ready, setReady] = React.useState(false);
   const framesLoaded = useFrameAssets();
   // The inspector's previews and capture warnings read the image cache too.
   useImageCache();
   const [styleLabOpen, setStyleLabOpen] = React.useState(false);
-  const phone = useMediaQuery(PHONE);
+  const phone = usePhoneLayout();
+  const { appearance, dark, setAppearance } = useAppearance();
   // The latest committed project, for actions that must check nothing changed since.
   const latestState = React.useRef(state);
   React.useLayoutEffect(() => {
     latestState.current = state;
   }, [state]);
+  const latestActiveSlideId = React.useRef<string | null>(null);
 
   const deckSlides = state.slidesByDevice[state.device];
   const currentSlides = React.useMemo(() => deckSlides || [], [deckSlides]);
   const activeSlide =
     currentSlides.find((s) => s.id === activeSlideId) || currentSlides[0] || null;
+  React.useLayoutEffect(() => {
+    latestActiveSlideId.current = activeSlide?.id ?? null;
+  }, [activeSlide]);
   const theme = themeById(state.themeId);
   const fontId = state.fontId || DEFAULT_SCREENSHOT_FONT_ID;
   const fontFamily = screenshotFontFamily(fontId);
@@ -216,11 +219,82 @@ export function ScreenshotEditor() {
   // the screen is edited, so the memoised canvas isn't re-rendered for it.
   const currentSlideId = activeSlide?.id ?? null;
   const removeElement = React.useCallback((id: ElementId) => {
-    if (!currentSlideId || id === "caption" || exportInProgress.current) return;
+    if (!currentSlideId || id === "caption" || exportRunningRef.current) return;
     setState(prev => updateSlideIn(prev, currentSlideId, slide =>
       withoutElement(slide, id, prev.device, prev.orientation)), { coalesce: false });
     setSelectedElement(null);
-  }, [currentSlideId, exportInProgress, setState]);
+  }, [currentSlideId, exportRunningRef, setState]);
+
+  // Overlays (text and images) can be duplicated, and pasted onto any screen
+  // that takes them. Each is its own undo step and leaves the new one selected.
+  const addCopy = React.useCallback((slideId: string, make: (slide: Slide, device: Device, orientation: Orientation, within: PlacementBounds) => ReturnType<typeof duplicateElement>) => {
+    if (exportRunningRef.current) return false;
+    const made: { id: ElementId | null } = { id: null };
+    setState((prev) => {
+      const slides = prev.slidesByDevice[prev.device] || [];
+      const index = slides.findIndex((s) => s.id === slideId);
+      const slide = slides[index];
+      // Text and image overlays only cross screen edges on a connected canvas.
+      const within = placementBounds(prev, index, prev.connectedCanvas);
+      const result = slide && !isFeatureGraphic(slide, prev.device) ? make(slide, prev.device, prev.orientation, within) : null;
+      if (!result) return prev;
+      made.id = result.id;
+      return updateSlideIn(prev, slideId, () => result.patch);
+    }, { coalesce: false });
+    if (made.id) setSelectedElement({ slideId, elementId: made.id });
+    return !!made.id;
+  }, [exportRunningRef, setState]);
+
+  const duplicateSelectedElement = React.useCallback((id: ElementId) => {
+    if (currentSlideId) addCopy(currentSlideId, (slide, device, orientation, within) => duplicateElement(slide, id, device, orientation, within));
+  }, [addCopy, currentSlideId]);
+
+  const pasteCopiedElement = React.useCallback((copied: CopiedElement) => {
+    if (!currentSlideId) return;
+    const pasted = addCopy(currentSlideId, (slide, device, orientation, within) => pasteElement(slide, copied, device, orientation, within));
+    if (!pasted && !exportRunningRef.current) toast("Can't paste here", { description: "This screen doesn't take extra text or images." });
+  }, [addCopy, currentSlideId, exportRunningRef]);
+
+  // Copy, cut and paste go through the system clipboard, so an overlay can be
+  // carried to another screen, device, tab or project. Text fields, and any
+  // text selected on the page, keep the browser's own behaviour.
+  React.useEffect(() => {
+    const selected = selectedElement && selectedElement.slideId === currentSlideId ? selectedElement : null;
+    const ownsClipboard = (event: ClipboardEvent) =>
+      !exportRunningRef.current && !isTextEditable(event.target as HTMLElement | null) && !(event.target as HTMLElement | null)?.closest?.('[role="dialog"]');
+
+    function onCopy(event: ClipboardEvent) {
+      if (!selected || !isCopyable(selected.elementId) || !ownsClipboard(event) || !event.clipboardData) return;
+      if (window.getSelection()?.isCollapsed === false) return;
+      const project = latestState.current;
+      const slide = (project.slidesByDevice[project.device] || []).find((s) => s.id === selected.slideId);
+      const copied = slide && copyElement(slide, selected.elementId, project.device, project.orientation);
+      if (!copied) return;
+      event.preventDefault();
+      event.clipboardData.setData(ELEMENT_CLIPBOARD_TYPE, serializeElement(copied));
+      // What another app gets: the words, or where the image lives.
+      event.clipboardData.setData("text/plain", copied.kind === "text" ? pickText(copied.element.text, project.locale) : copied.element.src.startsWith("data:") ? "" : copied.element.src);
+      if (event.type === "cut") removeElement(selected.elementId);
+    }
+
+    function onPaste(event: ClipboardEvent) {
+      if (!ownsClipboard(event)) return;
+      const raw = event.clipboardData?.getData(ELEMENT_CLIPBOARD_TYPE);
+      const copied = raw ? parseElement(raw) : null;
+      if (!copied) return;
+      event.preventDefault();
+      pasteCopiedElement(copied);
+    }
+
+    document.addEventListener("copy", onCopy);
+    document.addEventListener("cut", onCopy);
+    document.addEventListener("paste", onPaste);
+    return () => {
+      document.removeEventListener("copy", onCopy);
+      document.removeEventListener("cut", onCopy);
+      document.removeEventListener("paste", onPaste);
+    };
+  }, [selectedElement, currentSlideId, exportRunningRef, removeElement, pasteCopiedElement]);
 
   // Arrow keys move the selected element by about one preview pixel (ten with Shift).
   const nudgeElement = React.useCallback((slideId: string, elementId: ElementId, dx: number, dy: number) => {
@@ -230,13 +304,7 @@ export function ScreenshotEditor() {
       const slide = slides[index];
       const current = slide && getElementTransform(slide, prev.device, prev.orientation, elementId);
       if (!slide || !current) return prev;
-      const { cW, cH } = canvasSize(prev.device, prev.orientation);
-      const next = nudged(current, dx, dy, {
-        width: prev.connectedCanvas ? cW * slides.length : cW,
-        height: cH,
-        offsetX: prev.connectedCanvas ? index * cW : 0,
-        allowOverflow: canLeaveScreen(elementId, prev.connectedCanvas),
-      });
+      const next = nudged(current, dx, dy, placementBounds(prev, index, canLeaveScreen(elementId, prev.connectedCanvas)));
       if (next.x === current.x && next.y === current.y) return prev;
       return updateSlideIn(prev, slideId, (s) => withElementTransform(s, elementId, next));
     });
@@ -248,7 +316,7 @@ export function ScreenshotEditor() {
       const inTextField = isTextEditable(target);
       const inControl =
         inTextField || (!!target && (target.tagName === "INPUT" || target.tagName === "SELECT"));
-      if (exportInProgress.current || e.defaultPrevented) return;
+      if (exportRunningRef.current || e.defaultPrevented) return;
       // Radix menus/dialogs and dnd-kit own keyboard navigation while active.
       if (target?.closest('[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="combobox"], [role="tablist"], [aria-roledescription="sortable"]')) return;
 
@@ -291,7 +359,9 @@ export function ScreenshotEditor() {
       } else if ((e.key === "d" || e.key === "D") && (e.metaKey || e.ctrlKey)) {
         if (activeSlide) {
           e.preventDefault();
-          duplicateSlide(activeSlide.id);
+          // With a text or image overlay selected, ⌘D copies that; otherwise the screen.
+          if (selected && isCopyable(selected.elementId)) duplicateSelectedElement(selected.elementId);
+          else duplicateSlide(activeSlide.id);
         }
       } else if ((e.key === "Backspace" || e.key === "Delete") && !e.repeat && !e.isComposing) {
         if (mod && activeSlide) {
@@ -305,7 +375,7 @@ export function ScreenshotEditor() {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [activeSlide, currentSlides, duplicateSlide, deleteSlide, selectedElement, removeElement, nudgeElement, state.device, state.orientation, exportInProgress, undo, redo]);
+  }, [activeSlide, currentSlides, duplicateSlide, duplicateSelectedElement, deleteSlide, selectedElement, removeElement, nudgeElement, state.device, state.orientation, exportRunningRef, undo, redo]);
 
   // The toolbar is memoised: these stay the same functions between edits, so
   // typing on the canvas doesn't re-render its menus.
@@ -317,6 +387,14 @@ export function ScreenshotEditor() {
     setFontId: (fontId: ScreenshotFontId) => setState((p) => ({ ...p, fontId })),
     setImportedFont: (importedFont: ImportedFont) => setState((p) => ({ ...p, fontId: "self-hosted", importedFont })),
     setLocale: (locale: string) => setState((p) => ({ ...p, locale }), { history: false }),
+    onAddLocale: (code: string) => {
+      setState((p) => withLocale(p, code), { coalesce: false });
+      toast.success(`Added ${localeName(code)}`, { description: "Screens show the English copy until you write this language's." });
+    },
+    onRemoveLocale: (code: string) => {
+      setState((p) => withoutLocale(p, code), { coalesce: false });
+      toast(`Removed ${localeName(code)}`, { description: "Its copy went with it. Undo brings both back." });
+    },
     setDevice: (device: Device) =>
       setState((p) => ({ ...p, device, orientation: validOrientation(device, p.orientation) }), { history: false }),
     // A Duo orientation is its own deck: switching opens it rather than
@@ -324,7 +402,12 @@ export function ScreenshotEditor() {
     setOrientation: (orientation: Orientation) =>
       setState((p) => ({ ...p, orientation, device: deviceForOrientation(p.device, orientation) }), { history: false }),
     onOpenStyleLab: () => setStyleLabOpen(true),
-    onExport: () => void exportDeck(latestState.current),
+    onExport: (scope: "deck" | "screen" | "all") => {
+      const slideId = latestActiveSlideId.current;
+      if (scope !== "screen") void exportDeck(latestState.current, { kind: scope });
+      else if (slideId) void exportDeck(latestState.current, { kind: "screen", slideId });
+      else toast.error("No screen selected");
+    },
     onResetAll: () => {
       reset();
       setActiveSlideId(null);
@@ -353,7 +436,7 @@ export function ScreenshotEditor() {
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-background">
-      <Toaster position="bottom-center" richColors closeButton />
+      <Toaster position="bottom-center" richColors closeButton theme={dark ? "dark" : "light"} />
       <Toolbar
         {...toolbarActions}
         appName={state.appName}
@@ -377,6 +460,8 @@ export function ScreenshotEditor() {
         conflict={conflict}
         onResolveConflict={resolveConflict}
         busy={busy}
+        appearance={appearance}
+        setAppearance={setAppearance}
       />
 
       <div
@@ -384,7 +469,7 @@ export function ScreenshotEditor() {
         aria-busy={busy}
         className={cn("relative flex min-h-0 flex-1 flex-col lg:flex-row lg:overflow-hidden", phone ? "overflow-hidden" : "overflow-y-auto")}
       >
-        <aside className="lg:w-72 w-full shrink-0 border-r bg-card lg:max-h-none max-h-64 overflow-hidden">
+        <aside aria-label="Screens" className="lg:w-72 w-full shrink-0 border-r bg-card lg:max-h-none max-h-64 overflow-hidden">
           <Sidebar
             slides={currentSlides}
             activeId={activeSlide?.id || null}
@@ -462,6 +547,7 @@ export function ScreenshotEditor() {
                 { coalesce: patch.layout === undefined })}
               onUpdate={(update) => updateSlide(activeSlide.id, update)}
               onRemoveElement={removeElement}
+              onDuplicateElement={duplicateSelectedElement}
               onSelectElement={(elementId) =>
                 setSelectedElement(
                   elementId ? { slideId: activeSlide.id, elementId } : null,

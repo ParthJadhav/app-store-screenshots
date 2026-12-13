@@ -15,11 +15,13 @@ Scaffold a pre-built Next.js + ShadCN editor that lets the user design and expor
 - Drop-target screenshot picker (file → saved to `public/screenshots/uploaded/<hash>.png`)
 - Auto-save to **`app-store-screenshots.json`** at the project root (git-trackable) + `localStorage` mirror
 - Easy iOS ↔ Mac ↔ Android platform switch — separate slide decks live side by side
-- One-click bulk PNG export at every Apple/Google-required resolution via `html-to-image`
+- One-click bulk PNG export at every Apple/Google-required resolution via `html-to-image`: the open device, just the selected screen, or every device in use in one zip
 - Light/dark variant toggle per slide, a toolbar theme picker (one palette preset per named style), locale select
+- Languages added and removed in the editor (toolbar **More → Languages…**)
+- A light or dark editor that follows the system appearance (it never changes the screenshots)
 - A **Copy ideas** menu next to the headline field with formulas for hero, differentiator, feature, proof, and closer slides
 - Per-slide custom background colors (caption colours stay readable automatically), a live screenshot font menu, and importing licensed WOFF2/WOFF/TTF/OTF fonts
-- Image overlay elements (logos, badges, photos) with drag/resize/rotation/layering controls and directional edge fades
+- Image overlay elements (logos, badges, photos) with drag/resize/rotation/layering controls and directional edge fades; text and image elements can be duplicated, and copied and pasted between screens and devices
 - Toolbar Undo/Redo (`⌘Z` / `⇧⌘Z`) over the last 50 edits of the session
 - Guided in-place migration for older projects created by this skill; passive and explicit migrations keep legacy decks isolated until the user intentionally opts into connected canvas
 
@@ -655,6 +657,8 @@ The project state file (`app-store-screenshots.json`) carries a `locales: string
 - The dropdown's options come from this list (not a hardcoded set).
 - The **Export bundle** loops every locale in the list × every required size.
 
+The user can also change the list themselves under **More → Languages…** in the toolbar. Removing a language there removes its copy from every screen (copy that existed only in that language moves to the first remaining one).
+
 **After scaffolding, edit `app-store-screenshots.json` to set `locales` to the user's chosen list, e.g.** `"locales": ["en", "de", "ja"]`. Also set `"locale": "en"` (or whichever is the source-of-truth language) so the editor opens on it.
 
 The editor stores headlines and labels per-locale on each slide — switch to a locale and type to fill it in; unfilled locales fall back to `en` at preview time. Screenshots are a single string per slide; put `{locale}` anywhere in the path and the editor substitutes the active locale at render and export (e.g. `/screenshots/apple/iphone/{locale}/01.png`).
@@ -843,25 +847,34 @@ project/
 │   └── screenshots/...
 └── src/
     ├── app/
-    │   ├── layout.tsx           # Font + root layout
+    │   ├── layout.tsx           # Font + root layout; sets the editor's light or dark appearance before first paint
+    │   ├── error.tsx            # Recovery screen when drawing the editor fails (global-error.tsx covers the layout)
     │   ├── page.tsx             # Renders <ScreenshotEditor />
     │   ├── icon.svg             # Browser tab icon
     │   └── globals.css          # Tailwind 4 theme (@theme), ShadCN tokens, canvas handle styles
     ├── components/
     │   ├── editor/
     │   │   ├── screenshot-editor.tsx   # Top-level editor (state, selection, keyboard shortcuts)
-    │   │   ├── use-deck-export.tsx     # Export bundle: hidden full-size canvas → PNGs → zip
-    │   │   ├── toolbar.tsx             # Platform tabs, device select, theme, font, locale, undo/redo, export
+    │   │   ├── use-deck-export.tsx     # Export: hidden full-size canvas → PNGs → zip, for a deck, a screen or every device
+    │   │   ├── toolbar.tsx             # Platform tabs, device select, theme, font, locale, undo/redo, More menu, export
+    │   │   ├── locale-manager.tsx      # Toolbar language menu and the Languages dialog
+    │   │   ├── appearance-menu.tsx     # Light / dark / system rows in the More menu
+    │   │   ├── error-screen.tsx        # Recovery screen shown by app/error.tsx and app/global-error.tsx
     │   │   ├── sidebar.tsx             # Screen list with @dnd-kit reordering; long decks draw only nearby thumbnails
     │   │   ├── slide-thumb.tsx         # Draggable screen card
     │   │   ├── preview-stage.tsx       # ResizeObserver-scaled connected canvas, wheel/pinch zoom
     │   │   ├── inspector.tsx           # Right-pane controls for active slide
+    │   │   ├── element-panel.tsx       # Controls for the selected text or image element
+    │   │   ├── element-controls.tsx    # Add, pick, layer and duplicate elements
+    │   │   ├── typography-controls.tsx # Per-screen headline and label sizes
     │   │   ├── inspector-panel.tsx     # Inspector container: side panel, or a bottom sheet on phones
     │   │   ├── screenshot-picker.tsx   # File drop + picker
     │   │   ├── background-controls.tsx # Per-slide theme / alternate / custom background
     │   │   ├── font-importer.tsx       # Hidden input behind the toolbar's "Import font…"
     │   │   ├── image-element-canvas.tsx # Image overlay content (+ create-image-mask.ts edge fade)
     │   │   ├── slide-canvas.tsx        # Data-driven screen/deck renderer (all layouts)
+    │   │   ├── slide-elements.tsx      # A screen's caption, devices, overlays and magnifier
+    │   │   ├── feature-graphic.tsx     # Play Store feature graphic canvas
     │   │   ├── movable.tsx             # Drag / resize / rotate wrapper: centre snapping, touch handles
     │   │   ├── editable-text.tsx       # Inline canvas copy editing
     │   │   ├── canvas-guides.tsx       # Screen outlines and creative safe-area guides (never exported)
@@ -878,6 +891,10 @@ project/
         ├── project-file.ts             # Server side: project file path, read and revision
         ├── placement.ts                # Pure geometry: clamping, centre snapping, nudging, rotation steps
         ├── sheet.ts                    # Pure geometry: the phone inspector sheet's stops and where a drag settles
+        ├── element-edits.ts            # Duplicate, copy and paste of text and image elements
+        ├── export-plan.ts              # What an export covers: decks, screens, sizes, file and bundle names
+        ├── locale.ts                   # Locale codes, per-locale copy, {locale} screenshot paths
+        ├── appearance.ts               # Light / dark / system editor appearance
         ├── project-schema.ts           # Project JSON validation and migration on load
         ├── image-cache.ts              # preloadImages + img() helper + useImageCache()
         ├── contrast.ts                 # Readable caption colours on custom backgrounds

@@ -47,14 +47,14 @@ async function loadFromFile(): Promise<
   }
 }
 
-function saveToLocalStorage(state: ProjectState): { ok: true } | { ok: false; error: string } {
-  if (typeof window === "undefined") return { ok: true };
+// The browser copy is only a fallback for when the file can't be read, so a
+// full or blocked localStorage is not a failed save: the file is what counts.
+function saveToLocalStorage(state: ProjectState) {
+  if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    return { ok: true };
-  } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    return { ok: false, error: msg };
+  } catch {
+    // Quota exceeded or storage blocked.
   }
 }
 
@@ -224,7 +224,7 @@ export function useProject() {
     pendingSave.current = true;
     setSavedAt(null);
     timer.current = setTimeout(() => {
-      const localResult = saveToLocalStorage(state);
+      saveToLocalStorage(state);
       // Serialize requests so a slow older write cannot overwrite a newer edit.
       saveQueue.current = saveQueue.current.then(async () => {
         if (revision !== saveRevision.current) return;
@@ -245,7 +245,7 @@ export function useProject() {
           unsaved.current = false;
           setConflict(false);
           setSavedAt(Date.now());
-          setSaveError(localResult.ok ? null : localResult.error);
+          setSaveError(null);
         }
       });
     }, SAVE_DEBOUNCE_MS);
@@ -344,7 +344,7 @@ export function useProject() {
   }, [loadDisk]);
 
   // "Reset all devices" resets the decks only. App name, theme, font, icon and
-  // especially `locales` (which has no editor UI) are project settings.
+  // languages are project settings.
   const reset = useCallback(() => {
     setState((prev) => ({ ...prev, slidesByDevice: DEFAULT_PROJECT.slidesByDevice }), { coalesce: false });
   }, [setState]);

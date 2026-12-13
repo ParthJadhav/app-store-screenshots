@@ -18,11 +18,13 @@ bun dev       # http://localhost:3000
 - **Connected canvas editor** (`src/components/editor/`) — every screen sits on one horizontal canvas, so phones, captions, and other elements can be dragged across screen boundaries and exported as split crops when Connected mode is enabled.
 - **Screen controls** — drag-to-reorder screens, click-to-edit text, screenshot drop targets, per-screen layout switcher, dark/light toggle.
 - **Style Lab and Scene Playground** — compare complete looks for a deck and restyle every screen's backdrop, depth and headline at once. See [Style Lab](#style-lab) and [Scene Playground](#scene-playground).
-- **Image overlays, fonts, backgrounds and undo** — PNG/JPG overlay elements, a live screenshot font menu (with font import), per-screen custom backgrounds, and toolbar Undo/Redo. See [Editor controls](#editor-controls).
+- **Image overlays, fonts, backgrounds and undo** — PNG/JPG overlay elements you can duplicate, copy and paste between screens, a live screenshot font menu (with font import), per-screen custom backgrounds, and toolbar Undo/Redo. See [Editor controls](#editor-controls).
+- **Languages** — add and remove the project's languages from the toolbar's **More** menu; each has its own copy and its own export folder. See [Languages](#languages).
+- **Light and dark editor** — the editor follows the system appearance, or stays light or dark (toolbar **More** menu). This never changes the screenshots.
 - **Device frames** (`src/components/editor/device-frames.tsx`) — iPhone (PNG mockup), iPhone Duo outer and inner displays (a drawn frame), iPad, Apple TV, Apple Watch, CarPlay head unit, Mac window, Android phone, Android tablet (portrait + landscape), feature graphic. Apple's own bezels in `public/frames/` (bundled) replace the built-in iPhone, iPad, Apple Watch, Apple TV, Mac and iPhone Duo frames (see Real bezels).
 - **Auto-save (git-trackable)** — every change is persisted within ~600ms to **`app-store-screenshots.json`** at the project root (via `/api/project`) **and** mirrored to `localStorage` as an instant-paint cache. Commit `app-store-screenshots.json` and you can `git clone` to another machine and resume exactly where you left off.
 - **Multi-device decks** — iOS (iPhone, iPad, iPhone Duo outer/inner in portrait and landscape, Apple TV, Apple Watch, CarPlay, App Store creative assets), Mac, and Android decks live side by side; switching the platform tab keeps each tab's last device.
-- **One-click export** — bulk PNG export at any required App Store / Play Store resolution using `html-to-image`; each PNG is rendered from the current connected or isolated deck mode.
+- **One-click export** — bulk PNG export at any required App Store / Play Store resolution using `html-to-image`; each PNG is rendered from the current connected or isolated deck mode. The arrow beside **Export bundle** exports just the selected screen, or every device you've worked on in one zip.
 - **Project migration** — older `app-store-screenshots.json` files are migrated on load. Existing per-slide transforms remain valid, and connected crops become available without rewriting the deck by hand.
 - **Legacy-safe mode** — pre-v2 projects opened directly in the editor start in isolated-screen mode first, then can opt into connected crops with the toolbar's Connected/Isolated control. Skill-run in-place migrations keep legacy decks isolated unless the project had already explicitly opted into connected canvas.
 
@@ -45,6 +47,13 @@ Update the matching `screenshot` fields in `app-store-screenshots.json` to point
 ## Exporting
 
 The toolbar dropdown lists every Apple/Google-required size for the current device. Click **Export bundle** to download a zip. In Connected mode, each PNG is clipped from the connected canvas, so an element that straddles two screens appears split exactly where you placed it. In Isolated mode, each screen clips its own elements and legacy offscreen content cannot leak into neighboring exports.
+
+The arrow beside **Export bundle** has two more choices:
+
+- **This screen only** exports the selected screen at every size and language. The zip is named `…-screen-NN-…`; a screen with one size and one language downloads as a single PNG.
+- **All devices** puts every device you've worked on into one zip, each in its usual `platform/device/WxH/locale/` folder. A device still showing its untouched starter screens is left out, unless it is the one open. Android tablets export in the orientation the project is in.
+
+On phones narrower than 361 px the two choices are in the **More** menu instead.
 
 Exports lock the editor through preparation and bundling and render a fixed project snapshot. Referenced images that cannot be loaded stop the export with an error; empty screenshot fields still produce the existing placeholder warning.
 
@@ -134,9 +143,15 @@ The toolbar font menu sets the typeface of the screenshot canvas and exports (no
 
 **Import font…** at the bottom of the menu takes a licensed WOFF2, WOFF, TTF or OTF file (16 MB max). The browser decodes the font before uploading; `/api/upload-font` checks the container signature, lengths and table bounds before storing it as `public/fonts/imported/<hash>.<ext>`. The project saves it as `importedFont` with `fontId: "self-hosted"`. That font folder is gitignored (font licences often forbid redistribution); keep the file alongside the project JSON if you move the project, or screenshot text falls back to a generic sans-serif. Once imported, the font is listed in the menu under its file name, and it is loaded and embedded before every export.
 
+### Languages
+
+**More → Languages…** lists the project's languages. Type a language code (`de`, `pt-BR`, `zh-Hans`; common ones are suggested) and press **Add**: the new language opens, and each screen shows its English copy until you write that language's. The toolbar's language menu appears once a project has more than one language. Removing a language removes its copy from every screen; copy that existed only in that language moves to the first remaining one instead of being lost, and Undo brings everything back. A project always keeps one language. Each language exports to its own folder, and `{locale}` in a screenshot path picks a different capture per language.
+
 ### Image overlays
 
 In the inspector's **Elements** card, click **Image**, then **Pick** (or drop) a PNG/JPG. Uploads go through `/api/upload` into `public/screenshots/uploaded/`, like screenshots. The first image sizes the overlay frame to its aspect ratio; after that you can drag, resize, rotate (canvas handle or slider), restack, choose **Fill frame** (crop) or **Whole image**, and fade one edge into the background. In Connected mode overlays can cross screen edges like other elements. Overlays are saved per screen as `imageElements`, and the exporter waits for them to paint just like device screenshots. The Play Store feature graphic has a fixed icon + name + tagline layout, so it doesn't take overlays or text elements.
+
+**Duplicate** in the element's panel (or `⌘D` / `Ctrl+D` with the element selected) puts a copy beside it. `⌘C`, `⌘X` and `⌘V` copy, cut and paste the selected text or image element through the system clipboard, so it can go to another screen, device, tab or project; it is scaled to the canvas it lands on. With nothing selected `⌘D` still duplicates the screen, and inside a text field the shortcuts act on the text as usual.
 
 ### Style Lab
 
@@ -196,7 +211,8 @@ The toolbar arrows, `⌘Z` / `Ctrl+Z` and `⇧⌘Z` / `Ctrl+Shift+Z` (or `Ctrl+Y
 
 - `mockup.png` is the iPhone bezel overlay; replacing it requires re-measuring `PHONE_SCREEN` in `src/lib/frame-assets.ts`. Apple's own bezels in `public/frames/` are measured automatically and replace the built-in frames (see [iPhone Duo](#iphone-duo), Real bezels).
 - Image preloading converts every static path to a base64 data URI before exports run, and export retries paths that were previously missing. `export-render.ts` then waits for those images to paint in the render (see Exporting).
-- Reset via the toolbar's circular arrow icon clears in-memory state and reloads the default screens. To wipe disk state too, delete `app-store-screenshots.json`.
+- **More → Reset screens…** in the toolbar reloads the default screens for this device or all devices (undoable). To wipe disk state too, delete `app-store-screenshots.json`.
+- If drawing the editor fails, a recovery screen replaces the blank page, with the error and buttons to reopen the editor or reload. The project file is not touched.
 - **Persistence model** — the canonical state lives in `app-store-screenshots.json` (git-tracked). On load, the editor reads localStorage first, then reconciles with the file; if the file endpoint is unavailable, autosave is blocked so stale cache cannot overwrite disk. Opening a project whose file is already up to date writes nothing, so the file and its git status stay as they were; a file in an older format is brought up to date once. File saves are serialized and atomic. Each editor sends the revision it loaded, so a newer save from another tab or an on-disk edit produces a conflict instead of an overwrite. An editor with nothing unsaved follows the file: it checks the file's revision every few seconds (and when the tab regains focus) and reloads when an agent, a script or another tab has changed it, with the replaced project one Undo away. An editor with unsaved work is never replaced. Its save is refused and the toolbar offers **Load disk version** (undoable) or **Keep mine**, which replaces the newer file with what is open. **Retry save** retries transient failures; it does not override conflicts. Leaving with unsaved edits triggers the browser's warning.
 - **Migration model** — schema v1 projects do not need a manual conversion. On first load, the editor upgrades localized text and transform records, writes `schemaVersion: 2`, preserves all existing screens, and keeps `connectedCanvas: false` so old offscreen/clipped elements export exactly as isolated screens. Turn on **Connected** in the toolbar when you want elements to cross screen edges. Explicit skill migrations preserve an existing `connectedCanvas` choice, otherwise they keep legacy decks isolated too.
 - **Schema v3** — the editor saves `schemaVersion: 3`, which adds the iPhone Duo and creative decks. v1 and v2 projects open unchanged and gain those decks, with their starter screens, on first load. Existing decks, transforms, themes, fonts, locales and the connected/isolated setting are untouched. Editors older than v3 refuse a v3 file ("Unsupported project schema version") instead of silently dropping the new decks.
@@ -220,7 +236,7 @@ The `/screenshots/uploaded/[filename]` and `/fonts/imported/[filename]` routes s
 
 ## Automated verification
 
-The scaffold includes [Tester Army](https://github.com/tester-army/e2e), pinned to `e2e@0.16.0`, `@e2e-dev/web@0.11.2` and `playwright@1.63.0`. Tests require Node.js 22.12 or newer and installed **Google Chrome**. No model account or API key is needed for the deterministic suite.
+The scaffold includes [Tester Army](https://github.com/tester-army/e2e), pinned to `e2e@0.26.1`, `@e2e-dev/web@0.17.2` and `playwright@1.66.0`. Tests require Node.js 22.12 or newer and installed **Google Chrome**. No model account or API key is needed for the deterministic suite.
 
 ```bash
 bun install --frozen-lockfile
@@ -230,10 +246,14 @@ bun run test:unit
 bun run build
 bun run test:e2e
 SCREENSHOTS_E2E_PRODUCTION=1 bun run test:e2e
+npx playwright install webkit firefox   # once
+bun run test:browsers
 ```
 
-`bun run lint` is ESLint with Next's rules and fails on any warning. `bun run test:unit` runs the Vitest suite in `tests/unit/` over the pure library code (placement and snapping, deck operations, locales, device sizes, project validation, the phone sheet's stops, the 24-bit PNG encoder) in well under a second, with no browser.
+`bun run lint` is ESLint with Next's rules and fails on any warning. `bun run test:unit` runs the Vitest suite in `tests/unit/` over the pure library code (placement and snapping, deck operations, locales, device sizes, project validation, export plans, element copy and paste, the phone sheet's stops, the 24-bit PNG encoder) in well under a second, with no browser.
+
+`bun run test:browsers` starts its own disposable server on port 4313 and checks typing and export in Playwright's WebKit and Firefox. An engine that isn't installed is reported as skipped; set `REQUIRE_BROWSERS=1` to make that a failure.
 
 The browser runner creates a disposable template copy on port 4312 and removes it after shutdown. Project saves, uploads and fonts go into that copy. It refuses an occupied port; set `SCREENSHOTS_E2E_PORT` to choose another. It never reuses your active editor server. Dev verification uses Next's webpack mode because Turbopack cannot resolve the temporary copy's dependency symlink. Production verification uses the template's existing `.next` build.
 
-Reports, ZIP downloads, failure screenshots and traces are under `.e2e/`; harness logs are in `.e2e/logs/`. `bun run test:e2e:list` lists every selected test. The shipped GitHub workflow runs both dev and production verification using Google Chrome. See [the flow matrix](docs/testing/e2e.md) for coverage and limits.
+Reports, ZIP downloads, failure screenshots and traces are under `.e2e/`; harness logs are in `.e2e/logs/`. `bun run test:e2e:list` lists every selected test. The shipped GitHub workflow runs three jobs side by side: types, lint and unit tests; the Chrome suite against dev and production servers; and the WebKit and Firefox check. See [the flow matrix](docs/testing/e2e.md) for coverage and limits.

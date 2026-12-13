@@ -3,10 +3,12 @@ import * as React from "react";
 import { Dices, Layers, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { BottomSheet, BottomSheetContent, BottomSheetDescription, BottomSheetTitle, BottomSheetTrigger } from "@/components/ui/bottom-sheet";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { isDarkColor } from "@/lib/contrast";
 import { BACKDROPS, DECORATIONS, DEFAULT_SCENE, SCENE_RANGES, sameScene, sceneOf } from "@/lib/scene";
 import { DIRECTIONS, generateLook } from "@/lib/style-lab";
+import { usePhoneLayout } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
 import type { Scene, Theme } from "@/lib/types";
 import { SceneBackdrop } from "./scene-layers";
@@ -53,132 +55,163 @@ export function ScenePlayground({
     });
   }
 
+  const phone = usePhoneLayout();
+
+  const trigger = (
+    <Button
+      type="button"
+      variant={classic ? "outline" : "secondary"}
+      size="sm"
+      className="h-8 gap-1.5 px-2 text-xs"
+      disabled={disabled}
+      title="Scene: backdrop, decoration, depth and headline style for every screen"
+    >
+      <Layers className="h-3.5 w-3.5" />
+      Scene
+    </Button>
+  );
+  const actions = (
+    <div className="flex items-center gap-1">
+      <Button type="button" variant="outline" size="sm" className="h-7 gap-1 px-2 text-xs" onClick={surprise}>
+        <Dices className="h-3.5 w-3.5" />
+        Surprise me
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        className="touch-target h-7 w-7"
+        onClick={() => onChange(undefined)}
+        disabled={classic}
+        title="Back to the classic scene"
+        aria-label="Reset scene"
+      >
+        <RotateCcw className="h-3.5 w-3.5" />
+      </Button>
+    </div>
+  );
+  const sections = (
+    <>
+      <Section title="Backdrop">
+        <TileGroup label="Backdrop">
+          {BACKDROPS.map((b) => (
+            <Tile key={b.id} name={b.name} checked={scene.backdrop === b.id} onSelect={() => patch({ backdrop: b.id })}>
+              <Swatch theme={theme} scene={{ ...scene, backdrop: b.id, decoration: "none", span: false }} />
+            </Tile>
+          ))}
+        </TileGroup>
+        <label className="mt-2 flex cursor-pointer items-start gap-2 text-xs">
+          <input
+            type="checkbox"
+            className="mt-0.5"
+            checked={scene.span}
+            onChange={(e) => patch({ span: e.target.checked })}
+          />
+          <span>
+            <span className="font-medium">Flow across screens</span>
+            <span className="block text-xs text-muted-foreground">
+              One continuous backdrop over the whole strip, so shapes cross the seams.
+            </span>
+          </span>
+        </label>
+      </Section>
+
+      <Section title="Decoration">
+        <TileGroup label="Decoration">
+          {DECORATIONS.map((d) => (
+            <Tile key={d.id} name={d.name} checked={scene.decoration === d.id} onSelect={() => patch({ decoration: d.id })}>
+              <Swatch theme={theme} scene={{ ...scene, backdrop: "solid", decoration: d.id, span: false }} />
+            </Tile>
+          ))}
+        </TileGroup>
+      </Section>
+
+      <Section title="Device depth">
+        <Slider label="Shadow" value={scene.shadow} {...SCENE_RANGES.shadow} unit="%" onChange={(shadow) => patch({ shadow })} reset={DEFAULT_SCENE.shadow} />
+        <Slider label="Glow" value={scene.glow} {...SCENE_RANGES.glow} unit="%" onChange={(glow) => patch({ glow })} reset={DEFAULT_SCENE.glow} />
+        <Slider label="Tilt" value={scene.tilt} {...SCENE_RANGES.tilt} unit="°" onChange={(tilt) => patch({ tilt })} reset={DEFAULT_SCENE.tilt} />
+        {straightDevices && (
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            iPhone Duo frames stay straight: Apple&apos;s guidelines ask for straight-on product images.
+          </p>
+        )}
+      </Section>
+
+      <Section title="Headline">
+        <Slider
+          label="Weight"
+          value={scene.headlineWeight}
+          {...SCENE_RANGES.headlineWeight}
+          onChange={(headlineWeight) => patch({ headlineWeight })}
+          reset={DEFAULT_SCENE.headlineWeight}
+        />
+        <Slider
+          label="Size"
+          value={Math.round(scene.headlineScale * 100)}
+          min={SCENE_RANGES.headlineScale.min * 100}
+          max={SCENE_RANGES.headlineScale.max * 100}
+          step={SCENE_RANGES.headlineScale.step * 100}
+          unit="%"
+          onChange={(pct) => patch({ headlineScale: pct / 100 })}
+          reset={DEFAULT_SCENE.headlineScale * 100}
+        />
+        <div className="grid grid-cols-2 gap-2">
+          <Segmented
+            label="Case"
+            value={scene.headlineCase}
+            options={[
+              { id: "as-typed", name: "As typed" },
+              { id: "upper", name: "UPPER" },
+            ]}
+            onChange={(headlineCase) => patch({ headlineCase })}
+          />
+          <Segmented
+            label="Align"
+            value={scene.captionAlign}
+            options={[
+              { id: "auto", name: "Auto" },
+              { id: "left", name: "Left" },
+              { id: "center", name: "Center" },
+            ]}
+            onChange={(captionAlign) => patch({ captionAlign })}
+          />
+        </div>
+      </Section>
+    </>
+  );
+
+  // A popover would cover the canvas on a phone. There the panel docks under
+  // it instead, so each change can be seen as it is made.
+  if (phone) {
+    return (
+      <BottomSheet>
+        <BottomSheetTrigger asChild>{trigger}</BottomSheetTrigger>
+        <BottomSheetContent aria-label="Scene" closeLabel="Close scene" data-testid="scene-sheet">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b py-2 pl-3 pr-11">
+            <div>
+              <BottomSheetTitle className="text-sm font-semibold">Scene</BottomSheetTitle>
+              <BottomSheetDescription className="text-xs text-muted-foreground">Applies to every screen.</BottomSheetDescription>
+            </div>
+            {actions}
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto p-3">{sections}</div>
+        </BottomSheetContent>
+      </BottomSheet>
+    );
+  }
+
   return (
     <Popover>
-      <PopoverTrigger asChild>
-        <Button
-          type="button"
-          variant={classic ? "outline" : "secondary"}
-          size="sm"
-          className="h-8 gap-1.5 px-2 text-xs"
-          disabled={disabled}
-          title="Scene: backdrop, decoration, depth and headline style for every screen"
-        >
-          <Layers className="h-3.5 w-3.5" />
-          Scene
-        </Button>
-      </PopoverTrigger>
+      <PopoverTrigger asChild>{trigger}</PopoverTrigger>
       <PopoverContent className="max-h-[min(80vh,640px)] w-88 overflow-y-auto" aria-label="Scene">
         <div className="mb-3 flex items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-semibold">Scene</h2>
-            <p className="text-[11px] text-muted-foreground">Applies to every screen in this project.</p>
+            <p className="text-xs text-muted-foreground">Applies to every screen in this project.</p>
           </div>
-          <div className="flex items-center gap-1">
-            <Button type="button" variant="outline" size="sm" className="h-7 gap-1 px-2 text-xs" onClick={surprise}>
-              <Dices className="h-3.5 w-3.5" />
-              Surprise me
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="touch-target h-7 w-7"
-              onClick={() => onChange(undefined)}
-              disabled={classic}
-              title="Back to the classic scene"
-              aria-label="Reset scene"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-            </Button>
-          </div>
+          {actions}
         </div>
-
-        <Section title="Backdrop">
-          <TileGroup label="Backdrop">
-            {BACKDROPS.map((b) => (
-              <Tile key={b.id} name={b.name} checked={scene.backdrop === b.id} onSelect={() => patch({ backdrop: b.id })}>
-                <Swatch theme={theme} scene={{ ...scene, backdrop: b.id, decoration: "none", span: false }} />
-              </Tile>
-            ))}
-          </TileGroup>
-          <label className="mt-2 flex cursor-pointer items-start gap-2 text-xs">
-            <input
-              type="checkbox"
-              className="mt-0.5"
-              checked={scene.span}
-              onChange={(e) => patch({ span: e.target.checked })}
-            />
-            <span>
-              <span className="font-medium">Flow across screens</span>
-              <span className="block text-[11px] text-muted-foreground">
-                One continuous backdrop over the whole strip, so shapes cross the seams.
-              </span>
-            </span>
-          </label>
-        </Section>
-
-        <Section title="Decoration">
-          <TileGroup label="Decoration">
-            {DECORATIONS.map((d) => (
-              <Tile key={d.id} name={d.name} checked={scene.decoration === d.id} onSelect={() => patch({ decoration: d.id })}>
-                <Swatch theme={theme} scene={{ ...scene, backdrop: "solid", decoration: d.id, span: false }} />
-              </Tile>
-            ))}
-          </TileGroup>
-        </Section>
-
-        <Section title="Device depth">
-          <Slider label="Shadow" value={scene.shadow} {...SCENE_RANGES.shadow} unit="%" onChange={(shadow) => patch({ shadow })} reset={DEFAULT_SCENE.shadow} />
-          <Slider label="Glow" value={scene.glow} {...SCENE_RANGES.glow} unit="%" onChange={(glow) => patch({ glow })} reset={DEFAULT_SCENE.glow} />
-          <Slider label="Tilt" value={scene.tilt} {...SCENE_RANGES.tilt} unit="°" onChange={(tilt) => patch({ tilt })} reset={DEFAULT_SCENE.tilt} />
-          {straightDevices && (
-            <p className="text-[11px] leading-relaxed text-muted-foreground">
-              iPhone Duo frames stay straight: Apple&apos;s guidelines ask for straight-on product images.
-            </p>
-          )}
-        </Section>
-
-        <Section title="Headline">
-          <Slider
-            label="Weight"
-            value={scene.headlineWeight}
-            {...SCENE_RANGES.headlineWeight}
-            onChange={(headlineWeight) => patch({ headlineWeight })}
-            reset={DEFAULT_SCENE.headlineWeight}
-          />
-          <Slider
-            label="Size"
-            value={Math.round(scene.headlineScale * 100)}
-            min={SCENE_RANGES.headlineScale.min * 100}
-            max={SCENE_RANGES.headlineScale.max * 100}
-            step={SCENE_RANGES.headlineScale.step * 100}
-            unit="%"
-            onChange={(pct) => patch({ headlineScale: pct / 100 })}
-            reset={DEFAULT_SCENE.headlineScale * 100}
-          />
-          <div className="grid grid-cols-2 gap-2">
-            <Segmented
-              label="Case"
-              value={scene.headlineCase}
-              options={[
-                { id: "as-typed", name: "As typed" },
-                { id: "upper", name: "UPPER" },
-              ]}
-              onChange={(headlineCase) => patch({ headlineCase })}
-            />
-            <Segmented
-              label="Align"
-              value={scene.captionAlign}
-              options={[
-                { id: "auto", name: "Auto" },
-                { id: "left", name: "Left" },
-                { id: "center", name: "Center" },
-              ]}
-              onChange={(captionAlign) => patch({ captionAlign })}
-            />
-          </div>
-        </Section>
+        {sections}
       </PopoverContent>
     </Popover>
   );
@@ -187,7 +220,7 @@ export function ScenePlayground({
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="stack-2 border-t pt-3 first-of-type:border-t-0 first-of-type:pt-0 [&+&]:mt-3">
-      <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{title}</h3>
+      <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{title}</h3>
       {children}
     </section>
   );
@@ -220,7 +253,7 @@ function Tile({
       aria-label={name}
       onClick={onSelect}
       className={cn(
-        "group flex flex-col items-center gap-1 rounded-md p-1 text-[10px] outline-hidden transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring",
+        "group flex flex-col items-center gap-1 rounded-md p-1 text-xs outline-hidden transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring",
         checked && "bg-accent",
       )}
     >
@@ -279,8 +312,8 @@ function Slider({
   return (
     <div className="stack-0.5">
       <div className="flex items-center justify-between">
-        <Label className="text-[11px] text-muted-foreground">{label}</Label>
-        <span className="text-[11px] tabular-nums text-muted-foreground">
+        <Label className="text-xs text-muted-foreground">{label}</Label>
+        <span className="text-xs tabular-nums text-muted-foreground">
           {value}
           {unit}
         </span>
@@ -315,7 +348,7 @@ function Segmented<T extends string>({
 }) {
   return (
     <div className="stack-1">
-      <Label className="text-[11px] text-muted-foreground">{label}</Label>
+      <Label className="text-xs text-muted-foreground">{label}</Label>
       <div role="radiogroup" aria-label={label} className="flex rounded-md border p-0.5">
         {options.map((o) => (
           <button
@@ -325,7 +358,7 @@ function Segmented<T extends string>({
             aria-checked={value === o.id}
             onClick={() => onChange(o.id)}
             className={cn(
-              "flex-1 rounded px-1.5 py-1 text-[11px] outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+              "flex-1 rounded px-1.5 py-1 text-xs outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
               value === o.id ? "bg-secondary font-medium text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
             )}
           >

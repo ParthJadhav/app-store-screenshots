@@ -2,11 +2,12 @@
 import * as React from "react";
 import { toast } from "sonner";
 import { screenshotFontFamily, themeById } from "@/lib/constants";
-import { canvasSize, getExportSizes, platformOf } from "@/lib/devices";
+import { DEVICES, canvasSize } from "@/lib/devices";
 import { deckAssetPaths, screenshotIssues } from "@/lib/export-assets";
+import { bundleName, exportCount, exportFolder, exportPlan, screenFileName, type DeckExport, type ExportScope } from "@/lib/export-plan";
 import { didFail, preloadImages } from "@/lib/image-cache";
 import type { ProjectState } from "@/lib/types";
-import { downloadBlob, slugify } from "@/lib/utils";
+import { downloadBlob } from "@/lib/utils";
 import { DeckCanvas } from "./slide-canvas";
 
 // What the hidden export canvas is showing right now.
@@ -15,7 +16,9 @@ type Job = { project: ProjectState; locale: string; slideIndex: number };
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /**
- * Exports the open deck as a zip of PNGs: every screen × locale × store size.
+ * Exports screens as PNGs, one per screen × locale × store size: the open
+ * deck, one screen of it, or every deck in use. More than one file comes as
+ * a zip.
  *
  * Render `layer` once anywhere in the editor. It is the off-screen,
  * full-resolution copy of the deck that gets rasterised, and it only exists
@@ -27,26 +30,22 @@ export function useDeckExport() {
   const inProgress = React.useRef(false);
   const target = React.useRef<HTMLDivElement | null>(null);
 
-  const exportDeck = React.useCallback(async (state: ProjectState) => {
+  const exportDeck = React.useCallback(async (state: ProjectState, scope: ExportScope = { kind: "deck" }) => {
     if (inProgress.current) return;
-    const slides = state.slidesByDevice[state.device] || [];
-    if (!slides.length) {
-      toast.error("No screens to export");
-      return;
-    }
-    const sizes = getExportSizes(state.device, state.orientation);
-    if (!sizes.length) {
-      toast.error("Nothing to export");
+    const plan = exportPlan(state, scope);
+    if (!plan.length) {
+      const empty = scope.kind === "all" || !(state.slidesByDevice[state.device] || []).length;
+      toast.error(empty ? "No screens to export" : "Nothing to export");
       return;
     }
 
     inProgress.current = true;
     setProgress("Preparing…");
-    setJob({ project: state, locale: state.locale, slideIndex: 0 });
+    setJob({ project: plan[0].project, locale: state.locale, slideIndex: plan[0].indexes[0] });
     try {
-      await bundle(state, sizes, {
+      await bundle(state, scope, plan, {
         setProgress,
-        show: (locale, slideIndex) => setJob({ project: state, locale, slideIndex }),
+        show: (project, locale, slideIndex) => setJob({ project, locale, slideIndex }),
         target,
       });
     } catch (error) {
@@ -102,14 +101,14 @@ function ExportLayer({ job, target }: { job: Job; target: React.RefObject<HTMLDi
 
 async function bundle(
   state: ProjectState,
-  sizes: { w: number; h: number }[],
+  scope: ExportScope,
+  plan: DeckExport[],
   ui: {
     setProgress: (label: string) => void;
-    show: (locale: string, slideIndex: number) => void;
+    show: (project: ProjectState, locale: string, slideIndex: number) => void;
     target: React.RefObject<HTMLDivElement | null>;
   },
 ) {
-  const slides = state.slidesByDevice[state.device] || [];
   const locales = state.locales;
 
   // The rasteriser and zip writer are only needed here, so they stay out of
@@ -119,7 +118,7 @@ async function bundle(
     import("@/lib/export-render"),
   ]);
 
-  const exportPaths = deckAssetPaths(state, state.device);
+  const exportPaths = [...new Set(plan.flatMap((deck) => deckAssetPaths(deck.project, deck.project.device, deck.indexes)))];
   await preloadImages(exportPaths, { retryFailed: true });
   const missingPaths = exportPaths.filter(didFail);
   if (missingPaths.length) {
@@ -127,14 +126,13 @@ async function bundle(
   }
   await waitForPaint();
 
-  warnAboutScreenshots(state);
+  warnAboutScreenshots(plan);
   await fontsReady(state);
 
-  const { cW, cH } = canvasSize(state.device, state.orientation);
-  const platform = platformOf(state.device);
   const zip = new JSZip();
-  const totalUnits = sizes.length * locales.length * slides.length;
-  const totalRenders = locales.length * slides.length;
+  const written: { path: string; data: Uint8Array }[] = [];
+  const totalUnits = exportCount(plan, locales.length);
+  const totalRenders = plan.reduce((total, deck) => total + deck.indexes.length, 0) * locales.length;
   let render = 0;
   let okCount = 0;
   let failed = 0;
@@ -147,58 +145,66 @@ async function bundle(
   // runs in workers, so a screen encodes while the next one renders; waiting
   // for the previous screen first keeps at most one screen's pixels queued.
   let encoding: Promise<void> = Promise.resolve();
-  for (const locale of locales) {
-    // Let the new locale's copy and captures lay out before the first capture.
-    ui.show(locale, 0);
-    await waitForPaint();
-
-    for (let i = 0; i < slides.length; i++) {
-      const slide = slides[i];
-      render += 1;
-      ui.setProgress(`${render}/${totalRenders}`);
-      ui.show(locale, i);
+  for (const { project, indexes, sizes } of plan) {
+    const slides = project.slidesByDevice[project.device] || [];
+    const { cW, cH } = canvasSize(project.device, project.orientation);
+    // Several decks: say which one a count or a failure belongs to.
+    const deck = plan.length > 1 ? `${DEVICES[project.device].label} ` : "";
+    for (const locale of locales) {
+      // Let the new deck's or locale's copy and captures lay out before the first capture.
+      ui.show(project, locale, indexes[0]);
       await waitForPaint();
-      const el = ui.target.current;
-      if (!el) {
-        await encoding;
-        failed += sizes.length;
-        errors.push(`${locale} screen ${i + 1}: render target missing`);
-        continue;
-      }
-      const filename = `${String(i + 1).padStart(2, "0")}-${slide.layout}.png`;
-      const label = `${locale} screen ${i + 1}`;
-      const fail = (e: unknown) => {
-        const msg = e instanceof Error ? e.message : String(e);
-        errors.push(`${label}: ${msg}`);
-        console.error("Export failed", { slideId: slide.id, locale }, e);
-      };
-      let pngs: Promise<Uint8Array[]>;
-      try {
-        const rendered = await capture(el, () => renderSlide(el, cW, cH));
-        if (rendered.missingImages > 0) incomplete.push(label);
-        pngs = Promise.all(sizes.map((size) => rendered.toPng(size.w, size.h)));
-      } catch (e) {
-        fail(e);
-        await encoding;
-        failed += sizes.length;
-        continue;
-      }
-      // Attach rejection handling now: this screen can fail while the
-      // previous screen is still encoding.
-      const nextEncoding = pngs.then(
-        (files) => {
-          sizes.forEach((size, index) => {
-            zip.file(`${platform}/${state.device}/${size.w}x${size.h}/${locale}/${filename}`, files[index]);
-          });
-          okCount += sizes.length;
-        },
-        (e) => {
-          fail(e);
+
+      for (const i of indexes) {
+        const slide = slides[i];
+        render += 1;
+        ui.setProgress(`${deck}${render}/${totalRenders}`);
+        ui.show(project, locale, i);
+        await waitForPaint();
+        const el = ui.target.current;
+        const label = `${deck}${locale} screen ${i + 1}`;
+        if (!el) {
+          await encoding;
           failed += sizes.length;
-        },
-      );
-      await encoding;
-      encoding = nextEncoding;
+          errors.push(`${label}: render target missing`);
+          continue;
+        }
+        const filename = screenFileName(i, slide.layout);
+        const fail = (e: unknown) => {
+          const msg = e instanceof Error ? e.message : String(e);
+          errors.push(`${label}: ${msg}`);
+          console.error("Export failed", { device: project.device, slideId: slide.id, locale }, e);
+        };
+        let pngs: Promise<Uint8Array[]>;
+        try {
+          const rendered = await capture(el, () => renderSlide(el, cW, cH));
+          if (rendered.missingImages > 0) incomplete.push(label);
+          pngs = Promise.all(sizes.map((size) => rendered.toPng(size.w, size.h)));
+        } catch (e) {
+          fail(e);
+          await encoding;
+          failed += sizes.length;
+          continue;
+        }
+        // Attach rejection handling now: this screen can fail while the
+        // previous screen is still encoding.
+        const nextEncoding = pngs.then(
+          (files) => {
+            sizes.forEach((size, index) => {
+              const path = `${exportFolder(project, size, locale)}/${filename}`;
+              zip.file(path, files[index]);
+              written.push({ path, data: files[index] });
+            });
+            okCount += sizes.length;
+          },
+          (e) => {
+            fail(e);
+            failed += sizes.length;
+          },
+        );
+        await encoding;
+        encoding = nextEncoding;
+      }
     }
   }
   await encoding;
@@ -206,9 +212,14 @@ async function bundle(
   ui.setProgress("Bundling…");
 
   if (okCount > 0) {
+    const name = bundleName(state, scope, plan, stamp());
     try {
-      const blob = await zip.generateAsync({ type: "blob" });
-      downloadBlob(blob, `${slugify(state.appName)}-${platform}-${state.device}-${stamp()}.zip`);
+      // One screen at one size in one language is a picture, not a bundle.
+      if (scope.kind === "screen" && written.length === 1) {
+        downloadBlob(new Blob([written[0].data as BlobPart], { type: "image/png" }), `${name}.png`);
+      } else {
+        downloadBlob(await zip.generateAsync({ type: "blob" }), `${name}.zip`);
+      }
     } catch (e) {
       toast.error("Couldn't bundle export");
       console.error(e);
@@ -223,9 +234,13 @@ async function bundle(
     });
   }
 
-  const summary = `${plural(locales.length, "locale")} × ${plural(sizes.length, "size")}`;
+  const what = scope.kind === "screen" ? ` of screen ${plan[0].indexes[0] + 1}` : "";
+  const summary =
+    plan.length > 1
+      ? `${plural(plan.length, "device")} × ${plural(locales.length, "locale")}`
+      : `${plural(locales.length, "locale")} × ${plural(plan[0].sizes.length, "size")}`;
   if (failed === 0) {
-    toast.success(`Exported ${okCount} PNGs (${summary})`);
+    toast.success(`Exported ${plural(okCount, "PNG")}${what} (${summary})`);
   } else if (okCount === 0) {
     toast.error(`All ${failed} renders failed`, { description: errors.slice(0, 3).join("\n") });
   } else {
@@ -233,8 +248,16 @@ async function bundle(
   }
 }
 
-function warnAboutScreenshots(state: ProjectState) {
-  const { missing, reusedBack, mismatched } = screenshotIssues(state);
+function warnAboutScreenshots(plan: DeckExport[]) {
+  let missing = 0;
+  let reusedBack = 0;
+  let mismatched = 0;
+  for (const deck of plan) {
+    const issues = screenshotIssues(deck.project, deck.indexes);
+    missing += issues.missing;
+    reusedBack += issues.reusedBack;
+    mismatched += issues.mismatched;
+  }
   if (missing === 0 && reusedBack === 0 && mismatched === 0) return;
   const details = [
     missing ? `${plural(missing, "screen")} will export with an empty device.` : null,

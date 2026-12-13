@@ -179,7 +179,7 @@ export function Sidebar({
               {slides.length === 0 && (
                 <div className="rounded-lg border border-dashed p-6 text-center">
                   <p className="text-xs font-medium text-foreground">No screens yet</p>
-                  <p className="mt-1 text-[11px] text-muted-foreground">
+                  <p className="mt-1 text-xs text-muted-foreground">
                     Click <span className="font-semibold">Add screen</span> to get started.
                   </p>
                 </div>

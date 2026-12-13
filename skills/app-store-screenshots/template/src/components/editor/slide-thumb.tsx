@@ -101,7 +101,7 @@ export const SlideThumb = React.memo(function SlideThumb({
     >
       <button
         type="button"
-        className="flex w-5 touch-none cursor-grab lg:w-3 items-center justify-center text-muted-foreground/60 hover:text-foreground focus-visible:text-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring active:cursor-grabbing"
+        className="hit-area flex w-5 touch-none cursor-grab lg:w-3 items-center justify-center text-muted-foreground/60 hover:text-foreground focus-visible:text-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring active:cursor-grabbing"
         {...attributes}
         {...listeners}
         aria-label={`Reorder screen ${index + 1} (press space, then arrow keys)`}
@@ -161,7 +161,7 @@ export const SlideThumb = React.memo(function SlideThumb({
           )}
         </div>
         <div className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-[10px] font-medium text-muted-foreground">
+          <span className="truncate text-xs font-medium text-muted-foreground">
             {`Screen ${index + 1} · ${layoutLabel(slide.layout, device)}`}
           </span>
           <span className="truncate text-sm font-medium leading-tight">
@@ -170,7 +170,7 @@ export const SlideThumb = React.memo(function SlideThumb({
             )}
           </span>
           {label ? (
-            <span className="truncate text-[10px] uppercase tracking-wide text-muted-foreground">
+            <span className="truncate text-xs uppercase tracking-wide text-muted-foreground">
               {label}
             </span>
           ) : null}

@@ -50,3 +50,39 @@ export function writeLocalized(
   else next[locale] = value;
   return next;
 }
+
+// Locale codes become folder names in the export, so nothing path-like.
+const LOCALE_CODE = /^[a-zA-Z0-9]+(?:[-_][a-zA-Z0-9]+)*$/;
+
+export function isLocaleCode(value: unknown): value is string {
+  return typeof value === "string" && value.length <= 35 && LOCALE_CODE.test(value);
+}
+
+/**
+ * A typed locale code in its usual spelling ("pt-br" → "pt-BR"), or null if it
+ * can't be one. Codes Intl doesn't know ("pt_BR") are kept as typed.
+ */
+export function cleanLocaleCode(input: string): string | null {
+  const code = input.trim();
+  if (!isLocaleCode(code)) return null;
+  try {
+    return Intl.getCanonicalLocales(code)[0] ?? code;
+  } catch {
+    return code;
+  }
+}
+
+/** "German", "Brazilian Portuguese"; the code itself when there is no name for it. */
+export function localeName(code: string): string {
+  try {
+    return new Intl.DisplayNames(["en"], { type: "language" }).of(code) || code;
+  } catch {
+    return code;
+  }
+}
+
+/** Languages offered when adding one; any other valid code can be typed. */
+export const SUGGESTED_LOCALES = [
+  "en", "en-GB", "de", "fr", "fr-CA", "es", "es-MX", "it", "pt-BR", "pt-PT", "nl", "sv", "da", "nb", "fi", "pl", "cs",
+  "tr", "uk", "ru", "el", "he", "ar", "hi", "id", "ms", "th", "vi", "ja", "ko", "zh-Hans", "zh-Hant",
+] as const;

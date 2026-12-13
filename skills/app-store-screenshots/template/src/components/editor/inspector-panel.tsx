@@ -100,6 +100,7 @@ export function InspectorPanel({ sheet, label, meta, children }: Props) {
       <div aria-hidden className={sheet ? "shrink-0" : "hidden"} style={sheet ? { height: heights[detent === "full" ? "half" : detent] } : undefined} />
       <aside
         ref={panel}
+        aria-label={label}
         data-sheet={sheet ? detent : undefined}
         className={cn(
           "w-full bg-card",
@@ -128,7 +129,7 @@ export function InspectorPanel({ sheet, label, meta, children }: Props) {
           >
             <span aria-hidden className="absolute left-1/2 top-1.5 h-1 w-9 -translate-x-1/2 rounded-full bg-muted-foreground/40" />
             <span className="text-sm font-semibold leading-none">{label}</span>
-            <span className="flex items-center gap-1.5 text-[10px] uppercase leading-none tracking-wide text-muted-foreground">
+            <span className="flex items-center gap-1.5 text-xs uppercase leading-none tracking-wide text-muted-foreground">
               {meta}
               {detent === "peek" ? <ChevronUp aria-hidden className="h-4 w-4" /> : <ChevronDown aria-hidden className="h-4 w-4" />}
             </span>

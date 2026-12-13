@@ -4,7 +4,8 @@ import { isDuoDevice } from "./devices";
 import { elementRects, getElementTransform } from "./layouts";
 import { nid } from "./defaults";
 import { imageElementKey, isBuiltInElementId, isImageElementId, isTextElementId, textElementKey } from "./elements";
-import type { Device, ElementId, ElementTransform, ImageElement, Orientation, ProjectState, Slide } from "./types";
+import { pickText } from "./locale";
+import type { Device, ElementId, ElementTransform, ImageElement, LocalizedText, Orientation, ProjectState, Slide } from "./types";
 
 /** Replace one deck's screens. */
 export function updateDeck(state: ProjectState, device: Device, update: (slides: Slide[]) => Slide[]): ProjectState {
@@ -97,4 +98,38 @@ export function withoutElement(slide: Slide, id: ElementId, device: Device, orie
     return { ...cleared, layout: "hero", screenshot: slide.screenshotSecondary || slide.screenshot };
   }
   return { ...cleared, layout: "no-device" };
+}
+
+/** The project with `code` added to its languages and opened for editing. */
+export function withLocale(state: ProjectState, code: string): ProjectState {
+  if (state.locales.some((locale) => locale.toLowerCase() === code.toLowerCase())) return state;
+  return { ...state, locales: [...state.locales, code], locale: code };
+}
+
+/**
+ * The project without the language `code` and without its copy. Copy that
+ * existed only in that language moves to the first remaining one, so no
+ * screen goes blank. A project keeps at least one language.
+ */
+export function withoutLocale(state: ProjectState, code: string): ProjectState {
+  if (!state.locales.includes(code) || state.locales.length < 2) return state;
+  const locales = state.locales.filter((locale) => locale !== code);
+  const heir = locales[0];
+  const strip = (field: LocalizedText): LocalizedText => {
+    if (!(code in field)) return field;
+    const { [code]: removed, ...rest } = field;
+    return removed && !pickText(rest, heir) ? { ...rest, [heir]: removed } : rest;
+  };
+  const slidesByDevice = Object.fromEntries(
+    Object.entries(state.slidesByDevice).map(([device, slides]) => [
+      device,
+      slides.map((slide): Slide => ({
+        ...slide,
+        label: strip(slide.label),
+        headline: strip(slide.headline),
+        textElements: slide.textElements?.map((element) => ({ ...element, text: strip(element.text) })),
+      })),
+    ]),
+  ) as ProjectState["slidesByDevice"];
+  return { ...state, locales, locale: state.locale === code ? heir : state.locale, slidesByDevice };
 }
