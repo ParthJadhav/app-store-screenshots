@@ -582,6 +582,9 @@ const fixture = (extra = {}) => ({
         'android',
         'android-7',
         'android-10',
+        'fold-outer',
+        'fold-inner',
+        'fold-square',
         'feature-graphic',
         'creative-universal',
       ];
