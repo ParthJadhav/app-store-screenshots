@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { screenshotFontFamily, themeById } from "@/lib/constants";
 import { DEVICES, canvasSize } from "@/lib/devices";
 import { deckAssetPaths, screenshotIssues } from "@/lib/export-assets";
@@ -12,6 +13,8 @@ import { DeckCanvas } from "./slide-canvas";
 
 // What the hidden export canvas is showing right now.
 type Job = { project: ProjectState; locale: string; slideIndex: number };
+
+type Progress = { label: string; current?: number; total?: number };
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -25,10 +28,17 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
  * while an export runs, so normal editing never pays to keep it in sync.
  */
 export function useDeckExport() {
-  const [progress, setProgress] = React.useState<string | null>(null);
+  const [progress, setProgress] = React.useState<Progress | null>(null);
   const [job, setJob] = React.useState<Job | null>(null);
-  const inProgress = React.useRef(false);
+  const inProgress = React.useRef<AbortController | null>(null);
   const target = React.useRef<HTMLDivElement | null>(null);
+
+  React.useEffect(() => () => inProgress.current?.abort(), []);
+
+  const cancel = () => {
+    inProgress.current?.abort();
+    toast("Export cancelled");
+  };
 
   const exportDeck = React.useCallback(async (state: ProjectState, scope: ExportScope = { kind: "deck" }) => {
     if (inProgress.current) return;
@@ -39,34 +49,58 @@ export function useDeckExport() {
       return;
     }
 
-    inProgress.current = true;
-    setProgress("Preparing…");
+    const controller = new AbortController();
+    inProgress.current = controller;
+    setProgress({ label: "Preparing export…" });
     setJob({ project: plan[0].project, locale: state.locale, slideIndex: plan[0].indexes[0] });
     try {
-      await bundle(state, scope, plan, {
+      await bundle(state, scope, plan, controller.signal, {
         setProgress,
         show: (project, locale, slideIndex) => setJob({ project, locale, slideIndex }),
         target,
       });
     } catch (error) {
+      if (controller.signal.aborted) return;
       toast.error("Export failed", {
         description: error instanceof Error ? error.message : String(error),
       });
     } finally {
       setJob(null);
       setProgress(null);
-      inProgress.current = false;
+      inProgress.current = null;
     }
   }, []);
 
   return {
-    /** Progress label while exporting ("3/10", "Bundling…"), otherwise null. */
-    exporting: progress,
-    /** True from the moment an export starts, before React re-renders. */
+    status: progress ? <ExportStatus progress={progress} cancel={cancel} /> : null,
+    /** Set from the moment an export starts, before React re-renders. */
     inProgress,
     exportDeck,
     layer: job ? <ExportLayer job={job} target={target} /> : null,
   };
+}
+
+function ExportStatus({ progress, cancel }: { progress: Progress; cancel: () => void }) {
+  const { label, current, total } = progress;
+  return (
+    <div className="shrink-0 border-b bg-muted/50 px-3 py-2">
+      <div className="mx-auto flex max-w-xl items-center gap-3">
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <div role="status" className="flex items-center justify-between gap-2 text-xs font-medium">
+            <span className="min-w-0 text-balance">{label}</span>
+            {current && <span className="shrink-0 tabular-nums text-muted-foreground">{current} / {total}</span>}
+          </div>
+          <div aria-hidden className="h-1 overflow-hidden rounded-full bg-border">
+            <div
+              className={current ? "h-full rounded-full bg-primary motion-safe:transition-[width]" : "h-full bg-primary/50 motion-safe:animate-pulse"}
+              style={{ width: current && total ? `${(current / total) * 100}%` : undefined }}
+            />
+          </div>
+        </div>
+        <Button type="button" variant="outline" size="sm" onClick={cancel} aria-label="Cancel export">Cancel</Button>
+      </div>
+    </div>
+  );
 }
 
 function ExportLayer({ job, target }: { job: Job; target: React.RefObject<HTMLDivElement | null> }) {
@@ -82,6 +116,7 @@ function ExportLayer({ job, target }: { job: Job; target: React.RefObject<HTMLDi
         <div style={{ position: "absolute", left: -job.slideIndex * cW, top: 0, width: cW * slides.length, height: cH }}>
           <DeckCanvas
             slides={slides}
+            exportIndex={job.slideIndex}
             device={project.device}
             orientation={project.orientation}
             theme={themeById(project.themeId)}
@@ -103,31 +138,42 @@ async function bundle(
   state: ProjectState,
   scope: ExportScope,
   plan: DeckExport[],
+  signal: AbortSignal,
   ui: {
-    setProgress: (label: string) => void;
+    setProgress: (progress: Progress) => void;
     show: (project: ProjectState, locale: string, slideIndex: number) => void;
     target: React.RefObject<HTMLDivElement | null>;
   },
 ) {
   const locales = state.locales;
+  // Let the editor unlock even when a shared asset load or a browser API
+  // stalls. Late results belong to this run and must never trigger a download.
+  function wait<T>(work: Promise<T>): Promise<T> {
+    signal.throwIfAborted();
+    return new Promise<T>((resolve, reject) => {
+      const onAbort = () => reject(signal.reason);
+      signal.addEventListener("abort", onAbort, { once: true });
+      work.then(resolve, reject).finally(() => signal.removeEventListener("abort", onAbort));
+    });
+  }
 
   // The rasteriser and zip writer are only needed here, so they stay out of
   // the editor's initial bundle.
-  const [{ default: JSZip }, { renderSlide, waitForPaint }] = await Promise.all([
+  const [{ default: JSZip }, { renderSlide, waitForPaint }] = await wait(Promise.all([
     import("jszip"),
     import("@/lib/export-render"),
-  ]);
+  ]));
 
   const exportPaths = [...new Set(plan.flatMap((deck) => deckAssetPaths(deck.project, deck.project.device, deck.indexes)))];
-  await preloadImages(exportPaths, { retryFailed: true });
+  await wait(preloadImages(exportPaths, { retryFailed: true }));
   const missingPaths = exportPaths.filter(didFail);
   if (missingPaths.length) {
     throw new Error(`Images could not be loaded: ${missingPaths.slice(0, 3).join(", ")}`);
   }
-  await waitForPaint();
+  await wait(waitForPaint());
 
   warnAboutScreenshots(plan);
-  await fontsReady(state);
+  await wait(fontsReady(state));
 
   const zip = new JSZip();
   const written: { path: string; data: Uint8Array }[] = [];
@@ -153,36 +199,42 @@ async function bundle(
     for (const locale of locales) {
       // Let the new deck's or locale's copy and captures lay out before the first capture.
       ui.show(project, locale, indexes[0]);
-      await waitForPaint();
+      await wait(waitForPaint());
 
       for (const i of indexes) {
         const slide = slides[i];
         render += 1;
-        ui.setProgress(`${deck}${render}/${totalRenders}`);
+        ui.setProgress({
+          label: `${DEVICES[project.device].label} · ${locale.toUpperCase()} · Screen ${i + 1}`,
+          current: render,
+          total: totalRenders,
+        });
         ui.show(project, locale, i);
-        await waitForPaint();
+        await wait(waitForPaint());
         const el = ui.target.current;
         const label = `${deck}${locale} screen ${i + 1}`;
         if (!el) {
-          await encoding;
+          await wait(encoding);
           failed += sizes.length;
           errors.push(`${label}: render target missing`);
           continue;
         }
         const filename = screenFileName(i, slide.layout);
         const fail = (e: unknown) => {
+          if (signal.aborted) return;
           const msg = e instanceof Error ? e.message : String(e);
           errors.push(`${label}: ${msg}`);
           console.error("Export failed", { device: project.device, slideId: slide.id, locale }, e);
         };
         let pngs: Promise<Uint8Array[]>;
         try {
-          const rendered = await capture(el, () => renderSlide(el, cW, cH));
+          const rendered = await wait(capture(el, () => renderSlide(el, cW, cH, undefined, signal)));
           if (rendered.missingImages > 0) incomplete.push(label);
           pngs = Promise.all(sizes.map((size) => rendered.toPng(size.w, size.h)));
         } catch (e) {
+          signal.throwIfAborted();
           fail(e);
-          await encoding;
+          await wait(encoding);
           failed += sizes.length;
           continue;
         }
@@ -190,6 +242,7 @@ async function bundle(
         // previous screen is still encoding.
         const nextEncoding = pngs.then(
           (files) => {
+            if (signal.aborted) return;
             sizes.forEach((size, index) => {
               const path = `${exportFolder(project, size, locale)}/${filename}`;
               zip.file(path, files[index]);
@@ -202,14 +255,12 @@ async function bundle(
             failed += sizes.length;
           },
         );
-        await encoding;
+        await wait(encoding);
         encoding = nextEncoding;
       }
     }
   }
-  await encoding;
-
-  ui.setProgress("Bundling…");
+  await wait(encoding);
 
   if (okCount > 0) {
     const name = bundleName(state, scope, plan, stamp());
@@ -218,9 +269,17 @@ async function bundle(
       if (scope.kind === "screen" && written.length === 1) {
         downloadBlob(new Blob([written[0].data as BlobPart], { type: "image/png" }), `${name}.png`);
       } else {
-        downloadBlob(await zip.generateAsync({ type: "blob" }), `${name}.zip`);
+        ui.setProgress({ label: "Bundling PNGs…" });
+        // Stop reading further chunks if cancelled, even if the stream
+        // only starts after the user has already returned to the editor.
+        const stream = zip.generateInternalStream({ type: "blob" });
+        const blob = await wait(stream.accumulate(() => {
+          if (signal.aborted) stream.pause();
+        }));
+        downloadBlob(blob, `${name}.zip`);
       }
     } catch (e) {
+      signal.throwIfAborted();
       toast.error("Couldn't bundle export");
       console.error(e);
       return;

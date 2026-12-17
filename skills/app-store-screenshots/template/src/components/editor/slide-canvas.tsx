@@ -73,6 +73,8 @@ type DeckCanvasProps = {
   /** When `slides` is a slice of a longer deck: its first index and the deck length. */
   stripStart?: number;
   stripCount?: number;
+  /** Crop being exported. Keep deck coordinates even when skipping clipped layers. */
+  exportIndex?: number;
 };
 
 export function SlideCanvas({
@@ -172,6 +174,7 @@ export function DeckCanvas({
   scene: rawScene,
   stripStart = 0,
   stripCount,
+  exportIndex,
 }: DeckCanvasProps) {
   const { cW, cH } = canvasSize(device, orientation);
   const scene = sceneOf(rawScene);
@@ -188,6 +191,8 @@ export function DeckCanvas({
       }}
     >
       {slides.map((slide, index) => {
+        // Backgrounds and feature graphics always clip to their own screen.
+        if (exportIndex !== undefined && index !== exportIndex) return null;
         const screenX = index * cW;
         const active = activeSlideId === slide.id;
         if (isFeatureGraphic(slide, device)) {
@@ -249,8 +254,11 @@ export function DeckCanvas({
         );
       })}
 
-      {slides.map((slide, index) =>
-        isFeatureGraphic(slide, device) ? null : (
+      {slides.map((slide, index) => {
+        // Connected elements can reach any crop, even from several screens away.
+        if (!connectedCanvas && exportIndex !== undefined && index !== exportIndex) return null;
+        if (isFeatureGraphic(slide, device)) return null;
+        return (
           <DeckSlideElements
             key={`${slide.id}-elements`}
             slide={slide}
@@ -270,8 +278,8 @@ export function DeckCanvas({
             cH={cH}
             totalW={totalW}
           />
-        ),
-      )}
+        );
+      })}
 
       {showGuides && isCreative(device) &&
         slides.map((slide, index) => (
