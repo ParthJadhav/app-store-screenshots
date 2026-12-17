@@ -214,6 +214,26 @@ const fixture = (extra = {}) => ({
       assert.equal(await page.locator('[inert]').count(), 0);
       await page.close();
     });
+    await check('incomplete export guard allows a black Android screen with visible edge controls', async () => {
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="2400"><rect width="1080" height="2400" fill="black"/><rect y="120" width="1080" height="240" fill="lime"/></svg>';
+      const screenshot = 'data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64');
+      const { page } = await open(fixture({
+        device: 'android',
+        connectedCanvas: false,
+        slidesByDevice: { android: [slide('dark', { layout: 'hero', screenshot })] },
+      }));
+      const complete = page.waitForEvent('download');
+      await page.getByRole('button', { name: 'Export bundle', exact: true }).click();
+      const zip = await require('jszip').loadAsync(await fs.readFile(await (await complete).path()));
+      const file = Object.keys(zip.files).find((path) => path.endsWith('01-hero.png'));
+      const pixels = await require('sharp')(await zip.file(file).async('nodebuffer')).removeAlpha().raw().toBuffer();
+      let green = 0;
+      for (let i = 0; i < pixels.length; i += 3) {
+        if (pixels[i] < 10 && pixels[i + 1] > 245 && pixels[i + 2] < 10) green++;
+      }
+      assert.ok(green > 100, 'edge controls are visible in the exported PNG');
+      await page.close();
+    });
     await check('incomplete export never downloads a partial bundle or reports success', async () => {
       const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="240"><rect width="200" height="240" fill="#f0f"/></svg>';
       const screenshot = 'data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64');

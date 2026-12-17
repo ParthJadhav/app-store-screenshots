@@ -33,6 +33,7 @@ const BLANK_GIF = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAA
 const SVG_PREFIX = "data:image/svg+xml;charset=utf-8,";
 
 type Box = { x: number; y: number; w: number; h: number };
+type Sample = Box & { full?: Box };
 
 export type RenderedSlide = {
   /** Draw the settled slide at the given export size as opaque 24-bit PNG bytes. */
@@ -86,12 +87,15 @@ function createContext(width: number, height: number, readBack = false) {
 }
 
 // Downsampled pixels of each box: cheap to compare, sensitive to "is it there".
-function fingerprint(source: HTMLCanvasElement, boxes: Box[], scratch: CanvasRenderingContext2D) {
-  return boxes.map((b) => {
+function fingerprint(source: HTMLCanvasElement, boxes: Sample[], scratch: CanvasRenderingContext2D) {
+  const read = (b: Box) => {
     scratch.clearRect(0, 0, FINGERPRINT_SIZE, FINGERPRINT_SIZE);
     scratch.drawImage(source, b.x, b.y, b.w, b.h, 0, 0, FINGERPRINT_SIZE, FINGERPRINT_SIZE);
     return scratch.getImageData(0, 0, FINGERPRINT_SIZE, FINGERPRINT_SIZE).data.join(",");
-  });
+  };
+  // A dark screen may match the device background throughout its center.
+  // Include the edges, where its controls or status bar can still be visible.
+  return boxes.map((b) => b.full ? read(b) + "|" + read(b.full) : read(b));
 }
 
 // Does the image have visible pixels in its inner 60% ("opaque-center"), only
@@ -147,8 +151,8 @@ export async function renderSlide(
   // so those are checked over their full box instead, as are frames marked
   // data-export-check="full" whose middle is covered by the screen layer.
   // Images with no visible pixels at all are skipped.
-  const boxes: Box[] = visible
-    .map((image) => {
+  const boxes = visible
+    .map((image): Sample | null => {
       const coverage = alphaCoverage(image, scratch);
       if (coverage === "empty") return null;
       const inset = coverage === "opaque-center" && image.dataset.exportCheck !== "full" ? 0.2 : 0;
@@ -158,13 +162,14 @@ export async function renderSlide(
       const w = (Math.min(r.right, root.right) - left) * sx;
       const h = (Math.min(r.bottom, root.bottom) - top) * sy;
       return {
+        full: inset ? { x: (left - root.left) * sx, y: (top - root.top) * sy, w, h } : undefined,
         x: (left - root.left) * sx + w * inset,
         y: (top - root.top) * sy + h * inset,
         w: w * (1 - inset * 2),
         h: h * (1 - inset * 2),
       };
     })
-    .filter((b): b is Box => !!b && b.w >= 2 && b.h >= 2);
+    .filter((b): b is Sample => !!b && b.w >= 2 && b.h >= 2);
 
   const svg = await toSvg(el, {
     width,
