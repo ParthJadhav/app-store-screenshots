@@ -15,6 +15,9 @@ export type Device =
   | "android"
   | "android-7"
   | "android-10"
+  | "fold-outer"
+  | "fold-inner"
+  | "fold-square"
   | "feature-graphic"
   // App Store creative assets (product page header and search results).
   | "creative-universal"

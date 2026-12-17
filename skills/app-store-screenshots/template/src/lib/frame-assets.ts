@@ -8,7 +8,7 @@
 // the real bezel. Without a file, iPhone Duo uses a drawn frame whose screen has
 // the exact capture aspect, and every other device keeps its built-in frame.
 // Android and CarPlay never use Apple bezels.
-import { DEVICES, duoCompanion, duoDisplay, isDuoDevice, type DuoDevice } from "./devices";
+import { DEVICES, duoCompanion, duoDisplay, foldSpec, isDuoDevice, isFoldDevice, type DuoDevice, type FoldDevice } from "./devices";
 import type { Device, Orientation } from "./types";
 
 /** File names (without .png) looked for in public/frames/. */
@@ -104,7 +104,7 @@ const TABLET_FRAME: Record<Orientation, BuiltInFrame> = {
   landscape: { aspect: FRAME_ASPECT.tabletLandscape, fit: { height: 0.58, clamp: 0.58, smallClamp: 0.5 } },
 };
 
-const BUILT_IN_FRAMES: Record<Exclude<Device, DuoDevice>, BuiltInFrame | Record<Orientation, BuiltInFrame>> = {
+const BUILT_IN_FRAMES: Record<Exclude<Device, DuoDevice | FoldDevice>, BuiltInFrame | Record<Orientation, BuiltInFrame>> = {
   iphone: { aspect: FRAME_ASPECT.iphone, fit: PHONE_FIT, image: MOCKUP_SRC, bezel: "iphone-portrait" },
   ipad: { aspect: FRAME_ASPECT.ipad, fit: { height: 0.72, clamp: 0.75, smallClamp: 0.6 }, bezel: "ipad-portrait" },
   // Clamped low so a 16:9 device clears the 0.28-height caption block on a 16:9 canvas.
@@ -133,7 +133,7 @@ const BUILT_IN_FRAMES: Record<Exclude<Device, DuoDevice>, BuiltInFrame | Record<
   "creative-search": CREATIVE_FRAME,
 };
 
-function builtInFrame(device: Exclude<Device, DuoDevice>, orientation: Orientation): BuiltInFrame {
+function builtInFrame(device: Exclude<Device, DuoDevice | FoldDevice>, orientation: Orientation): BuiltInFrame {
   const frame = BUILT_IN_FRAMES[device];
   return "aspect" in frame ? frame : frame[orientation];
 }
@@ -143,6 +143,12 @@ function builtInFrame(device: Exclude<Device, DuoDevice>, orientation: Orientati
 const DUO_FIT: Record<Orientation, Fit> = {
   portrait: { height: 0.66, clamp: 0.84, smallHeight: 0.52, smallClamp: 0.66 },
   landscape: { height: 0.58, clamp: 0.86, smallHeight: 0.46, smallClamp: 0.7 },
+};
+
+const FOLD_FIT: Record<FoldDevice, Fit> = {
+  "fold-outer": { height: 0.67, clamp: 0.82, smallHeight: 0.62, smallClamp: 0.58 },
+  "fold-inner": { height: 0.58, clamp: 0.86, smallHeight: 0.46, smallClamp: 0.62 },
+  "fold-square": { height: 0.6, clamp: 0.66, smallHeight: 0.5, smallClamp: 0.5 },
 };
 
 export type FrameLayout = {
@@ -168,6 +174,10 @@ export function frameLayout(device: Device, orientation: Orientation): FrameLayo
     const { aspect } = duoGeometry(device);
     return fitted(aspect, aspect, DUO_FIT[aspect > 1 ? "landscape" : "portrait"]);
   }
+  if (isFoldDevice(device)) {
+    const { aspect } = foldGeometry(device);
+    return fitted(aspect, aspect, FOLD_FIT[device]);
+  }
   const frame = builtInFrame(device, orientation);
   const bezel = bezelGeometry(device);
   if (bezel) return fitted(bezel.aspect, bezel.aspect, frame.bezelFit ?? frame.fit);
@@ -186,7 +196,7 @@ const DUO_FIT_TOLERANCE = 0.005;
 
 /** Whether captures on `device` are anchored to the top of its screen and cropped rather than letterboxed. */
 export function fillsFromTop(device: Device): boolean {
-  return !isDuoDevice(device) && !!builtInFrame(device, "portrait").fillFromTop;
+  return !isDuoDevice(device) && !isFoldDevice(device) && !!builtInFrame(device, "portrait").fillFromTop;
 }
 
 /** Whether a capture of `size` fills `device`'s screen (`screenAspect`) without letterboxing. */
@@ -251,7 +261,7 @@ export function frameAssetPaths(device: Device, orientation: Orientation): strin
   return devices.flatMap((d) => {
     const bezel = bezelGeometry(d);
     if (bezel) return bezel.image ? [bezel.image.src] : [];
-    const image = isDuoDevice(d) ? undefined : builtInFrame(d, orientation).image;
+    const image = isDuoDevice(d) || isFoldDevice(d) ? undefined : builtInFrame(d, orientation).image;
     return image ? [image] : [];
   });
 }
@@ -260,8 +270,9 @@ export function frameAssetPaths(device: Device, orientation: Orientation): strin
  * Frame geometry for a device drawn under an Apple bezel: always for iPhone Duo
  * (measured or drawn), otherwise only when the user has added that bezel.
  */
-export function bezelGeometry(device: Device): FrameGeometry | null {
+export function bezelGeometry(device: Device, capture?: { w: number; h: number }): FrameGeometry | null {
   if (isDuoDevice(device)) return duoGeometry(device);
+  if (isFoldDevice(device)) return foldGeometry(device, capture);
   const file = builtInFrame(device, "portrait").bezel;
   const frame = file && measured[file];
   return frame ? fromMeasured(frame, false, "none") : null;
@@ -278,6 +289,11 @@ export function duoGeometry(device: DuoDevice): FrameGeometry {
   // Without a bezel the screen has exactly the capture's aspect.
   const { w, h } = DEVICES[device].canvas;
   return drawnGeometry(w / h, inner, camera);
+}
+
+function foldGeometry(device: FoldDevice, capture?: { w: number; h: number }): FrameGeometry {
+  const { display, screen } = foldSpec(device);
+  return drawnGeometry(capture ? capture.w / capture.h : screen, display === "inner", "none");
 }
 
 function fromMeasured(frame: MeasuredFrame, rotate: boolean, camera: FrameGeometry["camera"]): FrameGeometry {

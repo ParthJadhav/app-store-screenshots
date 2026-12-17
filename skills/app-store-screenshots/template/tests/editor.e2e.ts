@@ -14,7 +14,7 @@ async function mock(browser: Browser, state = fixture()) {
   });
 }
 
-for (const device of ['iphone', 'ipad', 'duo-outer', 'duo-outer-landscape', 'duo-inner', 'duo-inner-landscape', 'tvos', 'visionos', 'watchos', 'carplay', 'mac', 'android', 'android-7', 'android-10', 'feature-graphic', 'creative-universal', 'creative-header', 'creative-search']) {
+for (const device of ['iphone', 'ipad', 'duo-outer', 'duo-outer-landscape', 'duo-inner', 'duo-inner-landscape', 'tvos', 'visionos', 'watchos', 'carplay', 'mac', 'android', 'android-7', 'android-10', 'fold-outer', 'fold-inner', 'fold-square', 'feature-graphic', 'creative-universal', 'creative-header', 'creative-search']) {
   test(`${device} opens and edits its own deck`, async ({ app, browser, screen }) => {
     await mock(browser, fixture(device));
     await app.open('/');
