@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { AlertTriangle, Check, ChevronDown, Cloud, Download, Ellipsis, FlaskConical, Languages, Redo2, RotateCcw, SlidersHorizontal, Undo2, UnfoldHorizontal, Upload } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, Cloud, ClipboardList, Download, Ellipsis, FlaskConical, Languages, Redo2, RotateCcw, SlidersHorizontal, Undo2, UnfoldHorizontal, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -57,6 +57,7 @@ type Props = {
   locale: string;
   setLocale: (v: string) => void;
   locales: string[];
+  onReviewTranslations: () => void;
   onAddLocale: (code: string) => void;
   onRemoveLocale: (code: string) => void;
   device: Device;
@@ -232,6 +233,7 @@ export const Toolbar = React.memo(function Toolbar(props: Props) {
             locales={props.locales}
             onSelect={props.setLocale}
             onManage={openLanguages}
+            onReview={props.onReviewTranslations}
             disabled={props.busy}
           />
         )}
@@ -289,6 +291,12 @@ export const Toolbar = React.memo(function Toolbar(props: Props) {
               <Languages className="h-4 w-4" />
               Languages…
             </DropdownMenuItem>
+            {props.locales.length > 1 && (
+              <DropdownMenuItem onSelect={props.onReviewTranslations} disabled={props.busy} className="gap-2">
+                <ClipboardList className="size-4" />
+                Review translations…
+              </DropdownMenuItem>
+            )}
             {/* The narrowest phones have no room for the export button's own menu, so its choices move here. */}
             <div role="group" aria-label="Export" className="min-[361px]:hidden">
               <DropdownMenuSeparator />

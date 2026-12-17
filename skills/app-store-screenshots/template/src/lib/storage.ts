@@ -118,6 +118,7 @@ export function useProject() {
   const pastRef = useRef<ProjectState[]>([]);
   const futureRef = useRef<ProjectState[]>([]);
   const lastPushAt = useRef(0);
+  const lastEditKey = useRef<string | undefined>(undefined);
   const [history, setHistory] = useState({ canUndo: false, canRedo: false });
   const syncHistory = useCallback(() => {
     const canUndo = pastRef.current.length > 0;
@@ -258,8 +259,9 @@ export function useProject() {
   // an edit, so it neither takes an undo step nor clears redo. Undo still
   // restores the snapshot's device, which takes you to the deck the undone
   // edit was made on.
+  // A field key separates edits even when typing moves quickly between fields.
   // Structural actions form their own step and end the typing/slider group.
-  const setState = useCallback((updater: Updater, options?: { history?: boolean; coalesce?: boolean }) => {
+  const setState = useCallback((updater: Updater, options?: { history?: boolean; coalesce?: boolean; editKey?: string }) => {
     const prev = stateRef.current;
     const next = applyUpdater(updater, prev);
     if (next === prev) return;
@@ -269,11 +271,12 @@ export function useProject() {
       lastPushAt.current = 0;
     } else {
       const now = Date.now();
-      if (options?.coalesce === false || now - lastPushAt.current > COALESCE_MS) {
+      if (options?.coalesce === false || options?.editKey !== lastEditKey.current || now - lastPushAt.current > COALESCE_MS) {
         pastRef.current.push(prev);
         if (pastRef.current.length > HISTORY_LIMIT) pastRef.current.shift();
       }
       futureRef.current.length = 0;
+      lastEditKey.current = options?.editKey;
       lastPushAt.current = options?.coalesce === false ? 0 : now;
     }
     commit(next);

@@ -1007,6 +1007,73 @@ const fixture = (extra = {}) => ({
       assert.ok(dialog.x >= 0 && dialog.x + dialog.width <= 390 + 1, JSON.stringify(dialog));
       await page.close();
     });
+    await check('translation review fills fallback copy, keeps separate undo steps and switches languages', async () => {
+      const first = slide('First', {
+        label: {},
+        headline: { en: 'First' },
+        textElements: [{ id: 'badge', text: { fr: 'Bonjour' }, transform: rect }],
+      });
+      const { page, latest } = await open(fixture({
+        locale: 'de', slidesByDevice: { watchos: [first, slide('Second', { label: { de: 'Zwei' } })] },
+      }));
+      const review = page.getByRole('dialog', { name: 'Review translations' });
+      const field = (name) => review.getByRole('textbox', { name, exact: true });
+      const next = review.getByRole('button', { name: 'Next missing' });
+      await page.getByRole('combobox', { name: 'Locale', exact: true }).click();
+      await page.getByRole('option', { name: 'Review translations…' }).click();
+      await review.getByText('3 missing', { exact: true }).waitFor();
+      await next.click();
+      assert.equal(await field('Screen 1 Headline').evaluate((el) => el === document.activeElement), true);
+      assert.equal(await field('Screen 1 Headline').getAttribute('placeholder'), 'Using EN');
+      await field('Screen 1 Headline').fill('Erste');
+      await next.click();
+      const badge = field('Screen 1 Overlay 1');
+      assert.equal(await badge.evaluate((el) => el === document.activeElement), true);
+      assert.equal(await badge.getAttribute('placeholder'), 'Using FR');
+      await badge.fill('Hallo');
+      await review.getByRole('button', { name: 'Use source for Screen 2 Headline' }).click();
+      await review.getByText('No missing translations').waitFor();
+      assert.equal(await field('Screen 2 Headline').inputValue(), 'Second');
+      await page.keyboard.press('Escape');
+      await review.waitFor({ state: 'hidden' });
+      assert.match(await page.locator('aside [aria-current=true]').innerText(), /Second/);
+      await page.getByRole('button', { name: 'Undo', exact: true }).click();
+      await pause(850);
+      const [one, two] = latest().slidesByDevice.watchos;
+      assert.deepEqual(one.headline, { en: 'First', de: 'Erste' });
+      assert.deepEqual(one.textElements[0].text, { fr: 'Bonjour', de: 'Hallo' });
+      assert.deepEqual(two.headline, { en: 'Second' });
+      await page.getByRole('button', { name: 'More', exact: true }).click();
+      await page.getByRole('menuitem', { name: 'Review translations…' }).click();
+      await review.getByText('1 missing', { exact: true }).waitFor();
+      await review.getByRole('combobox', { name: 'Editing language' }).click();
+      await page.getByRole('option', { name: /English .*2 missing/ }).click();
+      assert.equal(await field('Screen 1 Headline').inputValue(), 'First');
+      assert.equal(await field('Screen 2 Label').getAttribute('placeholder'), 'Using DE');
+      await page.close();
+    });
+    await check('translation review on a phone can reach the last missing field and wrap to the first', async () => {
+      const slides = Array.from({ length: 12 }, (_, i) => slide('Page ' + i, {
+        layout: 'feature-graphic', headline: i === 0 || i === 11 ? { en: 'Hello' } : { de: 'Hallo', en: 'Hello' },
+      }));
+      const { page } = await open(fixture({
+        locale: 'de', device: 'feature-graphic', slidesByDevice: { 'feature-graphic': slides },
+      }), { width: 320, height: 720 }, { hasTouch: true });
+      await page.getByRole('button', { name: 'More', exact: true }).tap();
+      await page.getByRole('menuitem', { name: 'Review translations…' }).tap();
+      const review = page.getByRole('dialog', { name: 'Review translations' });
+      await review.getByText('2 missing', { exact: true }).waitFor();
+      assert.equal(await review.getByRole('textbox').count(), 12);
+      const next = review.getByRole('button', { name: 'Next missing' });
+      for (const i of [1, 12, 1]) {
+        await next.tap();
+        const current = review.getByRole('textbox', { name: 'Screen ' + i + ' Tagline' });
+        assert.ok(await current.evaluate((el) => el === document.activeElement));
+        const box = await current.boundingBox();
+        assert.ok(box.x > 0 && box.x + box.width <= 320 && box.y > 0 && box.y + box.height <= 720);
+      }
+      await page.close();
+    });
     await check('languages are added and removed in the toolbar, and removal keeps copy that lived only there', async () => {
       const only = slide('First', { headline: { de: 'Nur Deutsch' }, label: { en: 'LABEL', de: 'ETIKETT' } });
       const { page, latest } = await open(fixture({ slidesByDevice: { watchos: [only, slide('Second')] } }));
