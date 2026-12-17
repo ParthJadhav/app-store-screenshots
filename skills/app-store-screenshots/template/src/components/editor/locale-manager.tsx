@@ -1,12 +1,13 @@
 "use client";
 import * as React from "react";
-import { Languages, Plus, Trash2 } from "lucide-react";
+import { ClipboardList, Languages, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SUGGESTED_LOCALES, cleanLocaleCode, localeName } from "@/lib/locale";
 
+const REVIEW_ACTION = "__review-translations__";
 const MANAGE_ACTION = "__manage-languages__";
 
 type Props = {
@@ -23,11 +24,16 @@ export const LocaleSelect = React.memo(function LocaleSelect({
   locale,
   locales,
   onSelect,
+  onReview,
   onManage,
   disabled,
-}: Pick<Props, "locale" | "locales" | "onSelect" | "disabled"> & { onManage: () => void }) {
+}: Pick<Props, "locale" | "locales" | "onSelect" | "disabled"> & { onManage: () => void; onReview: () => void }) {
   return (
-    <Select value={locale} onValueChange={(next) => (next === MANAGE_ACTION ? onManage() : onSelect(next))} disabled={disabled}>
+    <Select value={locale} onValueChange={(next) => {
+      if (next === MANAGE_ACTION) onManage();
+      else if (next === REVIEW_ACTION) onReview();
+      else onSelect(next);
+    }} disabled={disabled}>
       <SelectTrigger className="h-8 w-20 text-xs" aria-label="Locale" title={`Language: ${localeName(locale)}`}>
         <SelectValue>{locale.toUpperCase()}</SelectValue>
       </SelectTrigger>
@@ -41,6 +47,12 @@ export const LocaleSelect = React.memo(function LocaleSelect({
           </SelectItem>
         ))}
         <SelectSeparator />
+        <SelectItem value={REVIEW_ACTION}>
+          <span className="flex items-center gap-1.5">
+            <ClipboardList className="size-3.5" />
+            Review translations…
+          </span>
+        </SelectItem>
         <SelectItem value={MANAGE_ACTION}>
           <span className="flex items-center gap-1.5">
             <Languages className="h-3.5 w-3.5" />
@@ -60,12 +72,12 @@ export function LanguagesDialog({
 }: Pick<Props, "locale" | "locales" | "onAdd" | "onRemove"> & { open: boolean; onOpenChange: (open: boolean) => void }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-h-[90dvh] max-w-md overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Languages</DialogTitle>
           <DialogDescription>
-            Each language has its own copy and exports to its own folder. A screen without copy in a language shows
-            the English text. Put <code className="font-mono text-xs">{"{locale}"}</code> in a screenshot path to use
+            Each language has its own copy and exports to its own folder. A screen without copy in a language uses
+            English or the first available translation. Put <code className="font-mono text-xs">{"{locale}"}</code> in a screenshot path to use
             a different capture per language.
           </DialogDescription>
         </DialogHeader>
@@ -100,7 +112,7 @@ function LocaleList({ locale, locales, onAdd, onRemove }: Pick<Props, "locale" |
 
   return (
     <div className="stack-3">
-      <ul aria-label="Project languages" className="divide-y rounded-md border">
+      <ul aria-label="Project languages" className="max-h-[40dvh] divide-y overflow-y-auto rounded-md border">
         {locales.map((code) => (
           <li key={code} className="flex items-center gap-2 px-3 py-1.5 text-sm">
             <span className="w-16 shrink-0 font-mono text-xs font-medium">{code}</span>

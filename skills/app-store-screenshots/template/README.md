@@ -147,7 +147,11 @@ The toolbar font menu sets the typeface of the screenshot canvas and exports (no
 
 ### Languages
 
-**More → Languages…** lists the project's languages. Type a language code (`de`, `pt-BR`, `zh-Hans`; common ones are suggested) and press **Add**: the new language opens, and each screen shows its English copy until you write that language's. The toolbar's language menu appears once a project has more than one language. Removing a language removes its copy from every screen; copy that existed only in that language moves to the first remaining one instead of being lost, and Undo brings everything back. A project always keeps one language. Each language exports to its own folder, and `{locale}` in a screenshot path picks a different capture per language.
+**More → Languages…** lists the project's languages. Type a language code (`de`, `pt-BR`, `zh-Hans`; common ones are suggested) and press **Add**: the new language opens, and missing translations use English or the first available translation. The toolbar's language menu appears once a project has more than one language. Removing a language removes its copy from every screen; copy that existed only in that language moves to the first remaining one instead of being lost, and Undo brings everything back. A project always keeps one language. Each language exports to its own folder, and `{locale}` in a screenshot path picks a different capture per language.
+
+With two or more languages, open **Review translations…** from **More** or the language menu. Pick a language to see every screen in the current device deck beside its source text. **Next missing** jumps between untranslated labels, headlines, overlays and feature graphic taglines. Fields left blank in every language don't count as missing.
+
+Type a translation or use the copy button to keep the source wording, for example a brand name. Clearing a translation restores the fallback. Changes apply as you type. When you close the dialog, the editor stays on the selected language and screen. Undo steps through edits to different fields separately.
 
 ### Image overlays
 

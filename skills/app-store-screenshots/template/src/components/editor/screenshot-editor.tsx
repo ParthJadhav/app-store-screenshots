@@ -23,6 +23,7 @@ import { ScreenFinder } from "./screen-finder";
 import { Sidebar } from "./sidebar";
 import { StyleLab } from "./style-lab";
 import { Toolbar } from "./toolbar";
+import { TranslationReview } from "./translation-review";
 import { useDeckExport } from "./use-deck-export";
 
 export function ScreenshotEditor() {
@@ -43,6 +44,7 @@ export function ScreenshotEditor() {
   const framesLoaded = useFrameAssets();
   // The inspector's previews and capture warnings read the image cache too.
   useImageCache();
+  const [reviewOpen, setReviewOpen] = React.useState(false);
   const [finderOpen, setFinderOpen] = React.useState(false);
   const [styleLabOpen, setStyleLabOpen] = React.useState(false);
   const phone = usePhoneLayout();
@@ -188,7 +190,9 @@ export function ScreenshotEditor() {
 
   const patchLocalized = React.useCallback(
     (slideId: string, key: "label" | "headline", value: string) =>
-      setState((prev) => updateSlideIn(prev, slideId, (slide) => ({ [key]: writeLocalized(slide[key], prev.locale, value) }))),
+      setState((prev) => updateSlideIn(prev, slideId, (slide) => ({
+        [key]: writeLocalized(slide[key], prev.locale, value),
+      })), { editKey: JSON.stringify([slideId, key]) }),
     [setState],
   );
 
@@ -204,7 +208,7 @@ export function ScreenshotEditor() {
         textElements: (slide.textElements || []).map((element) =>
           element.id === textId ? { ...element, text: writeLocalized(element.text, prev.locale, value) } : element,
         ),
-      }))),
+      })), { editKey: JSON.stringify([slideId, "overlay", textId]) }),
     [setState],
   );
 
@@ -406,7 +410,7 @@ export function ScreenshotEditor() {
     setLocale: (locale: string) => setState((p) => ({ ...p, locale }), { history: false }),
     onAddLocale: (code: string) => {
       setState((p) => withLocale(p, code), { coalesce: false });
-      toast.success(`Added ${localeName(code)}`, { description: "Screens show the English copy until you write this language's." });
+      toast.success(`Added ${localeName(code)}`, { description: "Screens use existing copy until you add translations." });
     },
     onRemoveLocale: (code: string) => {
       setState((p) => withoutLocale(p, code), { coalesce: false });
@@ -418,6 +422,7 @@ export function ScreenshotEditor() {
     // re-laying out the current one, so both compositions survive.
     setOrientation: (orientation: Orientation) =>
       setState((p) => ({ ...p, orientation, device: deviceForOrientation(p.device, orientation) }), { history: false }),
+    onReviewTranslations: () => setReviewOpen(true),
     onOpenStyleLab: () => setStyleLabOpen(true),
     onExport: (scope: "deck" | "screen" | "all") => {
       const slideId = latestActiveSlideId.current;
@@ -480,6 +485,19 @@ export function ScreenshotEditor() {
         setAppearance={setAppearance}
       />
 
+      {reviewOpen && (
+        <TranslationReview
+          device={state.device}
+          slides={currentSlides}
+          locales={state.locales}
+          locale={state.locale}
+          onLocale={toolbarActions.setLocale}
+          onClose={() => setReviewOpen(false)}
+          onSelect={setActiveSlideId}
+          onChange={patchLocalized}
+          onOverlayChange={patchTextElementText}
+        />
+      )}
       {exportStatus}
       <div
         inert={busy}
