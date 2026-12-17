@@ -198,6 +198,7 @@ const fixture = (extra = {}) => ({
           .getByRole('button', { name: new RegExp('^Screen ' + (i + 1)) })
           .locator('div[aria-hidden]')
           .first();
+        assert.equal(await tile.locator('[data-scene-art]').count(), 1, 'only the visible background is drawn');
         const offset = await tile.evaluate((node, text) => {
           const item = [...node.querySelectorAll('[contenteditable]')].find((el) => el.textContent === text);
           const a = node.getBoundingClientRect(),
@@ -643,17 +644,18 @@ const fixture = (extra = {}) => ({
       await page.close();
     });
     await check('keyboard focus on an image exposes its inspector controls', async () => {
-      const { page } = await open(
-        fixture({
-          slidesByDevice: { watchos: [slide('Image', { imageElements: [{ id: 'image', src: '', transform: rect }] })] },
-        }),
-      );
+      const shared = slide('Image', { imageElements: [{ id: 'image', src: '', transform: rect }] });
+      const { page } = await open(fixture({ slidesByDevice: { watchos: [shared], android: [shared] } }));
       await page
         .locator('main .rnd-editable')
         .last()
         .getByRole('button', { name: 'Rotate element', exact: true })
         .focus();
-      assert.equal(await page.getByRole('combobox', { name: 'Image fit', exact: true }).count(), 1);
+      const fit = page.getByRole('combobox', { name: 'Image fit', exact: true });
+      assert.equal(await fit.count(), 1);
+      await page.getByRole('tab', { name: 'Android', exact: true }).click();
+      assert.equal(await page.locator('main .rnd-selected').count(), 0, 'same ID on another device is a different layer');
+      assert.equal(await fit.count(), 0);
       await page.close();
     });
     await check('responsive widths keep the canvas and inspector usable without page overflow', async () => {
@@ -676,6 +678,81 @@ const fixture = (extra = {}) => ({
       }
       await pause(750);
       assert.equal(latest().slidesByDevice.watchos[0].headline.en, 'Width 1440');
+      await page.close();
+    });
+    await check('find screens by number and localized copy, keeping the last screen on each device', async () => {
+      const { page } = await open(fixture({
+        locale: 'de',
+        slidesByDevice: {
+          watchos: Array.from({ length: 32 }, (_, i) => slide('Watch ' + (i + 1))),
+          android: [
+            slide('Phone first'),
+            slide('Phone second', {
+              headline: { en: 'Quiet morning', de: 'Guten\nMorgen' },
+              label: { de: 'Frühstück' },
+              textElements: [{ id: 'badge', text: { en: 'Fresh coffee' }, transform: rect }],
+            }),
+          ],
+        },
+      }));
+      const dialog = page.getByRole('dialog', { name: 'Find a screen' });
+      const input = dialog.getByRole('combobox');
+      const options = dialog.getByRole('option');
+      const active = page.locator('aside [aria-current=true]');
+      await page.keyboard.press('ControlOrMeta+K');
+      await input.waitFor({ timeout: 5000 });
+      assert.equal(await input.evaluate((el) => el === document.activeElement), true);
+      assert.equal(await options.count(), 34, 'untouched starter decks stay out');
+      await input.fill('3');
+      assert.equal(await options.count(), 1);
+      await input.fill('32');
+      await input.press('Enter');
+      await dialog.waitFor({ state: 'hidden' });
+      assert.match(await active.innerText(), /Watch 32/);
+      await page.waitForFunction(() => {
+        const row = document.querySelector('aside [aria-current=true]').getBoundingClientRect();
+        return row.top > 0 && row.bottom <= innerHeight;
+      });
+      await page.getByRole('button', { name: 'Find a screen' }).click();
+      assert.equal(await input.inputValue(), '');
+      await input.fill('quiet morning');
+      await dialog.getByText('No matching screens').waitFor({ timeout: 2000 });
+      await input.fill('android FRÜHSTÜCK coffee morgen');
+      assert.equal(await options.count(), 1);
+      await input.press('Enter');
+      await dialog.waitFor({ state: 'hidden' });
+      assert.match(await page.locator('main').innerText(), /Android Phone/);
+      assert.match(await active.innerText(), /Guten/);
+      await page.getByRole('tab', { name: 'iOS', exact: true }).click();
+      assert.match(await active.innerText(), /Watch 32/);
+      await page.getByRole('tab', { name: 'Android', exact: true }).click();
+      assert.match(await active.innerText(), /Guten/);
+      const undo = page.getByRole('button', { name: 'Undo', exact: true });
+      assert.equal(await undo.isDisabled(), true);
+      const headline = page.getByRole('textbox', { name: 'Headline', exact: true });
+      await headline.fill('Neuer Text');
+      await page.getByRole('tab', { name: 'iOS', exact: true }).click();
+      await undo.click();
+      assert.match(await active.innerText(), /Guten/, 'undo returns to the edited screen');
+      await page.close();
+    });
+    await check('find screens on a phone, dismiss with Escape and jump by touch', async () => {
+      const { page } = await open(fixture(), { width: 320, height: 720 }, { hasTouch: true });
+      const find = page.getByRole('button', { name: 'Find a screen' });
+      const dialog = page.getByRole('dialog', { name: 'Find a screen' });
+      const input = dialog.getByRole('combobox');
+      await find.tap();
+      await input.press('ArrowDown');
+      await input.press('Escape');
+      await dialog.waitFor({ state: 'hidden' });
+      assert.match(await page.locator('aside [aria-current=true]').innerText(), /First/);
+      await find.tap();
+      await input.fill('watch #3');
+      const result = dialog.getByRole('option', { name: /Third/ });
+      await result.tap();
+      await dialog.waitFor({ state: 'hidden' });
+      assert.match(await page.locator('aside [aria-current=true]').innerText(), /Third/);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await page.close();
     });
     await check('compact screens scroll to the selection and reorder horizontally', async () => {

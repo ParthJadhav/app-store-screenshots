@@ -32,6 +32,7 @@ Example screenshots generated with this skill were accepted for [Bloom Coffee Sh
 - **Device controls** – Add a device or a second display in the inspector. Remove it beside the screenshot picker or select it on the canvas and press Delete. Undo restores the layer. Use ⌘/Ctrl + Delete to remove a whole screen.
 - **Connected canvas** - view the whole screenshot strip at once, drag elements across screen boundaries, then export each screen as a precise crop.
 - **Isolated mode** - preserve legacy decks where offscreen elements should not leak into neighboring exports.
+- **Find a screen** — press ⌘K or Ctrl+K to search across devices by text, layout or screen number. Each deck remembers your last screen until you reload.
 - **Canvas controls** - zoom with Ctrl/⌘ + scroll or a pinch, nudge the selection with the arrow keys, snap to the screen's centre line while dragging (Alt places freely), and hold Shift to rotate in 15° steps. On touch screens, tap to select, then drag or resize with finger-sized handles.
 - **Screen sidebar** - add, select, and drag-to-reorder screens with live thumbnails; long decks only draw the thumbnails near view.
 - **Inspector** - edit layout, labels, headlines, screenshots, element stacking, and transforms from the right panel. A **Copy ideas** menu next to the headline drops in a proven formula to rewrite. On a phone it docks under the canvas as a bottom sheet.

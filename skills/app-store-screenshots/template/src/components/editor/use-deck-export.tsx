@@ -116,7 +116,7 @@ function ExportLayer({ job, target }: { job: Job; target: React.RefObject<HTMLDi
         <div style={{ position: "absolute", left: -job.slideIndex * cW, top: 0, width: cW * slides.length, height: cH }}>
           <DeckCanvas
             slides={slides}
-            exportIndex={job.slideIndex}
+            cropIndex={job.slideIndex}
             device={project.device}
             orientation={project.orientation}
             theme={themeById(project.themeId)}

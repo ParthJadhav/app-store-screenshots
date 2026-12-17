@@ -25,6 +25,7 @@ import { SlideThumb } from "./slide-thumb";
 
 type Props = {
   slides: Slide[];
+  finder: React.ReactNode;
   activeId: string | null;
   device: Device;
   orientation: Orientation;
@@ -76,6 +77,7 @@ function useRowsInView(list: React.RefObject<HTMLDivElement | null>, order: stri
 
 export function Sidebar({
   slides,
+  finder,
   activeId,
   device,
   orientation,
@@ -139,11 +141,14 @@ export function Sidebar({
 
   return (
     <div className="grid h-full grid-cols-[1fr_auto] lg:flex lg:flex-col">
-      <div className="p-3 max-lg:py-2 lg:border-b">
-        <h2 className="text-sm font-semibold">Screens</h2>
-        <p className="text-xs text-muted-foreground">
-          {slides.length} screen{slides.length === 1 ? "" : "s"} · drag to reorder
-        </p>
+      <div className="flex items-center justify-between gap-2 py-2 pl-3 lg:border-b lg:p-3">
+        <div>
+          <h2 className="text-sm font-semibold">Screens</h2>
+          <p className="text-xs text-muted-foreground">
+            {slides.length} screen{slides.length === 1 ? "" : "s"}<span className="hidden min-[420px]:inline"> · drag to reorder</span>
+          </p>
+        </div>
+        {finder}
       </div>
 
       <div ref={strip} className="col-span-2 flex-1 overflow-auto p-2 max-lg:order-last max-lg:border-t">
