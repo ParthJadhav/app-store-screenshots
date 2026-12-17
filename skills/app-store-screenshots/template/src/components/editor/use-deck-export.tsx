@@ -172,7 +172,7 @@ async function bundle(
   }
   await wait(waitForPaint());
 
-  warnAboutScreenshots(plan);
+  checkScreenshots(plan);
   await wait(fontsReady(state));
 
   const zip = new JSZip();
@@ -183,7 +183,6 @@ async function bundle(
   let okCount = 0;
   let failed = 0;
   const errors: string[] = [];
-  const incomplete: string[] = [];
 
   // Render each slide once per locale at canvas resolution, then scale that
   // one render to every export size. The sizes are all scalings of the same
@@ -229,7 +228,6 @@ async function bundle(
         let pngs: Promise<Uint8Array[]>;
         try {
           const rendered = await wait(capture(el, () => renderSlide(el, cW, cH, undefined, signal)));
-          if (rendered.missingImages > 0) incomplete.push(label);
           pngs = Promise.all(sizes.map((size) => rendered.toPng(size.w, size.h)));
         } catch (e) {
           signal.throwIfAborted();
@@ -262,35 +260,31 @@ async function bundle(
   }
   await wait(encoding);
 
-  if (okCount > 0) {
-    const name = bundleName(state, scope, plan, stamp());
-    try {
-      // One screen at one size in one language is a picture, not a bundle.
-      if (scope.kind === "screen" && written.length === 1) {
-        downloadBlob(new Blob([written[0].data as BlobPart], { type: "image/png" }), `${name}.png`);
-      } else {
-        ui.setProgress({ label: "Bundling PNGs…" });
-        // Stop reading further chunks if cancelled, even if the stream
-        // only starts after the user has already returned to the editor.
-        const stream = zip.generateInternalStream({ type: "blob" });
-        const blob = await wait(stream.accumulate(() => {
-          if (signal.aborted) stream.pause();
-        }));
-        downloadBlob(blob, `${name}.zip`);
-      }
-    } catch (e) {
-      signal.throwIfAborted();
-      toast.error("Couldn't bundle export");
-      console.error(e);
-      return;
-    }
+  signal.throwIfAborted();
+  if (failed || !okCount || okCount !== totalUnits) {
+    throw new Error(`${totalUnits - okCount} of ${totalUnits} PNGs failed. Nothing downloaded. ${errors.slice(0, 3).join("\n")}`);
   }
 
-  if (incomplete.length > 0) {
-    toast.warning("Some screenshots may be missing from the export", {
-      description: `${incomplete.slice(0, 3).join(", ")}${incomplete.length > 3 ? "…" : ""}: a screenshot never finished rendering. Check those files, or export again.`,
-      duration: 12000,
-    });
+  const name = bundleName(state, scope, plan, stamp());
+  try {
+    // One screen at one size in one language is a picture, not a bundle.
+    if (scope.kind === "screen" && written.length === 1) {
+      downloadBlob(new Blob([written[0].data as BlobPart], { type: "image/png" }), `${name}.png`);
+    } else {
+      ui.setProgress({ label: "Bundling PNGs…" });
+      // Stop reading further chunks if cancelled, even if the stream
+      // only starts after the user has already returned to the editor.
+      const stream = zip.generateInternalStream({ type: "blob" });
+      const blob = await wait(stream.accumulate(() => {
+        if (signal.aborted) stream.pause();
+      }));
+      downloadBlob(blob, `${name}.zip`);
+    }
+  } catch (e) {
+    signal.throwIfAborted();
+    toast.error("Couldn't bundle export");
+    console.error(e);
+    return;
   }
 
   const what = scope.kind === "screen" ? ` of screen ${plan[0].indexes[0] + 1}` : "";
@@ -298,16 +292,10 @@ async function bundle(
     plan.length > 1
       ? `${plural(plan.length, "device")} × ${plural(locales.length, "locale")}`
       : `${plural(locales.length, "locale")} × ${plural(plan[0].sizes.length, "size")}`;
-  if (failed === 0) {
-    toast.success(`Exported ${plural(okCount, "PNG")}${what} (${summary})`);
-  } else if (okCount === 0) {
-    toast.error(`All ${failed} renders failed`, { description: errors.slice(0, 3).join("\n") });
-  } else {
-    toast.error(`${failed} of ${totalUnits} renders failed`, { description: errors.slice(0, 3).join("\n") });
-  }
+  toast.success(`Exported ${plural(okCount, "PNG")}${what} (${summary})`);
 }
 
-function warnAboutScreenshots(plan: DeckExport[]) {
+function checkScreenshots(plan: DeckExport[]) {
   let missing = 0;
   let reusedBack = 0;
   let mismatched = 0;
@@ -317,15 +305,15 @@ function warnAboutScreenshots(plan: DeckExport[]) {
     reusedBack += issues.reusedBack;
     mismatched += issues.mismatched;
   }
-  if (missing === 0 && reusedBack === 0 && mismatched === 0) return;
+  if (missing) throw new Error(`Add missing screenshots to ${plural(missing, "screen")} before exporting.`);
+  if (reusedBack === 0 && mismatched === 0) return;
   const details = [
-    missing ? `${plural(missing, "screen")} will export with an empty device.` : null,
     reusedBack ? `${plural(reusedBack, "two-device screen")} will reuse the primary screenshot in back.` : null,
     mismatched
       ? `${plural(mismatched, "screen")} use${mismatched === 1 ? "s" : ""} a capture that doesn't match its iPhone Duo display, so it is letterboxed. Capture on that display.`
       : null,
   ].filter(Boolean);
-  toast.warning(missing || reusedBack ? "Export includes placeholder screenshots" : "Check these screenshots", {
+  toast.warning(reusedBack ? "Export includes placeholder screenshots" : "Check these screenshots", {
     description: details.join(" "),
     duration: 7000,
   });

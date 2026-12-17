@@ -203,8 +203,7 @@ ASO write-ups add a few more rules, unproven but consistent with this:
     for today. Open it for the week."
   - Its second capture must come from the other display (outer portrait for inner
     landscape, inner portrait for outer landscape). The editor never reuses the
-    front capture there. A missing capture exports as an empty device, and the
-    export warns.
+    front capture there. A missing capture blocks export until both displays have a screenshot.
 - **`split-landscape`** works on both landscape decks. Give it a short caption
   column, not a full sentence.
 - **`no-device`** works once per deck as a full-bleed brand moment.

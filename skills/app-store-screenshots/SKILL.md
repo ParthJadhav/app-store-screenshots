@@ -677,10 +677,10 @@ Before export, zoom out to inspect the connected canvas as a strip, then inspect
 
 Project locales come from `app-store-screenshots.json` `locales` field — set during scaffolding (Step 4). Single-locale projects produce a flat per-size structure with just the one locale folder.
 
-Each slide is rendered once per locale at canvas resolution and scaled to every export size. The exporter waits until every visible screenshot has actually painted before it saves a PNG (Safari/WebKit decodes images inside the render asynchronously, which used to produce blank device screens), and shows a warning toast naming the screen if one never appears.
+Each slide is rendered once per locale at canvas resolution and scaled to every export size. The exporter waits until every visible screenshot has actually painted before it saves a PNG (Safari/WebKit decodes images inside the render asynchronously, which used to produce blank device screens), and blocks the entire download if an image never appears or any PNG fails. Add missing captures before exporting.
 
 If exports come out blank or with black screen rectangles:
-- Read the export toast: a "screenshots may be missing" warning names the affected screens. Export again, and check the source image opens.
+- Read the export error for the affected screen and locale. Check that the source image opens, then retry the export.
 - Verify source screenshots are RGB (not RGBA). The template flattens via `objectFit: cover`, but truly transparent sources can still produce black regions.
 - Confirm the referenced screenshot paths exist under `public/`; export retries paths that were previously missing before it starts rendering.
 

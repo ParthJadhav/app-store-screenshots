@@ -17,8 +17,8 @@
 // -------
 // 1. Embed only the images inside the captured slide. A connected deck renders
 //    every screen side by side; embedding all of them made each SVG N× larger.
-// 2. Render a baseline with every image blanked, so we know what each image's
-//    region looks like when the image is missing.
+// 2. Render a blank baseline, then settle any raster bezels in isolation.
+//    Keep their pixels in the baseline used to verify the screenshots.
 // 3. Draw the real SVG repeatedly until every visible image region differs from
 //    that baseline and two consecutive draws are identical. Only then export.
 //    If an image never shows up within the timeout, report it instead of
@@ -33,12 +33,11 @@ const BLANK_GIF = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAA
 const SVG_PREFIX = "data:image/svg+xml;charset=utf-8,";
 
 type Box = { x: number; y: number; w: number; h: number };
+type Sample = Box & { full?: Box; bezel: boolean; coversCrop: boolean };
 
 export type RenderedSlide = {
   /** Draw the settled slide at the given export size as opaque 24-bit PNG bytes. */
   toPng: (w: number, h: number) => Promise<Uint8Array>;
-  /** Visible images that never appeared in the render. 0 when all is well. */
-  missingImages: number;
 };
 
 const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
@@ -69,12 +68,18 @@ function intersects(a: DOMRect, b: DOMRect) {
   return a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom;
 }
 
-// Same SVG with every <img> pointed at a transparent pixel: what each image
-// region looks like when that image failed to paint.
-function blankImages(svg: string) {
-  if (!svg.startsWith(SVG_PREFIX)) return null;
+// Keep the frame geometry and replace only the image content.
+function blankImages(svg: string, mode: "blank" | "probe" | "bezels" = "blank") {
+  if (!svg.startsWith(SVG_PREFIX)) throw new Error("Could not verify images in the rendered slide.");
   const markup = decodeURIComponent(svg.slice(SVG_PREFIX.length));
-  const blanked = markup.replace(/(<img\b[^>]*?\bsrc=")[^"]*(")/g, `$1${BLANK_GIF}$2`);
+  const blanked = markup.replace(/<img\b[^>]*>/g, (tag) => {
+    if (mode === "bezels" && tag.includes('data-export-check="full"')) return tag;
+    return tag.replace(/\ssrc="[^"]*"/, ` src="${BLANK_GIF}"`);
+  });
+  if (mode === "probe") {
+    const style = "<style>[data-export-frame]{background:linear-gradient(red,cyan)!important}</style>";
+    return SVG_PREFIX + encodeURIComponent(blanked.replace(/<\/svg>$/, style + "</svg>"));
+  }
   return SVG_PREFIX + encodeURIComponent(blanked);
 }
 
@@ -88,12 +93,15 @@ function createContext(width: number, height: number, readBack = false) {
 }
 
 // Downsampled pixels of each box: cheap to compare, sensitive to "is it there".
-function fingerprint(source: HTMLCanvasElement, boxes: Box[], scratch: CanvasRenderingContext2D) {
-  return boxes.map((b) => {
+function fingerprint(source: HTMLCanvasElement, boxes: Sample[], scratch: CanvasRenderingContext2D) {
+  const read = (b: Box) => {
     scratch.clearRect(0, 0, FINGERPRINT_SIZE, FINGERPRINT_SIZE);
     scratch.drawImage(source, b.x, b.y, b.w, b.h, 0, 0, FINGERPRINT_SIZE, FINGERPRINT_SIZE);
     return scratch.getImageData(0, 0, FINGERPRINT_SIZE, FINGERPRINT_SIZE).data.join(",");
-  });
+  };
+  // A dark screen may match the device background throughout its center.
+  // Include the edges, where its controls or status bar can still be visible.
+  return boxes.map((b) => b.full ? read(b) + "|" + read(b.full) : read(b));
 }
 
 // Does the image have visible pixels in its inner 60% ("opaque-center"), only
@@ -149,24 +157,28 @@ export async function renderSlide(
   // so those are checked over their full box instead, as are frames marked
   // data-export-check="full" whose middle is covered by the screen layer.
   // Images with no visible pixels at all are skipped.
-  const boxes: Box[] = visible
-    .map((image) => {
+  const boxes = visible
+    .map((image): Sample | null => {
       const coverage = alphaCoverage(image, scratch);
       if (coverage === "empty") return null;
-      const inset = coverage === "opaque-center" && image.dataset.exportCheck !== "full" ? 0.2 : 0;
+      const bezel = image.dataset.exportCheck === "full";
+      const inset = coverage === "opaque-center" && !bezel ? 0.2 : 0;
       const r = image.getBoundingClientRect();
       const left = Math.max(r.left, root.left);
       const top = Math.max(r.top, root.top);
       const w = (Math.min(r.right, root.right) - left) * sx;
       const h = (Math.min(r.bottom, root.bottom) - top) * sy;
       return {
+        bezel,
+        coversCrop: bezel && r.left <= root.left && r.top <= root.top && r.right >= root.right && r.bottom >= root.bottom,
+        full: inset ? { x: (left - root.left) * sx, y: (top - root.top) * sy, w, h } : undefined,
         x: (left - root.left) * sx + w * inset,
         y: (top - root.top) * sy + h * inset,
         w: w * (1 - inset * 2),
         h: h * (1 - inset * 2),
       };
     })
-    .filter((b): b is Box => !!b && b.w >= 2 && b.h >= 2);
+    .filter((b): b is Sample => !!b && b.w >= 2 && b.h >= 2);
 
   const svg = await toSvg(el, {
     width,
@@ -185,32 +197,57 @@ export async function renderSlide(
     ctx.drawImage(image, 0, 0, width, height);
   };
 
-  let missingImages = 0;
-  const blankSvg = boxes.length > 0 ? blankImages(svg) : null;
-  if (blankSvg) {
-    draw(await loadImage(blankSvg));
-    const baseline = fingerprint(canvas, boxes, scratch);
-    const image = await loadImage(svg);
+  // The screenshot may be missing even when a rounded bezel paints over its
+  // corners. Verify the bezels first, then use that settled view as the
+  // screenshot baseline. Both passes share the same canvas and time budget.
+  const deadline = performance.now() + SETTLE_TIMEOUT_MS;
+  const settle = async (src: string, baseline: (string | undefined)[]) => {
+    const image = await loadImage(src);
     let prev: string[] | null = null;
-    let painted: boolean[] = boxes.map(() => false);
-    const deadline = performance.now() + SETTLE_TIMEOUT_MS;
     for (;;) {
       draw(image);
       const cur = fingerprint(canvas, boxes, scratch);
-      painted = cur.map((fp, i) => fp !== baseline[i]);
+      const missing = cur.filter((fp, i) => fp === baseline[i]).length;
       const stable = prev !== null && cur.every((fp, i) => fp === prev![i]);
-      if ((stable && painted.every(Boolean)) || performance.now() > deadline) break;
+      if (stable && missing === 0) return cur;
+      if (performance.now() >= deadline) {
+        throw new Error(missing
+          ? `${missing} image(s) did not finish rendering. Check the screenshots and retry.`
+          : "The slide did not finish rendering. Retry the export.");
+      }
       prev = cur;
       await nextFrame();
       await sleep(SETTLE_POLL_MS);
     }
-    missingImages = painted.filter((p) => !p).length;
+  };
+
+  if (boxes.length > 0) {
+    draw(await loadImage(blankImages(svg)));
+    const baseline: (string | undefined)[] = fingerprint(canvas, boxes, scratch);
+    // A phone can fill the crop while its opaque screen hides the entire
+    // bezel. Probe behind the screen so transforms and rounded corners still
+    // apply. Never waive the screenshot check or infer visibility from a
+    // potentially late WebKit image decode.
+    if (boxes.some((b) => b.coversCrop)) {
+      draw(await loadImage(blankImages(svg, "probe")));
+      const probe = fingerprint(canvas, boxes, scratch);
+      boxes.forEach((b, i) => {
+        if (b.coversCrop && probe[i] === baseline[i]) baseline[i] = undefined;
+      });
+    }
+    if (boxes.some((b, i) => b.bezel && baseline[i] !== undefined) && boxes.some((b) => !b.bezel)) {
+      const frames = blankImages(svg, "bezels");
+      const painted = await settle(frames, baseline.map((fp, i) => boxes[i].bezel ? fp : undefined));
+      boxes.forEach((b, i) => {
+        if (!b.bezel) baseline[i] = painted[i];
+      });
+    }
+    await settle(svg, baseline);
   } else {
     draw(await loadImage(svg));
   }
 
   return {
-    missingImages,
     toPng: (w, h) => {
       if (w === width && h === height) return encodeCanvasPng(canvas, signal);
       const { canvas: out, ctx: octx } = createContext(w, h);
