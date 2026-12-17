@@ -19,6 +19,7 @@ import type { Device, ElementId, ElementTransform, ImportedFont, Orientation, Sc
 import { Inspector } from "./inspector";
 import { InspectorPanel } from "./inspector-panel";
 import { PreviewStage } from "./preview-stage";
+import { ScreenFinder } from "./screen-finder";
 import { Sidebar } from "./sidebar";
 import { StyleLab } from "./style-lab";
 import { Toolbar } from "./toolbar";
@@ -26,13 +27,23 @@ import { useDeckExport } from "./use-deck-export";
 
 export function ScreenshotEditor() {
   const { state, setState, hydrated, savedAt, saveError, retrySave, conflict, resolveConflict, diskLoads, reset, resetDevice, undo, redo, canUndo, canRedo } = useProject();
-  const [activeSlideId, setActiveSlideId] = React.useState<string | null>(null);
-  const [selectedElement, setSelectedElement] = React.useState<SelectedElement | null>(null);
+  // Keep each deck's place for this session, including when Undo changes devices.
+  const [activeIds, setActiveIds] = React.useState<Partial<Record<Device, string | null>>>({});
+  const activeSlideId = activeIds[state.device] ?? null;
+  const setActiveSlideId = React.useCallback((id: string | null) => {
+    setActiveIds((prev) => prev[state.device] === id ? prev : { ...prev, [state.device]: id });
+  }, [state.device]);
+  // Screen and element IDs are unique within a deck only.
+  const [selectedElement, setSelection] = React.useState<(SelectedElement & { device: Device }) | null>(null);
+  const setSelectedElement = React.useCallback((element: SelectedElement | null) => {
+    setSelection(element && { ...element, device: state.device });
+  }, [state.device]);
   const { status: exportStatus, inProgress: exportRunningRef, exportDeck, layer: exportLayer } = useDeckExport();
   const [ready, setReady] = React.useState(false);
   const framesLoaded = useFrameAssets();
   // The inspector's previews and capture warnings read the image cache too.
   useImageCache();
+  const [finderOpen, setFinderOpen] = React.useState(false);
   const [styleLabOpen, setStyleLabOpen] = React.useState(false);
   const phone = usePhoneLayout();
   const { appearance, dark, setAppearance } = useAppearance();
@@ -57,7 +68,7 @@ export function ScreenshotEditor() {
 
   // Both corrections happen while rendering, so no frame ever paints a
   // selection that points at a screen or element that is no longer there.
-  if (selectedElement && selectedElement.slideId !== activeSlide?.id) {
+  if (selectedElement && (selectedElement.device !== state.device || selectedElement.slideId !== activeSlide?.id)) {
     setSelectedElement(null);
   }
   // Pin the default selection to its ID before reordering can change index 0.
@@ -149,7 +160,7 @@ export function ScreenshotEditor() {
       const fallback = slides[idx + 1] || slides[idx - 1] || null;
 
       setState((prev) => updateDeck(prev, dev, (cur) => cur.filter((s) => s.id !== id)), { coalesce: false });
-      setActiveSlideId((cur) => (cur === id ? fallback?.id || null : cur));
+      setActiveIds((cur) => cur[dev] === id ? { ...cur, [dev]: fallback?.id ?? null } : cur);
 
       toast("Screen deleted", {
         action: {
@@ -158,7 +169,7 @@ export function ScreenshotEditor() {
             setState((prev) => updateDeck(prev, dev, (cur) =>
               cur.some((s) => s.id === snap.id) ? cur : [...cur.slice(0, idx), snap, ...cur.slice(idx)],
             ), { coalesce: false });
-            setActiveSlideId(snap.id);
+            setActiveIds((cur) => ({ ...cur, [dev]: snap.id }));
           },
         },
         duration: 6000,
@@ -172,7 +183,7 @@ export function ScreenshotEditor() {
       setState((prev) => updateDeck(prev, prev.device, (slides) => [...slides, slide]), { coalesce: false });
       setActiveSlideId(slide.id);
     },
-    [setState],
+    [setState, setActiveSlideId],
   );
 
   const patchLocalized = React.useCallback(
@@ -209,7 +220,7 @@ export function ScreenshotEditor() {
       }), { coalesce: false });
       if (newId) setActiveSlideId(newId);
     },
-    [setState],
+    [setState, setActiveSlideId],
   );
 
   const patchLabel = React.useCallback((slideId: string, v: string) => patchLocalized(slideId, "label", v), [patchLocalized]);
@@ -223,7 +234,7 @@ export function ScreenshotEditor() {
     setState(prev => updateSlideIn(prev, currentSlideId, slide =>
       withoutElement(slide, id, prev.device, prev.orientation)), { coalesce: false });
     setSelectedElement(null);
-  }, [currentSlideId, exportRunningRef, setState]);
+  }, [currentSlideId, exportRunningRef, setState, setSelectedElement]);
 
   // Overlays (text and images) can be duplicated, and pasted onto any screen
   // that takes them. Each is its own undo step and leaves the new one selected.
@@ -243,7 +254,7 @@ export function ScreenshotEditor() {
     }, { coalesce: false });
     if (made.id) setSelectedElement({ slideId, elementId: made.id });
     return !!made.id;
-  }, [exportRunningRef, setState]);
+  }, [exportRunningRef, setState, setSelectedElement]);
 
   const duplicateSelectedElement = React.useCallback((id: ElementId) => {
     if (currentSlideId) addCopy(currentSlideId, (slide, device, orientation, within) => duplicateElement(slide, id, device, orientation, within));
@@ -318,7 +329,14 @@ export function ScreenshotEditor() {
         inTextField || (!!target && (target.tagName === "INPUT" || target.tagName === "SELECT"));
       if (exportRunningRef.current || e.defaultPrevented) return;
       // Radix menus/dialogs and dnd-kit own keyboard navigation while active.
-      if (target?.closest('[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="combobox"], [role="tablist"], [aria-roledescription="sortable"]')) return;
+      if (target?.closest('[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [aria-roledescription="sortable"]')) return;
+      const mod = e.metaKey || e.ctrlKey;
+      if (!inControl && mod && !e.altKey && !e.shiftKey && !e.isComposing && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setFinderOpen(true);
+        return;
+      }
+      if (target?.closest('[role="combobox"], [role="tablist"]')) return;
 
       if (e.key === "Escape") {
         setSelectedElement(null);
@@ -326,7 +344,6 @@ export function ScreenshotEditor() {
         return;
       }
 
-      const mod = e.metaKey || e.ctrlKey;
       if (mod && !e.altKey && (e.key === "z" || e.key === "Z" || e.key === "y" || e.key === "Y")) {
         if (inTextField) return;
         e.preventDefault();
@@ -375,7 +392,7 @@ export function ScreenshotEditor() {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [activeSlide, currentSlides, duplicateSlide, duplicateSelectedElement, deleteSlide, selectedElement, removeElement, nudgeElement, state.device, state.orientation, exportRunningRef, undo, redo]);
+  }, [activeSlide, currentSlides, setActiveSlideId, setSelectedElement, duplicateSlide, duplicateSelectedElement, deleteSlide, selectedElement, removeElement, nudgeElement, state.device, state.orientation, exportRunningRef, undo, redo]);
 
   // The toolbar is memoised: these stay the same functions between edits, so
   // typing on the canvas doesn't re-render its menus.
@@ -410,13 +427,13 @@ export function ScreenshotEditor() {
     },
     onResetAll: () => {
       reset();
-      setActiveSlideId(null);
+      setActiveIds({});
       toast.success("Reset all devices to defaults");
     },
     onResetDevice: () => {
       const { device } = latestState.current;
       resetDevice(device);
-      setActiveSlideId(null);
+      setActiveIds((prev) => ({ ...prev, [device]: null }));
       toast.success(`Reset ${device} to defaults`);
     },
   }), [setState, exportDeck, reset, resetDevice]);
@@ -471,6 +488,19 @@ export function ScreenshotEditor() {
       >
         <aside aria-label="Screens" className="lg:w-72 w-full shrink-0 border-r bg-card lg:max-h-none max-h-64 overflow-hidden">
           <Sidebar
+            finder={
+              <ScreenFinder
+                state={state}
+                activeId={activeSlide?.id}
+                open={finderOpen}
+                onOpenChange={setFinderOpen}
+                onSelect={(device, id) => {
+                  setSelectedElement(null);
+                  setActiveIds((prev) => ({ ...prev, [device]: id }));
+                  if (device !== state.device) toolbarActions.setDevice(device);
+                }}
+              />
+            }
             slides={currentSlides}
             activeId={activeSlide?.id || null}
             device={state.device}

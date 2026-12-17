@@ -31,6 +31,7 @@
     "@radix-ui/react-tooltip": "^1.4.4",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "cmdk": "^1.1.1",
     "html-to-image": "^1.11.13",
     "jszip": "^3.10.2",
     "lucide-react": "^1",

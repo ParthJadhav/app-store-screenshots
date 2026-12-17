@@ -138,6 +138,7 @@ export const SlideThumb = React.memo(function SlideThumb({
                   connectedCanvas
                   editable={false}
                   scene={scene}
+                  cropIndex={localIndex}
                   stripStart={start}
                   stripCount={slides.length}
                 />
