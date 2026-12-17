@@ -51,7 +51,10 @@ const EXACT: Record<string, [number, number][]> = {
 
 for (const [device, sizes] of Object.entries(EXACT)) {
   test(`${device} exports exact opaque RGB PNGs`, { timeout: 240_000 }, async ({ app, browser, screen }) => {
-    await mock(browser, project(device, { [device]: [slide('One', 'hero'), slide('Two')] }));
+    const [width, height] = sizes[0];
+    const capture = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="#ff00ff"/></svg>`;
+    const screenshot = `data:image/svg+xml;base64,${Buffer.from(capture).toString('base64')}`;
+    await mock(browser, project(device, { [device]: [slide('One', 'hero', { screenshot }), slide('Two')] }));
     await app.open('/');
     await expect(screen.getByRole('textbox', 'Headline')).toHaveValue('One');
     const download = await browser.waitForDownload(() => screen.getByRole('button', 'Export bundle', { exact: true }).tap(), { timeout: 200_000 });
@@ -68,6 +71,12 @@ for (const [device, sizes] of Object.entries(EXACT)) {
       // Colour type 2: 24-bit RGB, no alpha channel.
       await expect(bytes[25]).toBe(2);
       await expect((await sharp(bytes).metadata()).hasAlpha).toBe(false);
+      if (match[3] === 'hero') {
+        // A correctly sized PNG can still contain an empty frame.
+        const pixels = await sharp(bytes).resize(64, 64).raw().toBuffer();
+        const painted = pixels.some((r, i) => i % 3 === 0 && r > 230 && pixels[i + 1] < 25 && pixels[i + 2] > 230);
+        await expect(painted).toBe(true);
+      }
     }
   });
 }

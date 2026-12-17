@@ -176,7 +176,12 @@ test('magnifier can be added, aimed, zoomed and removed', async ({ app, browser,
 
 test('scene and magnifier export into the ZIP at exact sizes', async ({ app, browser, screen: ui }) => {
   const scene = { backdrop: 'spotlight', span: true, decoration: 'sparkles', shadow: 70, glow: 60, tilt: -16, headlineWeight: 800, headlineCase: 'upper', captionAlign: 'left' };
-  const slides = [{ ...screen('One', 'hero'), callout: { focusX: 0.5, focusY: 0.3, zoom: 2, shape: 'circle' } }, screen('Two')];
+  const capture = '<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="2868"><rect width="100%" height="100%" fill="#ff00ff"/><circle cx="660" cy="860" r="160" fill="#00ff00"/></svg>';
+  const screenshot = `data:image/svg+xml;base64,${Buffer.from(capture).toString('base64')}`;
+  const slides = [
+    { ...screen('One', 'hero'), screenshot, callout: { focusX: 0.5, focusY: 0.3, zoom: 2, shape: 'circle' } },
+    { ...screen('Two'), screenshot },
+  ];
   await mock(browser, deck({ scene, slidesByDevice: { iphone: slides } })); await app.open('/');
   const download = await browser.waitForDownload(() => ui.getByRole('button', 'Export bundle', { exact: true }).tap(), { timeout: 120_000 });
   const zip = await JSZip.loadAsync(await zipFrom(download));

@@ -1483,7 +1483,9 @@ const fixture = (extra = {}) => ({
       let downloads = 0;
       page.on('download', () => downloads++);
       await page.getByRole('button', { name: 'Export bundle', exact: true }).click();
-      await page.getByText('All 12 renders failed', { exact: true }).waitFor();
+      await page.getByText('Export failed', { exact: true }).waitFor();
+      assert.match(await page.locator('[data-sonner-toast]').first().innerText(), /12 of 12 PNGs failed\. Nothing downloaded\./);
+      assert.equal(await page.getByText(/^Exported /).count(), 0);
       assert.equal(downloads, 0);
       assert.equal(await page.locator('[inert]').count(), 0);
       await context.close();
