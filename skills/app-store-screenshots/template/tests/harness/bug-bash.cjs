@@ -234,6 +234,69 @@ const fixture = (extra = {}) => ({
       assert.ok(green > 100, 'edge controls are visible in the exported PNG');
       await page.close();
     });
+    await check('incomplete export rejects a painted bezel with an unpainted screen', async () => {
+      const sharp = require('sharp');
+      const png = async (svg) => 'data:image/png;base64,' + (await sharp(Buffer.from(svg)).png().toBuffer()).toString('base64');
+      const bezel = await png('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="280"><mask id="cut"><rect width="240" height="280" fill="white"/><rect x="20" y="20" width="200" height="240" rx="60" fill="black"/></mask><rect width="240" height="280" fill="red" mask="url(#cut)"/></svg>');
+      const screenshot = await png('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="240"><rect width="200" height="240" fill="lime"/></svg>');
+      const { page } = await open(fixture({
+        connectedCanvas: false,
+        slidesByDevice: { watchos: [slide('watch', { layout: 'device-bottom', screenshot })] },
+      }));
+      const watch = { src: bezel, width: 240, height: 280, screen: { x: 20, y: 20, w: 200, h: 240 }, radius: 60 };
+      await page.route('**/api/frames', (route) => route.fulfill({ json: { ok: true, frames: { watch } } }));
+      await page.reload();
+      const start = page.getByRole('button', { name: 'Export bundle', exact: true });
+      await start.waitFor();
+      // Simulate failing to paint only the screenshot nested in the serialized
+      // slide. The original source decodes and the rounded bezel still paints.
+      await page.evaluate(({ screenshot, bezel }) => {
+        const proto = HTMLImageElement.prototype;
+        const src = Object.getOwnPropertyDescriptor(proto, 'src');
+        const prefix = 'data:image/svg+xml;charset=utf-8,';
+        window.missingScreen = false;
+        window.restoreImage = () => Object.defineProperty(proto, 'src', src);
+        Object.defineProperty(proto, 'src', {
+          ...src,
+          set(value) {
+            if (value.startsWith(prefix)) {
+              const svg = decodeURIComponent(value.slice(prefix.length));
+              if (svg.includes(screenshot) && svg.includes(bezel)) {
+                window.missingScreen = true;
+                value = prefix + encodeURIComponent(svg.replace(screenshot, 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'));
+              }
+            }
+            src.set.call(this, value);
+          },
+        });
+      }, { screenshot, bezel });
+      let downloads = 0;
+      page.on('download', () => downloads++);
+      const outcome = Promise.race([
+        page.waitForEvent('download').then(() => 'download'),
+        page.getByText('Export failed', { exact: true }).waitFor().then(() => 'rejected'),
+      ]);
+      await start.click();
+      const result = await outcome;
+      assert.equal(await page.evaluate(() => window.missingScreen), true);
+      assert.equal(result, 'rejected');
+      assert.match(await page.locator('body').innerText(), /did not finish rendering/);
+      assert.equal(downloads, 0);
+      await page.evaluate(() => window.restoreImage());
+      const retry = page.waitForEvent('download');
+      await start.click();
+      const zip = await require('jszip').loadAsync(await fs.readFile(await (await retry).path()));
+      const pngBytes = await zip.file('ios/watchos/422x514/en/01-device-bottom.png').async('nodebuffer');
+      const pixels = await sharp(pngBytes).removeAlpha().raw().toBuffer();
+      let bezelPixels = 0;
+      let screenPixels = 0;
+      for (let i = 0; i < pixels.length; i += 3) {
+        if (pixels[i] > 245 && pixels[i + 1] < 10 && pixels[i + 2] < 10) bezelPixels++;
+        if (pixels[i] < 10 && pixels[i + 1] > 245 && pixels[i + 2] < 10) screenPixels++;
+      }
+      assert.ok(bezelPixels > 100 && screenPixels > 100, 'retry renders both the red bezel and green screen');
+      await page.close();
+    });
     await check('incomplete export never downloads a partial bundle or reports success', async () => {
       const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="240"><rect width="200" height="240" fill="#f0f"/></svg>';
       const screenshot = 'data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64');
