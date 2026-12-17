@@ -37,8 +37,6 @@ type Box = { x: number; y: number; w: number; h: number };
 export type RenderedSlide = {
   /** Draw the settled slide at the given export size as opaque 24-bit PNG bytes. */
   toPng: (w: number, h: number) => Promise<Uint8Array>;
-  /** Visible images that never appeared in the render. 0 when all is well. */
-  missingImages: number;
 };
 
 const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
@@ -185,32 +183,34 @@ export async function renderSlide(
     ctx.drawImage(image, 0, 0, width, height);
   };
 
-  let missingImages = 0;
   const blankSvg = boxes.length > 0 ? blankImages(svg) : null;
+  if (boxes.length > 0 && !blankSvg) throw new Error("Could not verify images in the rendered slide.");
   if (blankSvg) {
     draw(await loadImage(blankSvg));
     const baseline = fingerprint(canvas, boxes, scratch);
     const image = await loadImage(svg);
     let prev: string[] | null = null;
-    let painted: boolean[] = boxes.map(() => false);
     const deadline = performance.now() + SETTLE_TIMEOUT_MS;
     for (;;) {
       draw(image);
       const cur = fingerprint(canvas, boxes, scratch);
-      painted = cur.map((fp, i) => fp !== baseline[i]);
+      const missing = cur.filter((fp, i) => fp === baseline[i]).length;
       const stable = prev !== null && cur.every((fp, i) => fp === prev![i]);
-      if ((stable && painted.every(Boolean)) || performance.now() > deadline) break;
+      if (stable && missing === 0) break;
+      if (performance.now() >= deadline) {
+        throw new Error(missing
+          ? `${missing} image(s) did not finish rendering. Check the screenshots and retry.`
+          : "The slide did not finish rendering. Retry the export.");
+      }
       prev = cur;
       await nextFrame();
       await sleep(SETTLE_POLL_MS);
     }
-    missingImages = painted.filter((p) => !p).length;
   } else {
     draw(await loadImage(svg));
   }
 
   return {
-    missingImages,
     toPng: (w, h) => {
       if (w === width && h === height) return encodeCanvasPng(canvas, signal);
       const { canvas: out, ctx: octx } = createContext(w, h);

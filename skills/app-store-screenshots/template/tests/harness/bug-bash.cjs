@@ -201,6 +201,56 @@ const fixture = (extra = {}) => ({
       assert.equal(await page.locator('[inert]').count(), 0);
       await page.close();
     });
+    await check('incomplete export blocks an empty device before rendering', async () => {
+      const { page } = await open(fixture({
+        slidesByDevice: { watchos: [slide('missing', { layout: 'hero' })] },
+      }));
+      let downloads = 0;
+      page.on('download', () => downloads++);
+      await page.getByRole('button', { name: 'Export bundle', exact: true }).click();
+      await page.getByText('Export failed', { exact: true }).waitFor();
+      assert.match(await page.locator('body').innerText(), /Add missing screenshots to 1 screen/);
+      assert.equal(downloads, 0);
+      assert.equal(await page.locator('[inert]').count(), 0);
+      await page.close();
+    });
+    await check('incomplete export never downloads a partial bundle or reports success', async () => {
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="240"><rect width="200" height="240" fill="#f0f"/></svg>';
+      const screenshot = 'data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64');
+      const { page } = await open(fixture({
+        connectedCanvas: false,
+        slidesByDevice: { watchos: [slide('fine'), slide('blank', { layout: 'hero', screenshot })] },
+      }));
+      let downloads = 0;
+      page.on('download', () => downloads++);
+      // Simulate a browser painting the same pixels with and without embedded
+      // images. Opaque samples keep the images in the verification set.
+      await page.evaluate(() => {
+        const proto = CanvasRenderingContext2D.prototype;
+        const original = proto.getImageData;
+        window.restoreReadback = () => { proto.getImageData = original; };
+        proto.getImageData = function (...args) {
+          const image = original.apply(this, args);
+          if (this.canvas.width === 12 && this.canvas.height === 12) image.data.fill(255);
+          return image;
+        };
+      });
+      await page.getByRole('button', { name: 'Export bundle', exact: true }).click();
+      await page.getByText('Export failed', { exact: true }).waitFor();
+      assert.match(await page.locator('body').innerText(), /screen 2: .*did not finish rendering/);
+      assert.equal(downloads, 0);
+      assert.equal(await page.getByText(/^Exported /).count(), 0);
+      assert.equal(await page.locator('[inert]').count(), 0);
+      await page.evaluate(() => window.restoreReadback());
+      const complete = page.waitForEvent('download');
+      await page.getByRole('button', { name: 'Export bundle', exact: true }).click();
+      const zip = await require('jszip').loadAsync(await fs.readFile(await (await complete).path()));
+      const files = Object.keys(zip.files).filter((path) => path.endsWith('.png'));
+      assert.ok(files.some((path) => path.endsWith('01-no-device.png')));
+      assert.ok(files.some((path) => path.endsWith('02-hero.png')));
+      assert.equal(downloads, 1);
+      await page.close();
+    });
     await check('missing referenced image blocks export and recovers controls', async () => {
       const { page } = await open(
         fixture({

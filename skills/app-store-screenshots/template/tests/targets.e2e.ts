@@ -187,8 +187,8 @@ test('duo folded + open pairs the other display and never reuses the front captu
   });
 
   await screen.getByRole('button', 'Export bundle', { exact: true }).tap();
-  await expect(screen.getByText('Export includes placeholder screenshots', { exact: true })).toBeVisible();
-  await expect(browser.locator('[data-sonner-toast]').first()).toContainText('1 screen will export with an empty device.');
+  await expect(screen.getByText('Export failed', { exact: true })).toBeVisible();
+  await expect(browser.locator('[data-sonner-toast]').first()).toContainText('Add missing screenshots to 1 screen before exporting.');
 });
 
 // The two Duo displays differ in shape by only 2.35 %, so an outer capture on the
