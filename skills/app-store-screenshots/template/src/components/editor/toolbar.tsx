@@ -70,7 +70,6 @@ type Props = {
   onRedo: () => void;
   canUndo: boolean;
   canRedo: boolean;
-  exporting: string | null;
   savedAt: number | null;
   saveError: string | null;
   onRetrySave?: () => void;
@@ -106,7 +105,7 @@ export const Toolbar = React.memo(function Toolbar(props: Props) {
   const activeTheme = themeById(props.themeId);
 
   const [importingFont, setImportingFont] = React.useState(false);
-  const exportDisabled = !!props.exporting || importingFont;
+  const exportDisabled = props.busy || importingFont;
 
   return (
     <div className="flex max-h-[65dvh] shrink-0 flex-wrap items-center gap-1.5 overflow-y-auto border-b bg-card/40 px-3 py-2">
@@ -317,11 +316,11 @@ export const Toolbar = React.memo(function Toolbar(props: Props) {
             disabled={exportDisabled}
             size="sm"
             className="h-8 min-[361px]:rounded-r-none"
-            aria-label={props.exporting ? undefined : "Export bundle"}
+            aria-label={props.busy ? "Export in progress" : "Export bundle"}
             title="Export every size × locale for this device as a zip"
           >
             <Download className="h-4 w-4" />
-            {props.exporting ? `Exporting ${props.exporting}` : <span className="hidden sm:inline">Export bundle</span>}
+            <span className="hidden sm:inline">{props.busy ? "Exporting…" : "Export bundle"}</span>
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

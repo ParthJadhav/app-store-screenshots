@@ -142,6 +142,65 @@ const fixture = (extra = {}) => ({
       assert.equal(downloadCount, 1);
       await page.close();
     });
+    await check('cancel export during encoding, then retry without a stale download', async () => {
+      const { page } = await open(fixture({ locales: ['en', 'de'] }));
+      const start = page.getByRole('button', { name: 'Export bundle', exact: true });
+      const cancel = page.getByRole('button', { name: 'Cancel export', exact: true });
+      let downloads = 0;
+      page.on('download', () => downloads++);
+      // Hold the PNG jobs until after cancellation. Let the real workers
+      // deliver their replies during the next run, with the same page open.
+      await page.evaluate(() => {
+        const post = Worker.prototype.postMessage;
+        const pending = [];
+        Worker.prototype.postMessage = function (data, ...args) {
+          if (!data?.pixels) return post.call(this, data, ...args);
+          pending.push(() => post.call(this, data, ...args));
+        };
+        window.releasePngs = () => {
+          Worker.prototype.postMessage = post;
+          for (const send of pending) send();
+          return pending.length;
+        };
+      });
+      await start.click();
+      const status = page.getByRole('status').filter({ hasText: 'Apple Watch · EN · Screen 2' });
+      await status.waitFor();
+      assert.match(await status.innerText(), /2 \/ 4/);
+      await page.setViewportSize({ width: 320, height: 720 });
+      await cancel.click();
+      await page.getByText('Export cancelled', { exact: true }).waitFor();
+      assert.equal(await page.locator('[inert]').count(), 0);
+      assert.equal(downloads, 0);
+      await page.getByRole('textbox', { name: 'App name', exact: true }).fill('Retry');
+      const downloaded = page.waitForEvent('download');
+      await start.click();
+      assert.ok(await page.evaluate(() => window.releasePngs()) >= 6);
+      const file = await downloaded;
+      assert.match(file.suggestedFilename(), /^retry-ios-watchos-/);
+      const zip = await require('jszip').loadAsync(await fs.readFile(await file.path()));
+      assert.equal(zip.file(/\.png$/).length, 24);
+      await start.waitFor();
+      assert.equal(downloads, 1);
+      assert.equal(await page.getByText('Export failed', { exact: true }).count(), 0);
+      await page.close();
+    });
+    await check('cancel export while preparing a stalled image', async () => {
+      const { page } = await open(fixture({
+        slidesByDevice: { watchos: [slide('one', { layout: 'hero', screenshot: '/missing-capture.png' })] },
+      }));
+      // Keep the retry pending for the lifetime of this page.
+      await page.route('**/missing-capture.png', () => {});
+      const retry = page.waitForRequest('**/missing-capture.png');
+      const start = page.getByRole('button', { name: 'Export bundle', exact: true });
+      await start.click();
+      await retry;
+      await page.getByText('Preparing export…', { exact: true }).waitFor();
+      await page.getByRole('button', { name: 'Cancel export' }).click();
+      await start.waitFor({ timeout: 2000 });
+      assert.equal(await page.locator('[inert]').count(), 0);
+      await page.close();
+    });
     await check('missing referenced image blocks export and recovers controls', async () => {
       const { page } = await open(
         fixture({

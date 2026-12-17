@@ -55,7 +55,9 @@ The arrow beside **Export bundle** has two more choices:
 
 On phones narrower than 361 px the two choices are in the **More** menu instead.
 
-Exports lock the editor through preparation and bundling and render a fixed project snapshot. Referenced images that cannot be loaded stop the export with an error; empty screenshot fields still produce the existing placeholder warning.
+The progress bar shows the device, language and screen being rendered. The editor stays locked while it exports a snapshot of your project. Choose **Cancel** at any point before download to resume editing without saving a partial bundle.
+
+If a referenced image fails to load, the export stops with an error. An empty screenshot field still produces a placeholder warning.
 
 Each screen is rendered once per locale at canvas resolution (`src/lib/export-render.ts`) and scaled to every size; slots whose aspect differs slightly are cover-scaled rather than stretched. Before saving, the exporter redraws until every visible screenshot has painted, because WebKit decodes images inside the html-to-image SVG asynchronously and a single draw can leave device screens blank. If a screenshot never appears, a toast names the screen. Files are written as opaque 24-bit RGB PNGs (`src/lib/png-rgb.ts`, encoded in a small worker pool) because Google Play rejects PNGs with an alpha channel and canvas can only produce RGBA.
 

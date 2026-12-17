@@ -127,6 +127,7 @@ export async function renderSlide(
   width: number,
   height: number,
   backgroundColor = "#ffffff",
+  signal?: AbortSignal,
 ): Promise<RenderedSlide> {
   const root = el.getBoundingClientRect();
   const sx = width / (root.width || width);
@@ -138,6 +139,7 @@ export async function renderSlide(
   );
   await Promise.all(visible.map((image) => image.decode().catch(() => undefined)));
 
+  signal?.throwIfAborted();
   const { ctx: scratch } = createContext(FINGERPRINT_SIZE, FINGERPRINT_SIZE, true);
 
   // Inner 60% of each visible image, in canvas pixels. The inset keeps bezels,
@@ -174,8 +176,10 @@ export async function renderSlide(
     filter: (node) => !(node instanceof HTMLImageElement) || isVisible(node),
   });
 
+  signal?.throwIfAborted();
   const { canvas, ctx } = createContext(width, height);
   const draw = (image: HTMLImageElement) => {
+    signal?.throwIfAborted();
     ctx.fillStyle = backgroundColor;
     ctx.fillRect(0, 0, width, height);
     ctx.drawImage(image, 0, 0, width, height);
@@ -208,7 +212,7 @@ export async function renderSlide(
   return {
     missingImages,
     toPng: (w, h) => {
-      if (w === width && h === height) return encodeCanvasPng(canvas);
+      if (w === width && h === height) return encodeCanvasPng(canvas, signal);
       const { canvas: out, ctx: octx } = createContext(w, h);
       octx.imageSmoothingEnabled = true;
       octx.imageSmoothingQuality = "high";
@@ -219,7 +223,7 @@ export async function renderSlide(
       const dw = width * scale;
       const dh = height * scale;
       octx.drawImage(canvas, (w - dw) / 2, (h - dh) / 2, dw, dh);
-      return encodeCanvasPng(out);
+      return encodeCanvasPng(out, signal);
     },
   };
 }

@@ -28,7 +28,7 @@ export function ScreenshotEditor() {
   const { state, setState, hydrated, savedAt, saveError, retrySave, conflict, resolveConflict, diskLoads, reset, resetDevice, undo, redo, canUndo, canRedo } = useProject();
   const [activeSlideId, setActiveSlideId] = React.useState<string | null>(null);
   const [selectedElement, setSelectedElement] = React.useState<SelectedElement | null>(null);
-  const { exporting, inProgress: exportRunningRef, exportDeck, layer: exportLayer } = useDeckExport();
+  const { status: exportStatus, inProgress: exportRunningRef, exportDeck, layer: exportLayer } = useDeckExport();
   const [ready, setReady] = React.useState(false);
   const framesLoaded = useFrameAssets();
   // The inspector's previews and capture warnings read the image cache too.
@@ -432,7 +432,7 @@ export function ScreenshotEditor() {
     );
   }
 
-  const busy = !!exporting;
+  const busy = !!exportStatus;
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-background">
@@ -453,7 +453,6 @@ export function ScreenshotEditor() {
         onRedo={redo}
         canUndo={canUndo}
         canRedo={canRedo}
-        exporting={exporting}
         savedAt={savedAt}
         saveError={saveError}
         onRetrySave={retrySave}
@@ -464,6 +463,7 @@ export function ScreenshotEditor() {
         setAppearance={setAppearance}
       />
 
+      {exportStatus}
       <div
         inert={busy}
         aria-busy={busy}

@@ -12,7 +12,7 @@ type Job = {
   height: number;
   resolve: (png: Uint8Array) => void;
   reject: (error: unknown) => void;
-  timeout: ReturnType<typeof setTimeout>;
+  release: () => void;
 };
 type Result = { id: number; png?: Uint8Array; error?: string };
 
@@ -22,16 +22,15 @@ let nextId = 0;
 const jobs = new Map<number, Job>();
 
 function encodeInline(job: Job) {
-  clearTimeout(job.timeout);
   encodeRgbPixels(job.pixels, job.width, job.height).then(job.resolve, job.reject);
 }
 
 function retireWorker(worker: Worker) {
   worker.terminate();
   pool = (pool || []).filter((w) => w !== worker);
-  for (const [id, job] of jobs) {
+  for (const job of jobs.values()) {
     if (job.worker !== worker) continue;
-    jobs.delete(id);
+    job.release();
     encodeInline(job);
   }
 }
@@ -46,8 +45,7 @@ function workers(): Worker[] {
       worker.onmessage = ({ data }: MessageEvent<Result>) => {
         const job = jobs.get(data.id);
         if (!job) return;
-        jobs.delete(data.id);
-        clearTimeout(job.timeout);
+        job.release();
         if (data.png) job.resolve(data.png);
         else encodeInline(job);
       };
@@ -66,7 +64,7 @@ function workers(): Worker[] {
   return pool;
 }
 
-export function encodeCanvasPng(canvas: HTMLCanvasElement): Promise<Uint8Array> {
+export function encodeCanvasPng(canvas: HTMLCanvasElement, signal?: AbortSignal): Promise<Uint8Array> {
   const ctx = canvas.getContext("2d");
   if (!ctx) return Promise.reject(new Error("Canvas 2D context unavailable"));
   const { width, height } = canvas;
@@ -77,7 +75,19 @@ export function encodeCanvasPng(canvas: HTMLCanvasElement): Promise<Uint8Array> 
   const worker = available[nextWorker++ % available.length];
   return new Promise((resolve, reject) => {
     const timeout = setTimeout(() => retireWorker(worker), 15000);
-    jobs.set(id, { worker, pixels, width, height, resolve, reject, timeout });
+    // On cancellation drop the full-resolution fallback buffer immediately.
+    // A late response is ignored, and a silent worker won't retry this job inline.
+    const release = () => {
+      clearTimeout(timeout);
+      jobs.delete(id);
+      signal?.removeEventListener("abort", onAbort);
+    };
+    const onAbort = () => {
+      release();
+      reject(signal?.reason);
+    };
+    jobs.set(id, { worker, pixels, width, height, resolve, reject, release });
+    signal?.addEventListener("abort", onAbort, { once: true });
     // Copied, not transferred: the pixels stay here for the inline fallback.
     try { worker.postMessage({ id, pixels, width, height }); }
     catch { retireWorker(worker); }
