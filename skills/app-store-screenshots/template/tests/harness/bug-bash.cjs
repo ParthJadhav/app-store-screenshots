@@ -234,14 +234,44 @@ const fixture = (extra = {}) => ({
       assert.ok(green > 100, 'edge controls are visible in the exported PNG');
       await page.close();
     });
-    await check('incomplete export rejects a painted bezel with an unpainted screen', async () => {
+    await check('incomplete export guard allows an iPhone screen filling the entire crop', async () => {
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="2868"><rect width="100%" height="100%" fill="lime"/></svg>';
+      const screenshot = 'data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64');
+      const { page } = await open(fixture({
+        device: 'iphone',
+        connectedCanvas: false,
+        slidesByDevice: { iphone: [slide('closeup', {
+          layout: 'hero', screenshot, label: { en: '' }, headline: { en: '' },
+          transforms: { device: { x: -362, y: -648, width: 2044, height: 4164 } },
+        })] },
+      }));
+      const outcome = Promise.race([
+        page.waitForEvent('download'),
+        page.getByText('Export failed', { exact: true }).waitFor().then(() => null),
+      ]);
+      await page.getByRole('button', { name: 'Export bundle', exact: true }).click();
+      const download = await outcome;
+      assert.ok(download, 'an entirely cropped-out bezel must not block the visible screen');
+      const zip = await require('jszip').loadAsync(await fs.readFile(await download.path()));
+      const png = await zip.file('ios/iphone/1320x2868/en/01-hero.png').async('nodebuffer');
+      const pixels = await require('sharp')(png).resize(8, 8).removeAlpha().raw().toBuffer();
+      for (let i = 0; i < pixels.length; i += 3) {
+        assert.ok(pixels[i] < 10 && pixels[i + 1] > 245 && pixels[i + 2] < 10, 'the screen covers the crop');
+      }
+      await page.close();
+    });
+    const checkPaintedBezel = async (enlarged) => {
       const sharp = require('sharp');
       const png = async (svg) => 'data:image/png;base64,' + (await sharp(Buffer.from(svg)).png().toBuffer()).toString('base64');
       const bezel = await png('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="280"><mask id="cut"><rect width="240" height="280" fill="white"/><rect x="20" y="20" width="200" height="240" rx="60" fill="black"/></mask><rect width="240" height="280" fill="red" mask="url(#cut)"/></svg>');
       const screenshot = await png('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="240"><rect width="200" height="240" fill="lime"/></svg>');
       const { page } = await open(fixture({
         connectedCanvas: false,
-        slidesByDevice: { watchos: [slide('watch', { layout: 'device-bottom', screenshot })] },
+        slidesByDevice: { watchos: [slide('watch', {
+          layout: 'device-bottom', screenshot,
+          // The device covers the slide, but the left bezel is still in view.
+          transforms: enlarged ? { device: { x: -4, y: -93, width: 600, height: 700 } } : undefined,
+        })] },
       }));
       const watch = { src: bezel, width: 240, height: 280, screen: { x: 20, y: 20, w: 200, h: 240 }, radius: 60 };
       await page.route('**/api/frames', (route) => route.fulfill({ json: { ok: true, frames: { watch } } }));
@@ -296,7 +326,9 @@ const fixture = (extra = {}) => ({
       }
       assert.ok(bezelPixels > 100 && screenPixels > 100, 'retry renders both the red bezel and green screen');
       await page.close();
-    });
+    };
+    await check('incomplete export rejects a painted bezel with an unpainted screen', () => checkPaintedBezel(false));
+    await check('incomplete export rejects a cropped visible bezel with an unpainted screen', () => checkPaintedBezel(true));
     await check('incomplete export never downloads a partial bundle or reports success', async () => {
       const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="240"><rect width="200" height="240" fill="#f0f"/></svg>';
       const screenshot = 'data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64');

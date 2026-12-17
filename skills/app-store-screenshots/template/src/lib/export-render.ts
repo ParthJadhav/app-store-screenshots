@@ -33,7 +33,7 @@ const BLANK_GIF = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAA
 const SVG_PREFIX = "data:image/svg+xml;charset=utf-8,";
 
 type Box = { x: number; y: number; w: number; h: number };
-type Sample = Box & { full?: Box; bezel: boolean };
+type Sample = Box & { full?: Box; bezel: boolean; coversCrop: boolean };
 
 export type RenderedSlide = {
   /** Draw the settled slide at the given export size as opaque 24-bit PNG bytes. */
@@ -69,13 +69,17 @@ function intersects(a: DOMRect, b: DOMRect) {
 }
 
 // Keep the frame geometry and replace only the image content.
-function blankImages(svg: string, keepBezels = false) {
-  if (!svg.startsWith(SVG_PREFIX)) return null;
+function blankImages(svg: string, mode: "blank" | "probe" | "bezels" = "blank") {
+  if (!svg.startsWith(SVG_PREFIX)) throw new Error("Could not verify images in the rendered slide.");
   const markup = decodeURIComponent(svg.slice(SVG_PREFIX.length));
   const blanked = markup.replace(/<img\b[^>]*>/g, (tag) => {
-    if (keepBezels && tag.includes('data-export-check="full"')) return tag;
+    if (mode === "bezels" && tag.includes('data-export-check="full"')) return tag;
     return tag.replace(/\ssrc="[^"]*"/, ` src="${BLANK_GIF}"`);
   });
+  if (mode === "probe") {
+    const style = "<style>[data-export-frame]{background:linear-gradient(red,cyan)!important}</style>";
+    return SVG_PREFIX + encodeURIComponent(blanked.replace(/<\/svg>$/, style + "</svg>"));
+  }
   return SVG_PREFIX + encodeURIComponent(blanked);
 }
 
@@ -166,6 +170,7 @@ export async function renderSlide(
       const h = (Math.min(r.bottom, root.bottom) - top) * sy;
       return {
         bezel,
+        coversCrop: bezel && r.left <= root.left && r.top <= root.top && r.right >= root.right && r.bottom >= root.bottom,
         full: inset ? { x: (left - root.left) * sx, y: (top - root.top) * sy, w, h } : undefined,
         x: (left - root.left) * sx + w * inset,
         y: (top - root.top) * sy + h * inset,
@@ -217,13 +222,21 @@ export async function renderSlide(
   };
 
   if (boxes.length > 0) {
-    const blank = blankImages(svg);
-    if (!blank) throw new Error("Could not verify images in the rendered slide.");
-    draw(await loadImage(blank));
-    const baseline = fingerprint(canvas, boxes, scratch);
-    if (boxes.some((b) => b.bezel) && boxes.some((b) => !b.bezel)) {
-      const frames = blankImages(svg, true);
-      if (!frames) throw new Error("Could not verify frames in the rendered slide.");
+    draw(await loadImage(blankImages(svg)));
+    const baseline: (string | undefined)[] = fingerprint(canvas, boxes, scratch);
+    // A phone can fill the crop while its opaque screen hides the entire
+    // bezel. Probe behind the screen so transforms and rounded corners still
+    // apply. Never waive the screenshot check or infer visibility from a
+    // potentially late WebKit image decode.
+    if (boxes.some((b) => b.coversCrop)) {
+      draw(await loadImage(blankImages(svg, "probe")));
+      const probe = fingerprint(canvas, boxes, scratch);
+      boxes.forEach((b, i) => {
+        if (b.coversCrop && probe[i] === baseline[i]) baseline[i] = undefined;
+      });
+    }
+    if (boxes.some((b, i) => b.bezel && baseline[i] !== undefined) && boxes.some((b) => !b.bezel)) {
+      const frames = blankImages(svg, "bezels");
       const painted = await settle(frames, baseline.map((fp, i) => boxes[i].bezel ? fp : undefined));
       boxes.forEach((b, i) => {
         if (!b.bezel) baseline[i] = painted[i];
