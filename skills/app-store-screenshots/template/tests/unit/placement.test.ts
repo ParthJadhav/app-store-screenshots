@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { canLeaveScreen, clampRect, normalizeRotation, nudgeStep, nudged, snapRotation, snapToCentre } from "../../src/lib/placement";
+import { canLeaveScreen, clampRect, movedEnough, normalizeRotation, nudgeStep, nudged, snapRotation, snapToCentre } from "../../src/lib/placement";
+
+it("measures drag and resize jitter at the displayed scale", () => {
+  for (const scale of [0.2, 0.5, 1, 2]) {
+    expect(movedEnough(1 / scale, -1 / scale, scale)).toBe(false);
+    expect(movedEnough(-2 / scale, 0, scale)).toBe(true);
+    expect(movedEnough(0, 2 / scale, scale)).toBe(true);
+  }
+});
 
 describe("clampRect", () => {
   it("leaves a rect that already fits alone", () => {

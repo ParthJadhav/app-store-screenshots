@@ -199,7 +199,7 @@ export function ScreenshotEditor() {
 
   const patchElementTransform = React.useCallback(
     (slideId: string, elementId: ElementId, transform: ElementTransform) =>
-      setState((prev) => updateSlideIn(prev, slideId, (slide) => withElementTransform(slide, elementId, transform))),
+      setState((prev) => updateSlideIn(prev, slideId, (slide) => withElementTransform(slide, elementId, transform)), { coalesce: false }),
     [setState],
   );
 
@@ -360,7 +360,7 @@ export function ScreenshotEditor() {
       const next = nudged(current, dx, dy, placementBounds(prev, index, canLeaveScreen(elementId, prev.connectedCanvas)));
       if (next.x === current.x && next.y === current.y) return prev;
       return updateSlideIn(prev, slideId, (s) => withElementTransform(s, elementId, next));
-    });
+    }, { editKey: JSON.stringify(["nudge", slideId, elementId]) });
   }, [setState]);
 
   React.useEffect(() => {

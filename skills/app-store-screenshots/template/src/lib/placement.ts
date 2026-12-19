@@ -5,6 +5,11 @@ import type { ElementId, ElementTransform } from "./types";
 
 export type Box = { x: number; y: number; width: number; height: number };
 
+/** Ignore click jitter in preview pixels, independent of zoom or export resolution. */
+export function movedEnough(dx: number, dy: number, scale: number) {
+  return Math.max(Math.abs(dx), Math.abs(dy)) * scale >= 2;
+}
+
 // Fraction of an element's width/height that must remain inside the canvas
 // when overflow is allowed. Keeps a graspable handle visible so the user can
 // always drag the element back onto the canvas.
