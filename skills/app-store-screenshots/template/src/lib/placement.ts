@@ -56,6 +56,15 @@ export function snapRotation(degrees: number, step = ROTATION_SNAP_DEGREES): num
   return normalizeRotation(Math.round(degrees / step) * step);
 }
 
+export type DragAxis = "both" | "x" | "y";
+
+/** Once Shift picks a direction, keep it until the user releases Shift. */
+export function dragAxis(previous: DragAxis, shift: boolean, dx: number, dy: number): DragAxis {
+  if (!shift) return "both";
+  if (previous !== "both") return previous;
+  return Math.abs(dx) >= Math.abs(dy) ? "x" : "y";
+}
+
 export type CentreSnap = {
   box: Box;
   /** Canvas x of the vertical guide the box snapped to, if any. */
@@ -71,7 +80,7 @@ export type CentreSnap = {
  * is over (horizontally) or of the canvas (vertically) onto that centre line.
  * A connected canvas is a row of `screenW`-wide screens, `boundsW` in total.
  */
-export function snapToCentre(box: Box, screenW: number, boundsW: number, boundsH: number, threshold: number): CentreSnap {
+export function snapToCentre(box: Box, screenW: number, boundsW: number, boundsH: number, threshold: number, axis: DragAxis = "both"): CentreSnap {
   const cx = box.x + box.width / 2;
   const cy = box.y + box.height / 2;
   const screens = Math.max(1, Math.round(boundsW / screenW));
@@ -79,8 +88,8 @@ export function snapToCentre(box: Box, screenW: number, boundsW: number, boundsH
   const screenX = index * screenW;
   const centreX = screenX + screenW / 2;
   const centreY = boundsH / 2;
-  const snapX = Math.abs(cx - centreX) <= threshold;
-  const snapY = Math.abs(cy - centreY) <= threshold;
+  const snapX = axis !== "y" && Math.abs(cx - centreX) <= threshold;
+  const snapY = axis !== "x" && Math.abs(cy - centreY) <= threshold;
   return {
     box: {
       ...box,
