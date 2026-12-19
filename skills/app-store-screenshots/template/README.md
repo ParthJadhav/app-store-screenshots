@@ -206,7 +206,7 @@ In the inspector, **Magnifier → Add** places a loupe over the device. Click or
 
 ### Undo and redo
 
-The toolbar arrows, `⌘Z` / `Ctrl+Z` and `⇧⌘Z` / `Ctrl+Shift+Z` (or `Ctrl+Y`) step through the last 50 edits of the session: copy, layouts, element moves, text sizes, backgrounds, fonts, themes, overlays and resets. Rapid changes (typing, dragging a slider) collapse into one step. Switching platform, device, orientation or locale isn't an edit, so it doesn't use up an undo step; undoing an edit takes you back to the deck it was made on. While a text field is focused the shortcuts undo that field's typing instead. History resets on reload.
+The toolbar arrows, `⌘Z` / `Ctrl+Z` and `⇧⌘Z` / `Ctrl+Shift+Z` (or `Ctrl+Y`) step through the last 50 edits of the session: copy, layouts, element moves, text sizes, backgrounds, fonts, themes, overlays and resets. Rapid changes (typing, dragging a slider) collapse into one step. Switching platform, device, orientation or locale leaves history intact. Undo and Redo take you to the screen you edited, even if you switched devices. Restoring deleted or imported screens selects the first one restored. Removing screens selects a neighbour. While a text field is focused the shortcuts undo that field's typing instead. History resets on reload.
 
 ## Customizing
 

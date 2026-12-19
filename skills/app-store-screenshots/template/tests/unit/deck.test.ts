@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { copySlide, updateDeck, updateSlide, withElementTransform, withLocale, withoutElement, withoutLocale } from "../../src/lib/deck";
+import { copySlide, historyScreen, updateDeck, updateSlide, withElementTransform, withLocale, withoutElement, withoutLocale } from "../../src/lib/deck";
 import { DEFAULT_PROJECT } from "../../src/lib/defaults";
 import type { ProjectState, Slide } from "../../src/lib/types";
 
@@ -16,6 +16,32 @@ const project = (slides: Slide[]): ProjectState => ({
   ...DEFAULT_PROJECT,
   device: "iphone",
   slidesByDevice: { ...DEFAULT_PROJECT.slidesByDevice, iphone: slides },
+});
+
+describe("historyScreen", () => {
+  const a = slide("a"), b = slide("b"), c = slide("c");
+
+  it("reveals the changed screen in either direction", () => {
+    const edit = { ...c, inverted: true };
+    expect(historyScreen([a, b, c], [a, b, edit])).toEqual({ id: "c" });
+    expect(historyScreen([a, b, edit], [a, b, c])).toEqual({ id: "c" });
+  });
+
+  it("selects a restored or imported screen, or the closest survivor on removal", () => {
+    expect(historyScreen([a, c], [a, b, c])).toEqual({ id: "b" });
+    expect(historyScreen([a], [a, b, c])).toEqual({ id: "b" });
+    expect(historyScreen([a, b, c], [a, c])).toEqual({ id: "c" });
+    expect(historyScreen([a, b, c], [a])).toEqual({ id: "a" });
+    expect(historyScreen([a], [])).toEqual({ id: null });
+    expect(historyScreen([], [a])).toEqual({ id: "a" });
+  });
+
+  it("keeps selection on reorders, global edits, replacements and no-ops", () => {
+    expect(historyScreen([a, b], [b, a])).toBeNull();
+    expect(historyScreen([a, b], [{ ...a }, { ...b }])).toBeNull();
+    expect(historyScreen([a, b], [c])).toBeNull();
+    expect(historyScreen([a, b], [a, b])).toBeNull();
+  });
 });
 
 describe("updateSlide", () => {

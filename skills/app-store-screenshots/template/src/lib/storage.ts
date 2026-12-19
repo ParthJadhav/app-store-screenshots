@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { STORAGE_KEY } from "./constants";
+import { historyScreen } from "./deck";
 import { DEFAULT_PROJECT } from "./defaults";
 import { normalizeProject } from "./project-schema";
 import type { Device, ProjectState } from "./types";
@@ -93,7 +94,7 @@ function applyUpdater(updater: Updater, prev: ProjectState): ProjectState {
   return typeof updater === "function" ? updater(prev) : updater;
 }
 
-export function useProject() {
+export function useProject(revealScreen: (device: Device, id: string | null) => void) {
   const [state, _setState] = useState<ProjectState>(DEFAULT_PROJECT);
   const [hydrated, setHydrated] = useState(false);
   const [fileReady, setFileReady] = useState(false);
@@ -282,23 +283,27 @@ export function useProject() {
     commit(next);
   }, [commit]);
 
-  const undo = useCallback(() => {
-    const prev = pastRef.current.pop();
-    if (prev === undefined) return;
-    futureRef.current.push(stateRef.current);
-    unsaved.current = true;
-    lastPushAt.current = 0;
-    commit(prev);
-  }, [commit]);
-
-  const redo = useCallback(() => {
-    const next = futureRef.current.pop();
-    if (next === undefined) return;
-    pastRef.current.push(stateRef.current);
+  const step = useCallback((from: ProjectState[], to: ProjectState[]) => {
+    const next = from.pop();
+    if (!next) return;
+    const current = stateRef.current;
+    const { device, orientation, locale } = next;
+    // File loads and language changes can replace every slide. Only local
+    // screen edits give us a specific place to return to.
+    const target = current.locales === next.locales
+      ? historyScreen(current.slidesByDevice[device] ?? [], next.slidesByDevice[device] ?? [])
+      : null;
+    // Carry the edit's view into the reverse step. Otherwise visiting another
+    // device before undo would leave the redone change on a hidden deck.
+    to.push(target ? { ...current, device, orientation, locale } : current);
+    if (target) revealScreen(device, target.id);
     unsaved.current = true;
     lastPushAt.current = 0;
     commit(next);
-  }, [commit]);
+  }, [commit, revealScreen]);
+
+  const undo = useCallback(() => step(pastRef.current, futureRef.current), [step]);
+  const redo = useCallback(() => step(futureRef.current, pastRef.current), [step]);
 
   // Follow the file while idle, so an agent's edit to app-store-screenshots.json
   // (or a save from another tab) shows up without a manual reload.
