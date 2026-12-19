@@ -202,6 +202,7 @@ In the inspector, **Magnifier → Add** places a loupe over the device. Click or
 - **Shift-resize** keeps the starting proportions. Release `Shift` while resizing to adjust width and height independently. Devices and round magnifiers always keep their proportions.
 - **Rotating** with the corner handle turns freely; hold `Shift` for 15° steps.
 - **On a phone or tablet**, tap an element to select it, then drag or resize it. A swipe that starts on an unselected element scrolls the deck instead of moving it. Tap canvas text to edit it.
+- **Align to screen** in the inspector moves the selection box to an edge or centers it on either axis. On a connected canvas it uses the screen under the center of the selection, just like drag guides. Each move takes one Undo.
 - **On a phone held upright**, the inspector is a sheet docked under the canvas, so the canvas stays in view while you edit. Drag the sheet's handle, tap it, or focus it and press `↑`/`↓` to move between put away, about 40 % of the screen, and nearly full height. A phone on its side keeps the scrolling page.
 - **On any touch screen**, sliders and the small reset, delete and **Copy ideas** buttons respond to a finger-sized area around them. They look and sit exactly as they do with a mouse.
 
