@@ -75,15 +75,49 @@ export type GuideSnap = {
   screenX: number;
 };
 
+/**
+ * Where an overlay may sit, as the canvas clamps it: one screen, or the whole
+ * strip on a connected canvas. `offsetX` is the left edge of the element's
+ * screen within those bounds (0 unless connected).
+ */
+export type PlacementBounds = { width: number; height: number; offsetX: number; allowOverflow: boolean };
+
+function screenLeft(box: Box, screenW: number, boundsW: number) {
+  const cx = box.x + box.width / 2;
+  const screens = Math.max(1, Math.round(boundsW / screenW));
+  const index = Math.max(0, Math.min(screens - 1, Math.floor(cx / screenW)));
+  return index * screenW;
+}
+
+export type ScreenAlignment = "left" | "center" | "right" | "top" | "middle" | "bottom";
+
+/** Align the same selection box and screen used by drag guides. Keep the other axis intact. */
+export function alignedToScreen(
+  t: ElementTransform, alignment: ScreenAlignment, screenW: number, bounds: PlacementBounds,
+): ElementTransform {
+  const shown = clampRect({ ...t, x: t.x + bounds.offsetX }, bounds.width, bounds.height, bounds.allowOverflow);
+  const left = screenLeft(shown, screenW, bounds.width);
+  const target = { ...shown };
+  switch (alignment) {
+    case "left": target.x = left; break;
+    case "center": target.x = left + (screenW - shown.width) / 2; break;
+    case "right": target.x = left + screenW - shown.width; break;
+    case "top": target.y = 0; break;
+    case "middle": target.y = (bounds.height - shown.height) / 2; break;
+    case "bottom": target.y = bounds.height - shown.height; break;
+  }
+  const next = clampRect(target, bounds.width, bounds.height, bounds.allowOverflow);
+  if (next.x !== shown.x) return { ...t, x: next.x - bounds.offsetX };
+  if (next.y !== shown.y) return { ...t, y: next.y };
+  return t;
+}
+
 /** Use the screen under the selection centre, even across a connected strip. */
 export function snapToGuides(
   box: Box, screenW: number, boundsW: number, boundsH: number, threshold: number,
   axis: DragAxis = "both", peers: readonly Box[] = [], allowOverflow = false,
 ): GuideSnap {
-  const cx = box.x + box.width / 2;
-  const screens = Math.max(1, Math.round(boundsW / screenW));
-  const index = Math.max(0, Math.min(screens - 1, Math.floor(cx / screenW)));
-  const screenX = index * screenW;
+  const screenX = screenLeft(box, screenW, boundsW);
   const screen = { x: screenX, y: 0, width: screenW, height: boundsH };
   const targets = [screen, ...peers.filter((p) => p.x < screenX + screenW && p.x + p.width > screenX)];
 
@@ -137,7 +171,7 @@ export function nudged(
   t: ElementTransform,
   dx: number,
   dy: number,
-  bounds: { width: number; height: number; offsetX: number; allowOverflow: boolean },
+  bounds: PlacementBounds,
 ): ElementTransform {
   const shown = clampRect({ ...t, x: t.x + bounds.offsetX }, bounds.width, bounds.height, bounds.allowOverflow);
   const next = clampRect({ ...shown, x: shown.x + dx, y: shown.y + dy }, bounds.width, bounds.height, bounds.allowOverflow);

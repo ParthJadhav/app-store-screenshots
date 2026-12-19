@@ -346,6 +346,30 @@ const fixture = (extra = {}) => ({
       assert.equal(images().length, 0, 'no extra undo steps before the turn');
       await page.close();
     });
+    await check('align to screen uses the visible screen and undoes each move once', async () => {
+      const logo = { id: 'logo', src: '', transform: { ...rect, x: 422 + 72, y: 100 } };
+      const slides = [slide('First', { imageElements: [logo] }), slide('Second')];
+      const { page, latest } = await open(fixture({ slidesByDevice: { watchos: slides } }));
+      const button = (name) => page.getByRole('button', { name, exact: true });
+      const undo = button('Undo');
+      await page.locator('main .rnd-editable').filter({ hasText: 'Pick an image' }).click();
+      const controls = page.getByRole('group', { name: 'Align to screen' });
+      assert.equal(await controls.getByRole('button').count(), 6);
+      await button('Center horizontally on screen').click();
+      await button('Align bottom edge to screen').click();
+      await button('Align bottom edge to screen').click();
+      const saved = () => latest().slidesByDevice.watchos[0].imageElements[0].transform;
+      await pause(750);
+      assert.deepEqual(saved(), { ...rect, x: 422 + 131, y: 424 });
+      await undo.click();
+      await pause(750);
+      assert.deepEqual(saved(), { ...logo.transform, x: 422 + 131 });
+      await undo.click();
+      await pause(750);
+      assert.deepEqual(saved(), logo.transform);
+      assert.ok(await undo.isDisabled());
+      await page.close();
+    });
     await check('canvas layer shortcuts step, jump, undo individually and leave text fields alone', async () => {
       const { page, latest } = await open(fixture({ slidesByDevice: { watchos: [slide('Layers', { layout: 'hero' })] } }));
       await page.getByRole('button', { name: 'Image', exact: true }).click();

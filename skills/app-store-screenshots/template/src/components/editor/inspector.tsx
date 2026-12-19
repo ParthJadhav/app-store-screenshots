@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import type { ScreenAlignment } from "@/lib/placement";
 import { Lightbulb, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -43,6 +44,7 @@ type Props = {
   /** Patch computed from the slide's latest state (safe after async work). */
   onUpdate: (update: (slide: Slide) => Partial<Slide>) => void;
   onSelectElement: (id: ElementId | null) => void;
+  onAlignElement: (id: ElementId, direction: ScreenAlignment) => void;
   onDuplicateElement: (id: ElementId) => void;
   /** Inside the phone sheet, whose handle already carries the title. */
   embedded?: boolean;
@@ -61,6 +63,7 @@ export function Inspector({
   onChange,
   onUpdate,
   onSelectElement,
+  onAlignElement,
   onDuplicateElement,
   embedded,
 }: Props) {
@@ -255,6 +258,7 @@ export function Inspector({
             onChange={onChange}
             onUpdate={onUpdate}
             onSelectElement={onSelectElement}
+            onAlignElement={onAlignElement}
             onDuplicateElement={onDuplicateElement}
           />
         )}

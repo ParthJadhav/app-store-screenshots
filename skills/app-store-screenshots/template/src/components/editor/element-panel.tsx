@@ -1,7 +1,14 @@
 "use client";
 import * as React from "react";
+import type { ScreenAlignment } from "@/lib/placement";
 import {
   AlignCenter,
+  AlignHorizontalJustifyStart,
+  AlignHorizontalJustifyCenter,
+  AlignHorizontalJustifyEnd,
+  AlignVerticalJustifyStart,
+  AlignVerticalJustifyCenter,
+  AlignVerticalJustifyEnd,
   AlignLeft,
   AlignRight,
   ArrowDownToLine,
@@ -33,6 +40,15 @@ const ELEMENT_LABEL: Record<BuiltInElementId, string> = {
   callout: "Magnifier",
 };
 
+const ALIGNMENTS = [
+  ["left", "Align left edge to screen", AlignHorizontalJustifyStart],
+  ["center", "Center horizontally on screen", AlignHorizontalJustifyCenter],
+  ["right", "Align right edge to screen", AlignHorizontalJustifyEnd],
+  ["top", "Align top edge to screen", AlignVerticalJustifyStart],
+  ["middle", "Center vertically on screen", AlignVerticalJustifyCenter],
+  ["bottom", "Align bottom edge to screen", AlignVerticalJustifyEnd],
+] as const;
+
 export function ActiveElementPanel({
   activeId,
   transform,
@@ -41,6 +57,7 @@ export function ActiveElementPanel({
   locale,
   canvas,
   defaultTextColor,
+  onAlign,
   onRotate,
   onReorder,
   onDuplicate,
@@ -58,6 +75,7 @@ export function ActiveElementPanel({
   locale: string;
   canvas: { cW: number; cH: number };
   defaultTextColor: string;
+  onAlign: (direction: ScreenAlignment) => void;
   onRotate: (rotation: number) => void;
   onReorder: (dir: "front" | "back" | "up" | "down") => void;
   /** Present for overlays, which can be copied; the layout's own elements exist once. */
@@ -127,6 +145,17 @@ export function ActiveElementPanel({
       {imageElement && (
         <ImageElementPanel element={imageElement} onPatch={onImagePatch} onSourceChange={onImageSource} />
       )}
+
+      <div className="stack-1" role="group" aria-label="Align to screen">
+        <span className="text-xs text-muted-foreground">Align to screen</span>
+        <div className="grid grid-cols-6 gap-1">
+          {ALIGNMENTS.map(([direction, title, Icon]) => (
+            <LayerButton key={direction} disabled={!engaged} onClick={() => onAlign(direction)} label={title}>
+              <Icon className="h-3.5 w-3.5" />
+            </LayerButton>
+          ))}
+        </div>
+      </div>
 
       <div className="stack-1">
         <div className="flex items-center justify-between">

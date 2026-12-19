@@ -4,18 +4,11 @@ import { nid } from "./defaults";
 import { canvasSize } from "./devices";
 import { imageElementKey, isImageElementId, isTextElementId, textElementKey, toImageElementId, toTextElementId } from "./elements";
 import { elementRects, elementZ } from "./layouts";
-import { clampRect } from "./placement";
+import { clampRect, type PlacementBounds } from "./placement";
 import { isRecord } from "./utils";
 import type { BuiltInElementId, Device, ElementId, ElementTransform, ImageElement, Orientation, ProjectState, Slide, TextElement } from "./types";
 
 type Canvas = { cW: number; cH: number };
-
-/**
- * Where an overlay may sit, as the canvas clamps it: one screen, or the whole
- * strip on a connected canvas. `offsetX` is the left edge of the element's
- * screen within those bounds (0 unless connected).
- */
-export type PlacementBounds = { width: number; height: number; offsetX: number; allowOverflow: boolean };
 
 /** The bounds for an element on the open deck's screen at `index`. */
 export function placementBounds(state: ProjectState, index: number, allowOverflow: boolean): PlacementBounds {

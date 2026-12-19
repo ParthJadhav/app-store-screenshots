@@ -6,13 +6,13 @@ import { DEFAULT_SCREENSHOT_FONT_ID, IMPORTED_FONT_FAMILY, hasTheme, screenshotF
 import { copySlide, updateDeck, updateSlide as updateSlideIn, withLocale, withoutElement, withoutLocale, withElementTransform } from "@/lib/deck";
 import { newSlide } from "@/lib/defaults";
 import { DEVICES, canvasSize, deviceForOrientation, validOrientation } from "@/lib/devices";
-import { ELEMENT_CLIPBOARD_TYPE, copyElement, duplicateElement, isCopyable, parseElement, pasteElement, placementBounds, restack, serializeElement, type CopiedElement, type PlacementBounds } from "@/lib/element-edits";
+import { ELEMENT_CLIPBOARD_TYPE, copyElement, duplicateElement, isCopyable, parseElement, pasteElement, placementBounds, restack, serializeElement, type CopiedElement } from "@/lib/element-edits";
 import { preloadPaths } from "@/lib/export-assets";
 import { setFrameAssets, type FrameFile, type MeasuredFrame } from "@/lib/frame-assets";
 import { preloadImages, useImageCache } from "@/lib/image-cache";
 import { getElementTransform, isFeatureGraphic } from "@/lib/layouts";
 import { localeName, pickText, writeLocalized } from "@/lib/locale";
-import { canLeaveScreen, nudgeStep, nudged } from "@/lib/placement";
+import { alignedToScreen, canLeaveScreen, nudgeStep, nudged, type PlacementBounds, type ScreenAlignment } from "@/lib/placement";
 import { useProject } from "@/lib/storage";
 import { usePhoneLayout } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
@@ -410,18 +410,22 @@ export function ScreenshotEditor() {
     };
   }, [currentSlideId, exportRunningRef, pasteCopiedElement, placeImage]);
 
-  // Arrow keys move the selected element by about one preview pixel (ten with Shift).
-  const nudgeElement = React.useCallback((slideId: string, elementId: ElementId, dx: number, dy: number) => {
+  const moveElement = React.useCallback((
+    slideId: string, elementId: ElementId, move: ScreenAlignment | { dx: number; dy: number },
+  ) => {
     setState((prev) => {
       const slides = prev.slidesByDevice[prev.device] || [];
       const index = slides.findIndex((slide) => slide.id === slideId);
       const slide = slides[index];
       const current = slide && getElementTransform(slide, prev.device, prev.orientation, elementId);
       if (!slide || !current) return prev;
-      const next = nudged(current, dx, dy, placementBounds(prev, index, canLeaveScreen(elementId, prev.connectedCanvas)));
+      const bounds = placementBounds(prev, index, canLeaveScreen(elementId, prev.connectedCanvas));
+      const next = typeof move === "string"
+        ? alignedToScreen(current, move, canvasSize(prev.device, prev.orientation).cW, bounds)
+        : nudged(current, move.dx, move.dy, bounds);
       if (next.x === current.x && next.y === current.y) return prev;
       return updateSlideIn(prev, slideId, (s) => withElementTransform(s, elementId, next));
-    }, { editKey: JSON.stringify(["nudge", slideId, elementId]) });
+    }, typeof move === "string" ? { coalesce: false } : { editKey: JSON.stringify(["nudge", slideId, elementId]) });
   }, [setState]);
 
   React.useEffect(() => {
@@ -476,7 +480,7 @@ export function ScreenshotEditor() {
         const step = nudgeStep(canvasSize(state.device, state.orientation).cW, e.shiftKey);
         const dx = e.key === "ArrowLeft" ? -step : e.key === "ArrowRight" ? step : 0;
         const dy = e.key === "ArrowUp" ? -step : e.key === "ArrowDown" ? step : 0;
-        nudgeElement(selected.slideId, selected.elementId, dx, dy);
+        moveElement(selected.slideId, selected.elementId, { dx, dy });
         return;
       }
       const idx = activeSlide ? currentSlides.findIndex((s) => s.id === activeSlide.id) : -1;
@@ -507,7 +511,7 @@ export function ScreenshotEditor() {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [activeSlide, currentSlides, setActiveSlideId, setSelectedElement, duplicateSlide, duplicateSelectedElement, deleteSlide, selectedElement, removeElement, nudgeElement, setState, state.device, state.orientation, exportRunningRef, undo, redo]);
+  }, [activeSlide, currentSlides, setActiveSlideId, setSelectedElement, duplicateSlide, duplicateSelectedElement, deleteSlide, selectedElement, removeElement, moveElement, setState, state.device, state.orientation, exportRunningRef, undo, redo]);
 
   // The toolbar is memoised: these stay the same functions between edits, so
   // typing on the canvas doesn't re-render its menus.
@@ -710,6 +714,7 @@ export function ScreenshotEditor() {
                 { coalesce: patch.layout === undefined && patch.layoutZ === undefined })}
               onUpdate={(update) => updateSlide(activeSlide.id, update)}
               onRemoveElement={removeElement}
+              onAlignElement={(id, direction) => moveElement(activeSlide.id, id, direction)}
               onDuplicateElement={duplicateSelectedElement}
               onSelectElement={(elementId) =>
                 setSelectedElement(

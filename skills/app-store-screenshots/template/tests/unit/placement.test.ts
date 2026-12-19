@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canLeaveScreen, clampRect, dragAxis, movedEnough, normalizeRotation, nudgeStep, nudged, snapRotation, snapToGuides } from "../../src/lib/placement";
+import { alignedToScreen, canLeaveScreen, clampRect, dragAxis, movedEnough, normalizeRotation, nudgeStep, nudged, snapRotation, snapToGuides } from "../../src/lib/placement";
 
 it("measures drag and resize jitter at the displayed scale", () => {
   for (const scale of [0.2, 0.5, 1, 2]) {
@@ -162,5 +162,33 @@ describe("canLeaveScreen", () => {
     expect(canLeaveScreen("caption", false)).toBe(false);
     expect(canLeaveScreen("text:a", false)).toBe(false);
     expect(canLeaveScreen("image:a", true)).toBe(true);
+  });
+});
+
+describe("align selection to screen", () => {
+  const bounds = { width: 422, height: 514, offsetX: 0, allowOverflow: false };
+  const layer = { x: 43, y: 27, width: 161, height: 91, rotation: -16, zIndex: 8 };
+
+  it("moves only the requested axis and centers odd sizes exactly", () => {
+    for (const [direction, patch] of [
+      ["left", { x: 0 }], ["center", { x: 130.5 }], ["right", { x: 261 }],
+      ["top", { y: 0 }], ["middle", { y: 211.5 }], ["bottom", { y: 423 }],
+    ] as const) {
+      const result = alignedToScreen(layer, direction, 422, bounds);
+      expect(result).toEqual({ ...layer, ...patch });
+      expect(alignedToScreen(result, direction, 422, bounds)).toBe(result);
+    }
+  });
+
+  it("targets the screen under the middle of a straddling layer in either direction", () => {
+    const strip = { ...bounds, width: 1266, offsetX: 422, allowOverflow: true };
+    expect(alignedToScreen({ ...layer, x: -100 }, "center", 422, strip).x).toBe(-291.5);
+    expect(alignedToScreen({ ...layer, x: 360 }, "left", 422, strip).x).toBe(422);
+  });
+
+  it("leaves a clipped default alone when its displayed edge is already aligned", () => {
+    const clipped = { ...layer, x: -40 };
+    expect(alignedToScreen(clipped, "left", 422, bounds)).toBe(clipped);
+    expect(alignedToScreen(clipped, "top", 422, bounds)).toEqual({ ...clipped, y: 0 });
   });
 });

@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import type { ScreenAlignment } from "@/lib/placement";
 import { ImagePlus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -39,6 +40,7 @@ export function ElementTransformControls({
   onChange,
   onUpdate,
   onSelectElement,
+  onAlignElement,
   onDuplicateElement,
 }: {
   slide: Slide;
@@ -50,6 +52,7 @@ export function ElementTransformControls({
   onChange: (patch: Partial<Slide>) => void;
   onUpdate: (update: (slide: Slide) => Partial<Slide>) => void;
   onSelectElement: (id: ElementId | null) => void;
+  onAlignElement: (id: ElementId, direction: ScreenAlignment) => void;
   onDuplicateElement: (id: ElementId) => void;
 }) {
   const present = presentElements(slide, device, orientation);
@@ -236,8 +239,8 @@ export function ElementTransformControls({
         </div>
         <p className="text-xs text-muted-foreground">
           {activeId
-            ? "Fine-tune the selected element's rotation and stacking."
-            : "Click an element on the canvas to fine-tune its rotation and stacking."}
+            ? "Align, rotate or reorder the selected element."
+            : "Select an element on the canvas to align, rotate or reorder it."}
         </p>
       </div>
 
@@ -251,6 +254,7 @@ export function ElementTransformControls({
           locale={locale}
           canvas={{ cW, cH }}
           defaultTextColor={defaultTextColor}
+          onAlign={(direction) => onAlignElement(activeId, direction)}
           onRotate={(rotation) => patchElement(activeId, { rotation })}
           onReorder={(dir) => {
             const patch = restack(slide, device, orientation, activeId, dir);
