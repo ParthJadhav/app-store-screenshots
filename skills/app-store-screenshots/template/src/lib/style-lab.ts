@@ -304,7 +304,7 @@ function restyleSlide(slide: Slide, index: number, look: Look, locks: Locks, rea
     if (!restylable(layout)) layout = slide.layout;
     // Fresh layout = fresh default placement, so the look reads as designed.
     const { caption: _c, device: _d, deviceSecondary: _s, callout: _m, ...kept } = slide.transforms || {};
-    next = { ...next, layout, transforms: Object.keys(kept).length ? kept : undefined };
+    next = { ...next, layout, layoutZ: undefined, transforms: Object.keys(kept).length ? kept : undefined };
   }
   return next;
 }

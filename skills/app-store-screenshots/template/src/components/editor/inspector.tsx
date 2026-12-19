@@ -118,6 +118,7 @@ export function Inspector({
               onChange({
                 layout: next,
                 transforms: undefined,
+                layoutZ: undefined,
                 screenshotSecondary:
                   next === "two-devices" && !companion
                     ? slide.screenshotSecondary || slide.screenshot
@@ -224,6 +225,7 @@ export function Inspector({
               onChange({
                 layout: pair ? "two-devices" : DEVICES[device].newSlideLayout,
                 transforms: undefined,
+                layoutZ: undefined,
               });
               onSelectElement(drawn.device ? "deviceSecondary" : "device");
             }}>
