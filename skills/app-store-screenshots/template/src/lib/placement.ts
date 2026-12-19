@@ -65,7 +65,7 @@ export function dragAxis(previous: DragAxis, shift: boolean, dx: number, dy: num
   return Math.abs(dx) >= Math.abs(dy) ? "x" : "y";
 }
 
-export type CentreSnap = {
+export type GuideSnap = {
   box: Box;
   /** Canvas x of the vertical guide the box snapped to, if any. */
   guideX: number | null;
@@ -75,30 +75,51 @@ export type CentreSnap = {
   screenX: number;
 };
 
-/**
- * Pull a box whose centre is within `threshold` of the centre of the screen it
- * is over (horizontally) or of the canvas (vertically) onto that centre line.
- * A connected canvas is a row of `screenW`-wide screens, `boundsW` in total.
- */
-export function snapToCentre(box: Box, screenW: number, boundsW: number, boundsH: number, threshold: number, axis: DragAxis = "both"): CentreSnap {
+/** Use the screen under the selection centre, even across a connected strip. */
+export function snapToGuides(
+  box: Box, screenW: number, boundsW: number, boundsH: number, threshold: number,
+  axis: DragAxis = "both", peers: readonly Box[] = [], allowOverflow = false,
+): GuideSnap {
   const cx = box.x + box.width / 2;
-  const cy = box.y + box.height / 2;
   const screens = Math.max(1, Math.round(boundsW / screenW));
   const index = Math.max(0, Math.min(screens - 1, Math.floor(cx / screenW)));
   const screenX = index * screenW;
-  const centreX = screenX + screenW / 2;
-  const centreY = boundsH / 2;
-  const snapX = axis !== "y" && Math.abs(cx - centreX) <= threshold;
-  const snapY = axis !== "x" && Math.abs(cy - centreY) <= threshold;
+  const screen = { x: screenX, y: 0, width: screenW, height: boundsH };
+  const targets = [screen, ...peers.filter((p) => p.x < screenX + screenW && p.x + p.width > screenX)];
+
+  function align(key: "x" | "y") {
+    const start = box[key];
+    let position = start;
+    let guide: number | null = null;
+    if (axis !== "both" && axis !== key) return { position, guide };
+    const size = key === "x" ? "width" : "height";
+    let distance = Infinity;
+    function consider(line: number, offset: number) {
+      if (line < screen[key] || line > screen[key] + screen[size]) return;
+      const next = line - offset;
+      const delta = Math.abs(next - start);
+      // Screen wins ties. Skip alignments the bounds would undo on release.
+      if (delta > threshold || delta >= distance) return;
+      if (clampRect({ ...box, [key]: next }, boundsW, boundsH, allowOverflow)[key] !== next) return;
+      position = next;
+      guide = line;
+      distance = delta;
+    }
+    for (const target of targets) {
+      consider(target[key] + target[size] / 2, box[size] / 2);
+      for (const edge of [target[key], target[key] + target[size]]) {
+        consider(edge, 0);
+        consider(edge, box[size]);
+      }
+    }
+    return { position, guide };
+  }
+
+  const x = align("x");
+  const y = align("y");
   return {
-    box: {
-      ...box,
-      x: snapX ? centreX - box.width / 2 : box.x,
-      y: snapY ? centreY - box.height / 2 : box.y,
-    },
-    guideX: snapX ? centreX : null,
-    guideY: snapY ? centreY : null,
-    screenX,
+    box: { ...box, x: x.position, y: y.position },
+    guideX: x.guide, guideY: y.guide, screenX,
   };
 }
 

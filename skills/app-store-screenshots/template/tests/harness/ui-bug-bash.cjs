@@ -336,6 +336,40 @@ const fixture = (extra = {}) => ({
       assert.equal(saved.transforms, undefined);
       await page.close();
     });
+    await check('drag guides align layer edges before release, across screens and in one undo', async () => {
+      for (const connectedCanvas of [false, true]) {
+        const logo = { id: 'logo', src: '', transform: { ...rect, x: 259, y: 390, width: 80, height: 54 } };
+        const title = { id: 'title', text: { en: 'Align here' }, transform: { ...rect, x: 85.25, y: 65.5, width: 110, height: 68 } };
+        const first = slide('First', { imageElements: [logo], textElements: connectedCanvas ? [] : [title] });
+        const slides = connectedCanvas ? [first, slide('Next', { textElements: [title] })] : [first];
+        const { page, latest } = await open(fixture({ connectedCanvas, slidesByDevice: { watchos: slides } }));
+        const layer = page.locator('main .rnd-editable').filter({ hasText: 'Pick an image' });
+        const peer = await page.locator('main .rnd-editable').filter({ hasText: 'Align here' }).boundingBox();
+        const start = await layer.boundingBox();
+        await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+        await page.mouse.down();
+        const x = peer.x + start.width / 2, y = peer.y + peer.height + start.height / 2;
+        await page.keyboard.down('Alt');
+        await page.mouse.move(x + 4, y + 4, { steps: 9 });
+        assert.equal(await page.locator('[data-snap-guide]').count(), 0);
+        await page.keyboard.up('Alt');
+        await page.mouse.move(x + 3, y + 3);
+        await page.locator('[data-snap-guide="x"]').waitFor({ timeout: 1500 });
+        assert.equal(await page.locator('[data-snap-guide="y"]').count(), 1);
+        const preview = await layer.boundingBox();
+        assert.ok(Math.abs(preview.x - peer.x) < 0.1 && Math.abs(preview.y - peer.y - peer.height) < 0.1);
+        await page.mouse.up();
+        await pause(750);
+        assert.equal(await page.locator('[data-snap-guide]').count(), 0);
+        const saved = latest().slidesByDevice.watchos[0].imageElements[0].transform;
+        assert.equal(saved.x, title.transform.x + (connectedCanvas ? 422 : 0));
+        assert.equal(saved.y, title.transform.y + title.transform.height);
+        await page.keyboard.press('ControlOrMeta+z');
+        await pause(750);
+        assert.deepEqual(latest().slidesByDevice.watchos[0].imageElements[0].transform, logo.transform);
+        await page.close();
+      }
+    });
     await check('Shift locks a canvas drag to one axis without snapping the other', async () => {
       // Two pixels off the middle, close enough to snap on an unconstrained drag.
       const logo = { id: 'logo', src: '', transform: { ...rect, x: 133 } };

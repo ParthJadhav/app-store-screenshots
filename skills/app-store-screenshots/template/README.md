@@ -196,7 +196,7 @@ In the inspector, **Magnifier → Add** places a loupe over the device. Click or
 - **Find a screen** with the search button beside **Screens**, or press `⌘K` / `Ctrl+K` outside a text field. Search the open deck and other edited decks by device, layout, headline, label or text overlay in the current language. Type `3` for the third screen or `watch #3` for the third Apple Watch screen. Use the arrow keys and Enter to jump, or Escape to stay put. Each device remembers its last screen until you reload.
 - **Zoom** with the buttons at the bottom right, `Ctrl`/`⌘` + scroll, a trackpad pinch, or a two-finger pinch on a touch screen. The canvas zooms around the pointer, from a quarter of the fitted size up to 4×.
 - **Arrow keys** move the selected element by about one preview pixel, or ten with `Shift`. With nothing selected (`Esc` deselects), `↑`/`↓` or `j`/`k` change screen.
-- **Dragging** snaps an element's centre to the centre line of the screen it is over, and to the vertical middle of the canvas; a pink guide shows the line. Hold `Alt` to place it freely.
+- **Dragging** lines up the selection with the edges and centres of the screen and nearby layers. Pink guides show where it will land. On a connected canvas, the screen under the selection's centre supplies the guides. Hold `Alt` to place it freely.
 - **Shift-drag** locks movement to the first horizontal or vertical direction. Hold `Alt` too to skip snapping on that axis.
 - **Shift-resize** keeps the starting proportions. Release `Shift` while resizing to adjust width and height independently. Devices and round magnifiers always keep their proportions.
 - **Rotating** with the corner handle turns freely; hold `Shift` for 15° steps.
