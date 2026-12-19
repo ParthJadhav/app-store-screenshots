@@ -6,7 +6,7 @@ import type { Rect } from "@/lib/layouts";
 import { clampRect, dragAxis, type DragAxis, movedEnough, normalizeRotation, snapRotation, snapToGuides, type Box } from "@/lib/placement";
 import type { ElementTransform } from "@/lib/types";
 import { useCoarsePointer } from "@/lib/use-media-query";
-import { EDITABLE_TEXT_SELECTOR } from "./editable-text";
+import { TEXT_DRAG_CANCEL_SELECTOR } from "./editable-text";
 
 type Props = {
   rect: Rect;
@@ -15,6 +15,7 @@ type Props = {
   /** Width of one screen, for alignment guides. Bounds are a row of these on a connected canvas. */
   screenW: number;
   editable?: boolean;
+  textLayer?: boolean;
   previewScale: number;
   onChange: (t: ElementTransform) => void;
   children: React.ReactNode;
@@ -65,6 +66,7 @@ export function Movable({
   boundsH,
   screenW,
   editable,
+  textLayer,
   previewScale,
   onChange,
   children,
@@ -191,13 +193,15 @@ export function Movable({
   return (
     <>
       <Rnd
-        // A press on a control or on canvas text is never a drag: the control
-        // acts, the text takes the caret (and, on touch, the keyboard).
-        cancel={`.rnd-delete-handle, .rnd-rotate-handle, ${EDITABLE_TEXT_SELECTOR}`}
+        // Leave controls, touch editing and text selection to the browser.
+        cancel={`.rnd-delete-handle, .rnd-rotate-handle, ${TEXT_DRAG_CANCEL_SELECTOR}`}
         bounds={allowOverflow ? undefined : "parent"}
         // react-rnd ignores a press made with Alt, Shift, Ctrl or ⌘ held unless
         // told otherwise, and Alt + drag is how an element is placed freely.
         allowAnyClick
+        // Rnd clears ranges a frame after mouseup, which can erase the word
+        // selected by a fast double-click. Text drags clear their own range.
+        enableUserSelectHack={!textLayer}
         scale={previewScale}
         dragAxis={axis}
         lockAspectRatio={lockAspectRatio || resizeShift === true}
@@ -219,6 +223,13 @@ export function Movable({
           if (!dragged.current) {
             if (!movedEnough(d.x - display.x, d.y - display.y, previewScale)) return;
             dragged.current = true;
+            // A press places the native caret. Only blur once a drag is
+            // deliberate, so clicks and small wobbles still edit in place.
+            const focused = document.activeElement;
+            if (focused instanceof HTMLElement && focused.isContentEditable && d.node.contains(focused)) {
+              focused.blur();
+              window.getSelection()?.removeAllRanges();
+            }
             peers.current = siblingBoxes(d.node);
           }
           const direction = dragAxis(axis, e.shiftKey, d.x - display.x, d.y - display.y);

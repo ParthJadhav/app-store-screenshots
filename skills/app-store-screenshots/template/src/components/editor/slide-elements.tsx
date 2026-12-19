@@ -196,6 +196,7 @@ export const SlideElements = React.memo(function SlideElements({
     );
     return (
       <Movable
+        textLayer
         rect={toGlobal(captionRect)}
         boundsW={boundsW}
         boundsH={boundsH}
@@ -320,6 +321,7 @@ export const SlideElements = React.memo(function SlideElements({
     return (
       <Movable
         key={textElement.id}
+        textLayer
         rect={toGlobal(rect)}
         boundsW={boundsW}
         boundsH={boundsH}
