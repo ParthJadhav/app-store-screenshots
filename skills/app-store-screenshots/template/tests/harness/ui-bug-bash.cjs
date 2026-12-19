@@ -1161,6 +1161,47 @@ const fixture = (extra = {}) => ({
       assert.equal(await page.getByRole('combobox', { name: 'Locale', exact: true }).count(), 1);
       await page.close();
     });
+    await check('file drops stay in the editor and place an image on the pointed screen', async () => {
+      const { page, latest } = await open();
+      const initialURL = page.url();
+      const canvas = page.locator('[data-editor-canvas]');
+      const drop = (target, file = true) => target.evaluate(async (el, file) => {
+        const dataTransfer = new DataTransfer();
+        if (file) {
+          const source = document.createElement('canvas');
+          source.width = 120;
+          source.height = 60;
+          const blob = await new Promise((resolve) => source.toBlob(resolve));
+          dataTransfer.items.add(new File([blob], 'drop.png', { type: 'image/png' }));
+        } else dataTransfer.setData('text/plain', 'native text drag');
+        const bounds = el.getBoundingClientRect();
+        const fire = (type) => !el.dispatchEvent(new DragEvent(type, {
+          dataTransfer, bubbles: true, cancelable: true,
+          clientX: bounds.left + bounds.width * 0.45, clientY: bounds.top + bounds.height * 0.6,
+        }));
+        return [fire('dragover'), fire('drop')];
+      }, file);
+      assert.deepEqual(await drop(page.locator('main')), [true, true]);
+      assert.deepEqual(await drop(page.locator('aside').first()), [true, true]);
+      assert.deepEqual(await drop(canvas, false), [false, false]);
+      assert.equal(page.url(), initialURL);
+      const upload = page.waitForResponse('**/api/upload');
+      assert.deepEqual(await drop(canvas), [true, true]);
+      assert.equal((await upload).status(), 200);
+      await page.locator('main .rnd-selected').waitFor();
+      await pause(800);
+      const deck = () => latest().slidesByDevice.watchos;
+      assert.equal(deck()[0].imageElements?.length ?? 0, 0);
+      assert.equal(deck()[1].imageElements.length, 1);
+      const [{ transform, src }] = deck()[1].imageElements;
+      assert.ok(src.startsWith('/screenshots/uploaded/'));
+      assert.ok(Math.abs(transform.x + transform.width / 2 - 422 * 0.35) < 3, JSON.stringify(transform));
+      assert.equal(transform.width / transform.height, 2);
+      await page.getByRole('button', { name: 'Undo', exact: true }).click();
+      await pause(800);
+      assert.equal(deck()[1].imageElements?.length ?? 0, 0);
+      await page.close();
+    });
     await check('clipboard PNG becomes an undoable image layer only on its original screen', async () => {
       const { page, latest } = await open();
       const images = () => latest().slidesByDevice.watchos.flatMap((s) => s.imageElements || []);

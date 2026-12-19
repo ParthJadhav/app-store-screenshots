@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import { Maximize2, ZoomIn, ZoomOut } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { DEVICES, canvasSize, centredCrop, creativeSpec, isCreative } from "@/lib/devices";
 import { layoutLabel } from "@/lib/layouts";
@@ -30,6 +31,7 @@ type Props = {
   connectedCanvas: boolean;
   scene?: Scene;
   selectedElement: SelectedElement | null;
+  onDropImage: (file: File, slideId: string, point: { x: number; y: number }) => void;
   onActiveSlideChange: (id: string) => void;
   onLabelChange: (slideId: string, v: string) => void;
   onHeadlineChange: (slideId: string, v: string) => void;
@@ -60,6 +62,7 @@ export function PreviewStage({
   scene,
   selectedElement,
   onActiveSlideChange,
+  onDropImage,
   onLabelChange,
   onHeadlineChange,
   onTextElementTextChange,
@@ -71,6 +74,7 @@ export function PreviewStage({
   const scrollerRef = React.useRef<HTMLDivElement>(null);
   const canvasRef = React.useRef<HTMLDivElement>(null);
   const suppressNextActiveScreenPanRef = React.useRef(false);
+  const [dropIndex, setDropIndex] = React.useState<number | null>(null);
   const [fitScale, setFitScale] = React.useState(0.2);
   const [zoom, setZoom] = React.useState(1);
   // Stage padding around the deck: roomy on desktop, tight on phones where
@@ -226,6 +230,15 @@ export function PreviewStage({
     [onActiveSlideChange],
   );
 
+  function dropTarget(event: React.DragEvent<HTMLDivElement>) {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = (event.clientX - rect.left) / scale;
+    const y = (event.clientY - rect.top) / scale;
+    const index = Math.floor(x / cW);
+    if (!slides[index] || y < 0 || y >= cH) return null;
+    return { index, x: x - index * cW, y };
+  }
+
   // Stable while its handlers are, so memoised screens skip re-rendering.
   const edit = React.useMemo(
     () => ({
@@ -248,6 +261,28 @@ export function PreviewStage({
       <div ref={scrollerRef} className="flex h-full w-full overflow-auto" style={{ padding: pad }}>
         <div
           ref={canvasRef}
+          data-editor-canvas
+          onDragOver={(event) => {
+            if (!event.dataTransfer.types.includes("Files")) return;
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "copy";
+            setDropIndex(dropTarget(event)?.index ?? null);
+          }}
+          onDragLeave={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDropIndex(null);
+          }}
+          onDrop={(event) => {
+            setDropIndex(null);
+            const files = event.dataTransfer.files;
+            if (!files.length) return;
+            event.preventDefault();
+            if (files.length !== 1) return void toast.error("Drop one image at a time");
+            const target = dropTarget(event);
+            if (!target) return;
+            const slideId = slides[target.index].id;
+            handleCanvasActiveSlideChange(slideId);
+            onDropImage(files[0], slideId, target);
+          }}
           style={{
             margin: "auto",
             width: totalW * scale,
@@ -284,6 +319,14 @@ export function PreviewStage({
               edit={edit}
             />
           </div>
+          {dropIndex !== null && (
+            <div
+              className="pointer-events-none absolute inset-y-0 z-10 grid place-items-center bg-primary/10 ring-2 ring-inset ring-primary"
+              style={{ left: dropIndex * cW * scale, width: cW * scale }}
+            >
+              <span className="rounded-md bg-background px-3 py-2 text-sm shadow">Drop to add image layer</span>
+            </div>
+          )}
         </div>
       </div>
 
