@@ -29,13 +29,16 @@ import { TranslationReview } from "./translation-review";
 import { useDeckExport } from "./use-deck-export";
 
 export function ScreenshotEditor() {
-  const { state, setState, hydrated, savedAt, saveError, retrySave, conflict, resolveConflict, diskLoads, reset, resetDevice, undo, redo, canUndo, canRedo } = useProject();
   // Keep each deck's place for this session, including when Undo changes devices.
   const [activeIds, setActiveIds] = React.useState<Partial<Record<Device, string | null>>>({});
+  const revealScreen = React.useCallback((device: Device, id: string | null) => {
+    setActiveIds((prev) => prev[device] === id ? prev : { ...prev, [device]: id });
+  }, []);
+  const { state, setState, hydrated, savedAt, saveError, retrySave, conflict, resolveConflict, diskLoads, reset, resetDevice, undo, redo, canUndo, canRedo } = useProject(revealScreen);
   const activeSlideId = activeIds[state.device] ?? null;
   const setActiveSlideId = React.useCallback((id: string | null) => {
-    setActiveIds((prev) => prev[state.device] === id ? prev : { ...prev, [state.device]: id });
-  }, [state.device]);
+    revealScreen(state.device, id);
+  }, [revealScreen, state.device]);
   // Screen and element IDs are unique within a deck only.
   const [selectedElement, setSelection] = React.useState<(SelectedElement & { device: Device }) | null>(null);
   const setSelectedElement = React.useCallback((element: SelectedElement | null) => {
@@ -183,7 +186,9 @@ export function ScreenshotEditor() {
   );
 
   function appendScreens(added: Slide[]) {
-    setState((prev) => updateDeck(prev, state.device, (slides) => [...slides, ...added]), { coalesce: false });
+    setState((prev) => updateDeck(prev, state.device, (slides) => [...slides, ...added]), {
+      coalesce: false, beforeInsert: latestActiveSlideId.current,
+    });
     setActiveSlideId(added[0].id);
   }
 
@@ -220,7 +225,7 @@ export function ScreenshotEditor() {
         const copy = copySlide(slides[idx]);
         newId = copy.id;
         return [...slides.slice(0, idx + 1), copy, ...slides.slice(idx + 1)];
-      }), { coalesce: false });
+      }), { coalesce: false, beforeInsert: latestActiveSlideId.current });
       if (newId) setActiveSlideId(newId);
     },
     [setState, setActiveSlideId],
@@ -620,7 +625,7 @@ export function ScreenshotEditor() {
                 onOpenChange={setFinderOpen}
                 onSelect={(device, id) => {
                   setSelectedElement(null);
-                  setActiveIds((prev) => ({ ...prev, [device]: id }));
+                  revealScreen(device, id);
                   if (device !== state.device) toolbarActions.setDevice(device);
                 }}
               />
