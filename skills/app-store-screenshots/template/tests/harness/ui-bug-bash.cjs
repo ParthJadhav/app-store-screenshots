@@ -370,6 +370,67 @@ const fixture = (extra = {}) => ({
       assert.equal(saved.transforms, undefined);
       await page.close();
     });
+    await check('canvas text drags by its letters, then clicks and selects text in place', async () => {
+      const overlay = { id: 'badge', text: { en: 'Badge' }, transform: { ...rect, y: 370 }, fontSize: 26 };
+      const { page, latest } = await open(fixture({ slidesByDevice: {
+        watchos: [slide('Headline', { textElements: [overlay] })],
+      } }));
+      const field = (name) => page.locator('main').getByRole('textbox', { name: new RegExp('^' + name + '(,|$)') });
+      const point = (locator, index) => locator.evaluate((el, i) => {
+        const range = document.createRange();
+        range.setStart(el.firstChild, i);
+        range.collapse(true);
+        const box = range.getBoundingClientRect();
+        return { x: box.x, y: box.y + box.height / 2 };
+      }, index);
+      const drag = async (a, b) => {
+        await page.mouse.move(a.x, a.y);
+        await page.mouse.down();
+        await page.mouse.move(b.x, b.y, { steps: 8 });
+        await page.mouse.up();
+      };
+      const undo = page.getByRole('button', { name: 'Undo', exact: true });
+      for (const name of ['Headline', 'Label', 'Text']) {
+        const text = field(name);
+        const start = await point(text, 2);
+        if (name === 'Text') await page.keyboard.down('Alt');
+        await drag(start, { x: start.x + 32, y: start.y - 35 });
+        if (name === 'Text') await page.keyboard.up('Alt');
+        const at = await point(text, 2);
+        assert.ok(Math.abs(at.x - start.x - 32) < 1.5 && Math.abs(at.y - start.y + 35) < 1.5, name + ' moved');
+        assert.equal(await page.evaluate(() => document.activeElement.isContentEditable), false);
+        assert.equal(await page.evaluate(() => getSelection().toString()), '');
+        await pause(750);
+        const saved = latest().slidesByDevice.watchos[0];
+        assert.equal(saved.headline.en, 'Headline');
+        assert.equal(saved.textElements[0].text.en, 'Badge');
+        if (name === 'Text') assert.ok(saved.textElements[0].transform.y < 370);
+        else assert.ok(saved.transforms.caption);
+        await page.keyboard.press('ControlOrMeta+z');
+        assert.equal(await undo.isDisabled(), true);
+        assert.ok(Math.abs((await point(text, 2)).x - start.x) < 0.1);
+      }
+      const headline = field('Headline');
+      const caret = await point(headline, 3);
+      assert.equal(await headline.evaluate((el) => getComputedStyle(el).cursor), 'move');
+      await drag(caret, { x: caret.x + 1, y: caret.y });
+      await pause(80);
+      assert.ok(await headline.evaluate((el) => el === document.activeElement));
+      assert.equal(await headline.evaluate((el) => getComputedStyle(el).cursor), 'text');
+      assert.equal(await page.evaluate(() => getSelection().anchorOffset), 3);
+      await drag(await point(headline, 1), await point(headline, 5));
+      assert.equal(await page.evaluate(() => getSelection().toString()), 'eadl');
+      assert.equal(await undo.isDisabled(), true);
+      await page.keyboard.type('!');
+      assert.equal(await headline.textContent(), 'H!ine');
+      await page.keyboard.press('Escape');
+      const badge = field('Text');
+      const word = await point(badge, 3);
+      await page.mouse.dblclick(word.x, word.y);
+      await pause(100);
+      assert.equal(await page.evaluate(() => getSelection().toString()), 'Badge');
+      await page.close();
+    });
     await check('drag guides align layer edges before release, across screens and in one undo', async () => {
       for (const connectedCanvas of [false, true]) {
         const logo = { id: 'logo', src: '', transform: { ...rect, x: 259, y: 390, width: 80, height: 54 } };
