@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canLeaveScreen, clampRect, movedEnough, normalizeRotation, nudgeStep, nudged, snapRotation, snapToCentre } from "../../src/lib/placement";
+import { canLeaveScreen, clampRect, dragAxis, movedEnough, normalizeRotation, nudgeStep, nudged, snapRotation, snapToCentre } from "../../src/lib/placement";
 
 it("measures drag and resize jitter at the displayed scale", () => {
   for (const scale of [0.2, 0.5, 1, 2]) {
@@ -7,6 +7,23 @@ it("measures drag and resize jitter at the displayed scale", () => {
     expect(movedEnough(-2 / scale, 0, scale)).toBe(true);
     expect(movedEnough(0, 2 / scale, scale)).toBe(true);
   }
+});
+
+it("locks Shift drags to the first dominant axis and releases for free movement", () => {
+  expect(dragAxis("both", true, -12, 5)).toBe("x");
+  expect(dragAxis("both", true, 3, -7)).toBe("y");
+  expect(dragAxis("y", true, 50, -7)).toBe("y");
+  expect(dragAxis("x", false, 50, -7)).toBe("both");
+});
+
+it("does not snap or show a guide on the locked coordinate", () => {
+  const box = { x: 401, y: 452, width: 200, height: 100 };
+  expect(snapToCentre(box, 1000, 1000, 1000, 6, "x")).toMatchObject({
+    box: { x: 400, y: 452 }, guideX: 500, guideY: null,
+  });
+  expect(snapToCentre(box, 1000, 1000, 1000, 6, "y")).toMatchObject({
+    box: { x: 401, y: 450 }, guideX: null, guideY: 500,
+  });
 });
 
 describe("clampRect", () => {

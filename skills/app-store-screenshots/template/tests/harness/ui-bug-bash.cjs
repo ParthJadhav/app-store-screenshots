@@ -312,6 +312,75 @@ const fixture = (extra = {}) => ({
       assert.equal(images().length, 0, 'no extra undo steps before the turn');
       await page.close();
     });
+    await check('Shift locks a canvas drag to one axis without snapping the other', async () => {
+      // Two pixels off the middle, close enough to snap on an unconstrained drag.
+      const logo = { id: 'logo', src: '', transform: { ...rect, x: 133 } };
+      const { page, latest } = await open(fixture({ slidesByDevice: {
+        watchos: [slide('Axes', { imageElements: [logo] })],
+      } }));
+      const target = page.locator('main .rnd-editable').filter({ hasText: 'Pick an image' });
+      const box = await target.boundingBox();
+      const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
+      await page.mouse.move(cx, cy);
+      await page.keyboard.down('Shift');
+      await page.mouse.down();
+      await page.mouse.move(cx + 3, cy + 42, { steps: 5 });
+      await page.mouse.move(cx + 65, cy + 48, { steps: 5 });
+      assert.ok(Math.abs((await target.boundingBox()).x - box.x) < 1, 'preview stays on the vertical axis');
+      assert.equal(await page.locator('[data-snap-guide="x"]').count(), 0);
+      await page.mouse.up();
+      await page.keyboard.up('Shift');
+      await pause(750);
+      const at = () => latest().slidesByDevice.watchos[0].imageElements[0].transform;
+      assert.equal(at().x, 133);
+      assert.ok(at().y > rect.y);
+      const moved = at();
+      await page.keyboard.down('Shift');
+      await page.mouse.move(cx, cy + 48);
+      await page.mouse.down();
+      await page.mouse.move(cx - 45, cy + 54, { steps: 5 });
+      await page.mouse.up();
+      await page.keyboard.up('Shift');
+      await pause(750);
+      assert.equal(at().y, moved.y);
+      assert.ok(at().x < moved.x);
+      await page.close();
+    });
+    await check('Shift preserves the original aspect ratio and releases during a resize', async () => {
+      const logo = { id: 'logo', src: '', transform: rect };
+      const { page, latest } = await open(fixture({ slidesByDevice: {
+        watchos: [slide('Resize', { imageElements: [logo] })],
+      } }));
+      await page.locator('main .rnd-editable').filter({ hasText: 'Pick an image' }).click();
+      const selected = page.locator('main .rnd-selected');
+      const start = async () => {
+        const handle = await selected.locator('div[style*="cursor: se-resize"]').boundingBox();
+        const x = handle.x + handle.width / 2, y = handle.y + handle.height / 2;
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        return { x, y };
+      };
+      const at = () => latest().slidesByDevice.watchos[0].imageElements[0].transform;
+      const ratioError = (box) => Math.abs(box.width / box.height / (rect.width / rect.height) - 1);
+      await page.keyboard.down('Shift');
+      const first = await start();
+      await page.mouse.move(first.x + 15, first.y + 27, { steps: 6 });
+      assert.ok(ratioError(await selected.boundingBox()) < 0.01);
+      await page.mouse.up();
+      await page.keyboard.up('Shift');
+      await pause(750);
+      assert.ok(at().width > rect.width && ratioError(at()) < 0.01);
+      const second = await start();
+      await page.keyboard.down('Shift');
+      await page.mouse.move(second.x + 44, second.y + 4, { steps: 5 });
+      assert.ok(ratioError(await selected.boundingBox()) < 0.01);
+      await page.keyboard.up('Shift');
+      await page.mouse.move(second.x + 55, second.y + 5, { steps: 5 });
+      await page.mouse.up();
+      await pause(750);
+      assert.ok(ratioError(at()) > 0.05);
+      await page.close();
+    });
     await check('canvas drag, resize, rotation, layer controls, delete, and undo persist', async () => {
       const { page, latest } = await open(fixture({ slidesByDevice: { watchos: [slide('Canvas')] } }));
       await page.getByRole('button', { name: 'Image', exact: true }).click();

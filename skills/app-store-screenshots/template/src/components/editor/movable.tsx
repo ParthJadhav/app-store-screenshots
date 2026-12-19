@@ -3,7 +3,7 @@ import * as React from "react";
 import { Rnd } from "react-rnd";
 import { RotateCw, Trash2 } from "lucide-react";
 import type { Rect } from "@/lib/layouts";
-import { clampRect, movedEnough, normalizeRotation, snapRotation, snapToCentre, type Box } from "@/lib/placement";
+import { clampRect, dragAxis, type DragAxis, movedEnough, normalizeRotation, snapRotation, snapToCentre, type Box } from "@/lib/placement";
 import type { ElementTransform } from "@/lib/types";
 import { useCoarsePointer } from "@/lib/use-media-query";
 import { EDITABLE_TEXT_SELECTOR } from "./editable-text";
@@ -66,6 +66,26 @@ export function Movable({
   const coarse = useCoarsePointer();
   const [guides, setGuides] = React.useState<Guides | null>(null);
   const dragged = React.useRef(false);
+  const [axis, setAxis] = React.useState<DragAxis>("both");
+  const [resizeShift, setResizeShift] = React.useState<boolean | null>(null);
+  const resizing = resizeShift !== null;
+  // react-rnd measures the initial ratio on pointer down, then reads the lock
+  // on each move. Only the active resize needs keyboard listeners.
+  React.useEffect(() => {
+    if (!resizing) return;
+    const sync = (event: KeyboardEvent) => {
+      if (event.key === "Shift") setResizeShift(event.shiftKey);
+    };
+    const release = () => setResizeShift(false);
+    window.addEventListener("keydown", sync);
+    window.addEventListener("keyup", sync);
+    window.addEventListener("blur", release);
+    return () => {
+      window.removeEventListener("keydown", sync);
+      window.removeEventListener("keyup", sync);
+      window.removeEventListener("blur", release);
+    };
+  }, [resizing]);
   const turn = React.useRef<{ pointer: number; x: number; y: number; angle: number } | null>(null);
   const [previewRotation, setPreviewRotation] = React.useState<number | null>(null);
   const shownRotation = previewRotation ?? rotation;
@@ -149,9 +169,9 @@ export function Movable({
   const handle = (coarse ? HANDLE_PX_COARSE : HANDLE_PX) / controlScale;
   const button = (coarse ? BUTTON_PX_COARSE : BUTTON_PX) / controlScale;
   const icon = button / 2;
-  // Alt drags freely, as in most design tools.
-  const snap = (box: Box, event: { altKey?: boolean }) =>
-    event.altKey ? null : snapToCentre(box, screenW, boundsW, boundsH, SNAP_PX / controlScale);
+  // Alt suppresses snapping independently of the movement axis.
+  const snap = (box: Box, event: { altKey?: boolean }, direction: DragAxis) =>
+    event.altKey ? null : snapToCentre(box, screenW, boundsW, boundsH, SNAP_PX / controlScale, direction);
   const line = 1.5 / controlScale;
 
   return (
@@ -165,7 +185,8 @@ export function Movable({
         // told otherwise, and Alt + drag is how an element is placed freely.
         allowAnyClick
         scale={previewScale}
-        lockAspectRatio={lockAspectRatio}
+        dragAxis={axis}
+        lockAspectRatio={lockAspectRatio || resizeShift === true}
         disableDragging={coarse && !selected}
         enableResizing={!coarse || selected}
         position={{ x: display.x, y: display.y }}
@@ -174,12 +195,17 @@ export function Movable({
           dragged.current = false;
           onSelect?.();
         }}
-        onResizeStart={() => onSelect?.()}
+        onResizeStart={(event) => {
+          if (!lockAspectRatio) setResizeShift(event.shiftKey);
+          onSelect?.();
+        }}
         onDrag={(e, d) => {
           // A deliberate drag may end close to its origin to engage a guide.
           dragged.current ||= movedEnough(d.x - display.x, d.y - display.y, previewScale);
           if (!dragged.current) return;
-          const snapped = snap({ x: d.x, y: d.y, width: display.width, height: display.height }, e);
+          const direction = dragAxis(axis, e.shiftKey, d.x - display.x, d.y - display.y);
+          if (direction !== axis) setAxis(direction);
+          const snapped = snap({ x: d.x, y: d.y, width: display.width, height: display.height }, e, direction);
           const next = snapped && (snapped.guideX !== null || snapped.guideY !== null)
             ? { x: snapped.guideX, y: snapped.guideY, screenX: snapped.screenX }
             : null;
@@ -188,14 +214,16 @@ export function Movable({
           );
         }}
         onDragStop={(e, d) => {
+          setAxis("both");
           setGuides(null);
           // A click that never moved the element is a selection, not an edit.
           if (!dragged.current) return;
-          const dropped = { x: d.x, y: d.y, width: display.width, height: display.height };
-          const next = clampRect(snap(dropped, e)?.box ?? dropped, boundsW, boundsH, allowOverflow);
+          const dropped = { ...display, x: axis === "y" ? display.x : d.x, y: axis === "x" ? display.y : d.y };
+          const next = clampRect(snap(dropped, e, axis)?.box ?? dropped, boundsW, boundsH, allowOverflow);
           if (next.x !== display.x || next.y !== display.y) onChange({ ...next, rotation, zIndex });
         }}
         onResizeStop={(_e, _dir, ref, delta, position) => {
+          setResizeShift(null);
           if (!movedEnough(delta.width, delta.height, previewScale)) return;
           const next = clampRect(
             {

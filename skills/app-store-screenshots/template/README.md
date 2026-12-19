@@ -193,6 +193,8 @@ In the inspector, **Magnifier → Add** places a loupe over the device. Click or
 - **Zoom** with the buttons at the bottom right, `Ctrl`/`⌘` + scroll, a trackpad pinch, or a two-finger pinch on a touch screen. The canvas zooms around the pointer, from a quarter of the fitted size up to 4×.
 - **Arrow keys** move the selected element by about one preview pixel, or ten with `Shift`. With nothing selected (`Esc` deselects), `↑`/`↓` or `j`/`k` change screen.
 - **Dragging** snaps an element's centre to the centre line of the screen it is over, and to the vertical middle of the canvas; a pink guide shows the line. Hold `Alt` to place it freely.
+- **Shift-drag** locks movement to the first horizontal or vertical direction. Hold `Alt` too to skip snapping on that axis.
+- **Shift-resize** keeps the starting proportions. Release `Shift` while resizing to adjust width and height independently. Devices and round magnifiers always keep their proportions.
 - **Rotating** with the corner handle turns freely; hold `Shift` for 15° steps.
 - **On a phone or tablet**, tap an element to select it, then drag or resize it. A swipe that starts on an unselected element scrolls the deck instead of moving it. Tap canvas text to edit it.
 - **On a phone held upright**, the inspector is a sheet docked under the canvas, so the canvas stays in view while you edit. Drag the sheet's handle, tap it, or focus it and press `↑`/`↓` to move between put away, about 40 % of the screen, and nearly full height. A phone on its side keeps the scrolling page.
