@@ -4,7 +4,8 @@ import { Toaster, toast } from "sonner";
 import { useAppearance } from "@/lib/use-appearance";
 import { DEFAULT_SCREENSHOT_FONT_ID, IMPORTED_FONT_FAMILY, hasTheme, screenshotFontFamily, themeById } from "@/lib/constants";
 import { copySlide, updateDeck, updateSlide as updateSlideIn, withLocale, withoutElement, withoutLocale, withElementTransform } from "@/lib/deck";
-import { canvasSize, deviceForOrientation, validOrientation } from "@/lib/devices";
+import { newSlide } from "@/lib/defaults";
+import { DEVICES, canvasSize, deviceForOrientation, validOrientation } from "@/lib/devices";
 import { ELEMENT_CLIPBOARD_TYPE, copyElement, duplicateElement, isCopyable, parseElement, pasteElement, placementBounds, restack, serializeElement, type CopiedElement, type PlacementBounds } from "@/lib/element-edits";
 import { preloadPaths } from "@/lib/export-assets";
 import { setFrameAssets, type FrameFile, type MeasuredFrame } from "@/lib/frame-assets";
@@ -181,13 +182,10 @@ export function ScreenshotEditor() {
     [setState],
   );
 
-  const addSlide = React.useCallback(
-    (slide: Slide) => {
-      setState((prev) => updateDeck(prev, prev.device, (slides) => [...slides, slide]), { coalesce: false });
-      setActiveSlideId(slide.id);
-    },
-    [setState, setActiveSlideId],
-  );
+  function appendScreens(added: Slide[]) {
+    setState((prev) => updateDeck(prev, state.device, (slides) => [...slides, ...added]), { coalesce: false });
+    setActiveSlideId(added[0].id);
+  }
 
   const patchLocalized = React.useCallback(
     (slideId: string, key: "label" | "headline", value: string) =>
@@ -302,7 +300,49 @@ export function ScreenshotEditor() {
   // A pending upload belongs to the original project and destination. Do not
   // redirect it to another deck or screen while waiting for the server.
   const importGeneration = React.useRef(0);
-  React.useLayoutEffect(() => () => { importGeneration.current++; }, [diskLoads, state.device]);
+  const [progress, setProgress] = React.useState<string | null>(null);
+  const batch = React.useRef<symbol | null>(null);
+  const cancelImport = React.useCallback(() => {
+    batch.current = null;
+    setProgress(null);
+  }, []);
+  const busy = !!exportStatus;
+  React.useLayoutEffect(() => () => {
+    importGeneration.current++;
+    cancelImport();
+  }, [diskLoads, state.device, state.orientation, busy, cancelImport]);
+
+  async function importScreens(files: File[]) {
+    if (batch.current || exportRunningRef.current || state.device === "feature-graphic") return;
+    const token = Symbol();
+    batch.current = token;
+    const current = () => batch.current === token && !exportRunningRef.current;
+    const added: Slide[] = [];
+    const skipped: string[] = [];
+    try {
+      // Decode one capture at a time, then record the whole batch as one edit.
+      for (const [index, file] of files.entries()) {
+        setProgress(`${index + 1}/${files.length}`);
+        try {
+          const image = await importImage(file, current);
+          if (image) added.push({ ...newSlide(DEVICES[state.device].newSlideLayout), screenshot: image.src });
+        } catch (error) {
+          skipped.push(`${file.name} — ${error instanceof Error ? error.message : "Image import failed"}`);
+        }
+        if (!current()) return;
+      }
+      if (added.length) appendScreens(added);
+      const summary = `Added ${added.length} screen${added.length === 1 ? "" : "s"}`;
+      if (skipped.length) {
+        toast.warning(`${summary} · skipped ${skipped.length}`, {
+          description: skipped.slice(0, 3).join(" · "), duration: 8000,
+        });
+      } else toast.success(summary);
+    } finally {
+      if (batch.current === token) cancelImport();
+    }
+  }
+
   const placeImage = React.useCallback(async (file: File, slideId: string, point?: { x: number; y: number }) => {
     if (exportRunningRef.current) return;
     const generation = importGeneration.current;
@@ -353,7 +393,7 @@ export function ScreenshotEditor() {
       if (event.defaultPrevented || !event.dataTransfer?.types.includes("Files")) return;
       event.preventDefault();
       if (event.type === "dragover") event.dataTransfer.dropEffect = "none";
-      else toast("Drop the image on a screen or a screenshot picker");
+      else toast("Drop on Screens to add screens, on the canvas for a layer, or on a screenshot picker");
     }
     document.addEventListener("paste", onPaste);
     window.addEventListener("dragover", preventFileNavigation);
@@ -497,17 +537,19 @@ export function ScreenshotEditor() {
       else toast.error("No screen selected");
     },
     onResetAll: () => {
+      cancelImport();
       reset();
       setActiveIds({});
       toast.success("Reset all devices to defaults");
     },
     onResetDevice: () => {
       const { device } = latestState.current;
+      cancelImport();
       resetDevice(device);
       setActiveIds((prev) => ({ ...prev, [device]: null }));
       toast.success(`Reset ${device} to defaults`);
     },
-  }), [setState, exportDeck, reset, resetDevice]);
+  }), [setState, exportDeck, reset, resetDevice, cancelImport]);
 
   if (!hydrated || !ready || !framesLoaded) {
     return (
@@ -519,8 +561,6 @@ export function ScreenshotEditor() {
       </div>
     );
   }
-
-  const busy = !!exportStatus;
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-background">
@@ -601,7 +641,10 @@ export function ScreenshotEditor() {
             onSelect={setActiveSlideId}
             onDelete={deleteSlide}
             onDuplicate={duplicateSlide}
-            onAdd={addSlide}
+            onAdd={() => appendScreens([newSlide(DEVICES[state.device].newSlideLayout)])}
+            progress={progress}
+            onCancelImport={cancelImport}
+            onImport={importScreens}
           />
         </aside>
 

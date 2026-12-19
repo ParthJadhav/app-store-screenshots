@@ -12,7 +12,7 @@ Scaffold a pre-built Next.js + ShadCN editor that lets the user design and expor
 - Connected live preview at the canvas's true resolution (scaled to fit)
 - Drag-to-reorder screens, inline text editing, layout switcher per screen
 - Cross-screen mockups: phone/device frames, captions, and layered elements can be moved across adjacent screens, then exported as clipped crops
-- Drop-target screenshot picker (file → saved to `public/screenshots/uploaded/<hash>.png`)
+- Drop PNGs or JPEGs on **Screens** to add one screen per file, or use the inspector picker to replace one capture. Uploads go to `public/screenshots/uploaded/`.
 - Auto-save to **`app-store-screenshots.json`** at the project root (git-trackable) + `localStorage` mirror
 - Easy iOS ↔ Mac ↔ Android platform switch — separate slide decks live side by side
 - One-click bulk PNG export at every Apple/Google-required resolution via `html-to-image`: the open device, just the selected screen, or every device in use in one zip
