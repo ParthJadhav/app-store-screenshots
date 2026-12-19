@@ -153,16 +153,16 @@ export function ActiveElementPanel({
       <div className="stack-1">
         <Label className="text-xs text-muted-foreground">Layer</Label>
         <div className="grid grid-cols-4 gap-1">
-          <LayerButton disabled={!engaged} onClick={() => onReorder("back")} label="Send to back">
+          <LayerButton disabled={!engaged} onClick={() => onReorder("back")} label="Send to back" shortcut="Alt+[">
             <ArrowDownToLine className="h-3.5 w-3.5" />
           </LayerButton>
-          <LayerButton disabled={!engaged} onClick={() => onReorder("down")} label="Send backward">
+          <LayerButton disabled={!engaged} onClick={() => onReorder("down")} label="Send backward" shortcut="[">
             <ChevronDown className="h-3.5 w-3.5" />
           </LayerButton>
-          <LayerButton disabled={!engaged} onClick={() => onReorder("up")} label="Bring forward">
+          <LayerButton disabled={!engaged} onClick={() => onReorder("up")} label="Bring forward" shortcut="]">
             <ChevronUp className="h-3.5 w-3.5" />
           </LayerButton>
-          <LayerButton disabled={!engaged} onClick={() => onReorder("front")} label="Bring to front">
+          <LayerButton disabled={!engaged} onClick={() => onReorder("front")} label="Bring to front" shortcut="Alt+]">
             <ArrowUpToLine className="h-3.5 w-3.5" />
           </LayerButton>
         </div>

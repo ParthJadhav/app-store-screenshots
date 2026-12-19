@@ -80,6 +80,9 @@ const deck = identified(" deck must be an array", " screens must have unique non
       { error: CALLOUT },
     ),
   ),
+  layoutZ: z.optional(
+    z.record(z.string().check(z.refine(isBuiltInElementId, { error: TRANSFORM })), finite(TRANSFORM), { error: TRANSFORM }),
+  ),
   transforms: z.optional(
     z.record(z.string().check(z.refine(isBuiltInElementId, { error: TRANSFORM })), transform(TRANSFORM), { error: TRANSFORM }),
   ),

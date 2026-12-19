@@ -71,29 +71,34 @@ export function withoutElement(slide: Slide, id: ElementId, device: Device, orie
   if (isTextElementId(id)) return { textElements: slide.textElements?.filter(el => el.id !== textElementKey(id)) };
   if (isImageElementId(id)) return { imageElements: slide.imageElements?.filter(el => el.id !== imageElementKey(id)) };
   const transforms = { ...slide.transforms };
+  const layoutZ = { ...slide.layoutZ };
+  delete layoutZ[id];
   if (id === "callout") {
     delete transforms.callout;
-    return { callout: undefined, transforms };
+    return { callout: undefined, transforms, layoutZ };
   }
   const drawn = elementRects(slide, device, orientation);
   if (id === "caption" || !drawn[id]) return {};
   delete transforms[id];
   if (id === "deviceSecondary" && drawn.device) {
-    return { layout: "hero", screenshotSecondary: undefined, transforms };
+    return { layout: "hero", screenshotSecondary: undefined, transforms, layoutZ };
   }
 
   // The magnifier belongs to the removed primary capture.
   delete transforms.callout;
-  const cleared = { callout: undefined, transforms, screenshotSecondary: undefined };
+  delete layoutZ.callout;
+  const cleared = { callout: undefined, transforms, layoutZ, screenshotSecondary: undefined };
   if (id === "device" && drawn.deviceSecondary) {
     if (isDuoDevice(device)) {
       // The companion has a different bezel and capture. Keep it in place
       // as a manually positioned layer, without moving the caption over it.
       transforms.deviceSecondary = getElementTransform(slide, device, orientation, "deviceSecondary");
       transforms.caption = getElementTransform(slide, device, orientation, "caption");
-      return { layout: "no-device", callout: undefined, transforms };
+      return { layout: "no-device", callout: undefined, transforms, layoutZ };
     }
     if (transforms.deviceSecondary) transforms.device = transforms.deviceSecondary;
+    if (layoutZ.deviceSecondary !== undefined) layoutZ.device = layoutZ.deviceSecondary;
+    delete layoutZ.deviceSecondary;
     delete transforms.deviceSecondary;
     return { ...cleared, layout: "hero", screenshot: slide.screenshotSecondary || slide.screenshot };
   }

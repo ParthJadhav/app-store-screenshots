@@ -9,12 +9,14 @@ export function LayerButton({
   active,
   onClick,
   label,
+  shortcut,
   children,
 }: {
   disabled: boolean;
   active?: boolean;
   onClick: () => void;
   label: string;
+  shortcut?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -26,7 +28,7 @@ export function LayerButton({
       disabled={disabled}
       aria-pressed={active}
       onClick={onClick}
-      title={label}
+      title={shortcut ? `${label} (⌘/Ctrl+${shortcut})` : label}
       aria-label={label}
     >
       {children}

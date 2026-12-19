@@ -5,7 +5,7 @@ import { useAppearance } from "@/lib/use-appearance";
 import { DEFAULT_SCREENSHOT_FONT_ID, IMPORTED_FONT_FAMILY, hasTheme, screenshotFontFamily, themeById } from "@/lib/constants";
 import { copySlide, updateDeck, updateSlide as updateSlideIn, withLocale, withoutElement, withoutLocale, withElementTransform } from "@/lib/deck";
 import { canvasSize, deviceForOrientation, validOrientation } from "@/lib/devices";
-import { ELEMENT_CLIPBOARD_TYPE, copyElement, duplicateElement, isCopyable, parseElement, pasteElement, placementBounds, serializeElement, type CopiedElement, type PlacementBounds } from "@/lib/element-edits";
+import { ELEMENT_CLIPBOARD_TYPE, copyElement, duplicateElement, isCopyable, parseElement, pasteElement, placementBounds, restack, serializeElement, type CopiedElement, type PlacementBounds } from "@/lib/element-edits";
 import { preloadPaths } from "@/lib/export-assets";
 import { setFrameAssets, type FrameFile, type MeasuredFrame } from "@/lib/frame-assets";
 import { preloadImages, useImageCache } from "@/lib/image-cache";
@@ -398,6 +398,18 @@ export function ScreenshotEditor() {
 
       if (!currentSlides.length) return;
       const selected = selectedElement && selectedElement.slideId === activeSlide?.id ? selectedElement : null;
+      if (selected && mod && !e.shiftKey && !e.isComposing && !e.getModifierState("AltGraph") &&
+          (e.code === "BracketLeft" || e.code === "BracketRight")) {
+        e.preventDefault();
+        const forward = e.code === "BracketRight";
+        const direction = e.altKey ? (forward ? "front" : "back") : (forward ? "up" : "down");
+        setState((prev) => {
+          const slide = prev.slidesByDevice[prev.device]?.find((s) => s.id === selected.slideId);
+          const patch = slide && restack(slide, prev.device, prev.orientation, selected.elementId, direction);
+          return patch ? updateSlideIn(prev, selected.slideId, () => patch) : prev;
+        }, { coalesce: false });
+        return;
+      }
       if (selected && !mod && !e.altKey && e.key.startsWith("Arrow")) {
         e.preventDefault();
         const step = nudgeStep(canvasSize(state.device, state.orientation).cW, e.shiftKey);
@@ -434,7 +446,7 @@ export function ScreenshotEditor() {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [activeSlide, currentSlides, setActiveSlideId, setSelectedElement, duplicateSlide, duplicateSelectedElement, deleteSlide, selectedElement, removeElement, nudgeElement, state.device, state.orientation, exportRunningRef, undo, redo]);
+  }, [activeSlide, currentSlides, setActiveSlideId, setSelectedElement, duplicateSlide, duplicateSelectedElement, deleteSlide, selectedElement, removeElement, nudgeElement, setState, state.device, state.orientation, exportRunningRef, undo, redo]);
 
   // The toolbar is memoised: these stay the same functions between edits, so
   // typing on the canvas doesn't re-render its menus.
@@ -630,7 +642,7 @@ export function ScreenshotEditor() {
                 selectedElement?.slideId === activeSlide.id ? selectedElement.elementId : null
               }
               onChange={(patch) => setState(prev => updateSlideIn(prev, activeSlide.id, () => patch),
-                { coalesce: patch.layout === undefined })}
+                { coalesce: patch.layout === undefined && patch.layoutZ === undefined })}
               onUpdate={(update) => updateSlide(activeSlide.id, update)}
               onRemoveElement={removeElement}
               onDuplicateElement={duplicateSelectedElement}

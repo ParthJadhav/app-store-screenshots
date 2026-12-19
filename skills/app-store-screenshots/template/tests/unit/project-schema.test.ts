@@ -77,6 +77,8 @@ describe("projectValidationError", () => {
     ["a callout that is text", screen({ callout: "x" }), "iphone: invalid callout"],
     ["a callout with a text zoom", screen({ callout: { zoom: "2" } }), "iphone: invalid callout"],
     ["a callout with an infinite focus", screen({ callout: { focusX: Infinity } }), "iphone: invalid callout"],
+    ["an unknown built-in layer", screen({ layoutZ: { sticker: 2 } }), "iphone: invalid element transform"],
+    ["a non-numeric layer", screen({ layoutZ: { caption: "front" } }), "iphone: invalid element transform"],
     ["transforms as a list", screen({ transforms: [] }), "iphone: invalid element transform"],
     ["a transform for an unknown element", screen({ transforms: { sticker: t } }), "iphone: invalid element transform"],
     ["a transform missing its height", screen({ transforms: { device: { x: 0, y: 0, width: 5 } } }), "iphone: invalid element transform"],
