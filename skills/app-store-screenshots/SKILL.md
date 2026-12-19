@@ -876,7 +876,7 @@ project/
     │   │   ├── slide-canvas.tsx        # Data-driven screen/deck renderer (all layouts)
     │   │   ├── slide-elements.tsx      # A screen's caption, devices, overlays and magnifier
     │   │   ├── feature-graphic.tsx     # Play Store feature graphic canvas
-    │   │   ├── movable.tsx             # Drag / resize / rotate wrapper: centre snapping, touch handles
+    │   │   ├── movable.tsx             # Drag / resize / rotate wrapper: alignment guides, touch handles
     │   │   ├── editable-text.tsx       # Inline canvas copy editing
     │   │   ├── canvas-guides.tsx       # Screen outlines and creative safe-area guides (never exported)
     │   │   └── device-frames.tsx       # Phone, IPad, AppleTV, AppleWatch, CarPlayScreen, MacWindow, Android
@@ -890,7 +890,7 @@ project/
         ├── types.ts                    # Slide / ProjectState / Theme types
         ├── storage.ts                  # useProject() — autosave, undo/redo history, live reload from disk
         ├── project-file.ts             # Server side: project file path, read and revision
-        ├── placement.ts                # Pure geometry: clamping, centre snapping, nudging, rotation steps
+        ├── placement.ts                # Pure geometry: clamping, alignment guides, nudging, rotation steps
         ├── sheet.ts                    # Pure geometry: the phone inspector sheet's stops and where a drag settles
         ├── element-edits.ts            # Duplicate, copy and paste of text and image elements
         ├── export-plan.ts              # What an export covers: decks, screens, sizes, file and bundle names
