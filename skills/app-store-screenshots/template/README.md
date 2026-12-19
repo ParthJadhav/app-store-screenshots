@@ -157,6 +157,8 @@ Type a translation or use the copy button to keep the source wording, for exampl
 
 In the inspector's **Elements** card, click **Image**, then **Pick** (or drop) a PNG/JPG. Uploads go through `/api/upload` into `public/screenshots/uploaded/`, like screenshots. The first image sizes the overlay frame to its aspect ratio; after that you can drag, resize, rotate (canvas handle or slider), restack, choose **Fill frame** (crop) or **Whole image**, and fade one edge into the background. In Connected mode overlays can cross screen edges like other elements. Overlays are saved per screen as `imageElements`, and the exporter waits for them to paint just like device screenshots. The Play Store feature graphic has a fixed icon + name + tagline layout, so it doesn't take overlays or text elements.
 
+Paste a PNG or JPEG from the clipboard with `⌘V` or `Ctrl+V` outside a text field to add a centered image layer. The image keeps its aspect ratio and leaves the device screenshot intact.
+
 **Duplicate** in the element's panel (or `⌘D` / `Ctrl+D` with the element selected) puts a copy beside it. `⌘C`, `⌘X` and `⌘V` copy, cut and paste the selected text or image element through the system clipboard, so it can go to another screen, device, tab or project; it is scaled to the canvas it lands on. With nothing selected `⌘D` still duplicates the screen, and inside a text field the shortcuts act on the text as usual.
 
 ### Style Lab

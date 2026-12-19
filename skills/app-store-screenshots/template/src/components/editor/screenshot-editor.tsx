@@ -19,6 +19,7 @@ import type { Device, ElementId, ElementTransform, ImportedFont, Orientation, Sc
 import { Inspector } from "./inspector";
 import { InspectorPanel } from "./inspector-panel";
 import { PreviewStage } from "./preview-stage";
+import { importImage } from "./screenshot-picker";
 import { ScreenFinder } from "./screen-finder";
 import { Sidebar } from "./sidebar";
 import { StyleLab } from "./style-lab";
@@ -275,11 +276,9 @@ export function ScreenshotEditor() {
   // text selected on the page, keep the browser's own behaviour.
   React.useEffect(() => {
     const selected = selectedElement && selectedElement.slideId === currentSlideId ? selectedElement : null;
-    const ownsClipboard = (event: ClipboardEvent) =>
-      !exportRunningRef.current && !isTextEditable(event.target as HTMLElement | null) && !(event.target as HTMLElement | null)?.closest?.('[role="dialog"]');
 
     function onCopy(event: ClipboardEvent) {
-      if (!selected || !isCopyable(selected.elementId) || !ownsClipboard(event) || !event.clipboardData) return;
+      if (!selected || !isCopyable(selected.elementId) || exportRunningRef.current || !ownsClipboard(event) || !event.clipboardData) return;
       if (window.getSelection()?.isCollapsed === false) return;
       const project = latestState.current;
       const slide = (project.slidesByDevice[project.device] || []).find((s) => s.id === selected.slideId);
@@ -292,24 +291,63 @@ export function ScreenshotEditor() {
       if (event.type === "cut") removeElement(selected.elementId);
     }
 
-    function onPaste(event: ClipboardEvent) {
-      if (!ownsClipboard(event)) return;
-      const raw = event.clipboardData?.getData(ELEMENT_CLIPBOARD_TYPE);
-      const copied = raw ? parseElement(raw) : null;
-      if (!copied) return;
-      event.preventDefault();
-      pasteCopiedElement(copied);
-    }
-
     document.addEventListener("copy", onCopy);
     document.addEventListener("cut", onCopy);
-    document.addEventListener("paste", onPaste);
     return () => {
       document.removeEventListener("copy", onCopy);
       document.removeEventListener("cut", onCopy);
+    };
+  }, [selectedElement, currentSlideId, exportRunningRef, removeElement]);
+
+  // Selection changes (including a previous paste finishing) must not cancel
+  // another paste in flight. Changing the destination screen must.
+  React.useEffect(() => {
+    let cancelled = false;
+    async function onPaste(event: ClipboardEvent) {
+      if (exportRunningRef.current || !ownsClipboard(event) || event.defaultPrevented || !event.clipboardData) return;
+      const raw = event.clipboardData.getData(ELEMENT_CLIPBOARD_TYPE);
+      const copied = raw ? parseElement(raw) : null;
+      if (copied) {
+        event.preventDefault();
+        pasteCopiedElement(copied);
+        return;
+      }
+      const files = event.clipboardData.files;
+      if (!currentSlideId || !files.length || !files[0].type.startsWith("image/")) return;
+      event.preventDefault();
+      if (files.length > 1) return void toast.error("Paste one image at a time");
+      const project = latestState.current;
+      const slide = project.slidesByDevice[project.device]?.find((s) => s.id === currentSlideId);
+      if (!slide || isFeatureGraphic(slide, project.device)) return void toast("This screen doesn't take image layers.");
+      const current = () => !cancelled && !exportRunningRef.current &&
+        latestState.current.device === project.device && latestActiveSlideId.current === currentSlideId;
+      try {
+        const image = await importImage(files[0], current);
+        if (!image || !current()) return;
+        const canvas = canvasSize(project.device, project.orientation);
+        const { cW, cH } = canvas;
+        const scale = Math.min(1, 0.8 * cW / image.w, 0.8 * cH / image.h);
+        const width = image.w * scale;
+        const height = image.h * scale;
+        pasteCopiedElement({
+          kind: "image",
+          canvas,
+          element: {
+            id: "", src: image.src, fit: "contain",
+            transform: { x: (cW - width) / 2, y: (cH - height) / 2, width, height },
+          },
+        });
+      } catch (error) {
+        if (current()) toast.error(error instanceof Error ? error.message : "Image paste failed");
+      }
+    }
+
+    document.addEventListener("paste", onPaste);
+    return () => {
+      cancelled = true;
       document.removeEventListener("paste", onPaste);
     };
-  }, [selectedElement, currentSlideId, exportRunningRef, removeElement, pasteCopiedElement]);
+  }, [currentSlideId, exportRunningRef, pasteCopiedElement, diskLoads]);
 
   // Arrow keys move the selected element by about one preview pixel (ten with Shift).
   const nudgeElement = React.useCallback((slideId: string, elementId: ElementId, dx: number, dy: number) => {
@@ -645,6 +683,11 @@ export function ScreenshotEditor() {
 // and deletion. Sliders, colour pickers, checkboxes and buttons have no text
 // history of their own, so the editor's shortcuts still apply while they're focused.
 const NON_TEXT_INPUT_TYPES = new Set(["range", "color", "checkbox", "radio", "button", "submit", "reset", "file"]);
+
+function ownsClipboard(event: ClipboardEvent) {
+  const target = event.target as HTMLElement | null;
+  return !isTextEditable(target) && !target?.closest?.('[role="dialog"], [role="alertdialog"]');
+}
 
 function isTextEditable(target: HTMLElement | null) {
   if (!target) return false;

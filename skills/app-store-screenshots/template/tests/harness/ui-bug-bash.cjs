@@ -1123,6 +1123,52 @@ const fixture = (extra = {}) => ({
       assert.equal(await page.getByRole('combobox', { name: 'Locale', exact: true }).count(), 1);
       await page.close();
     });
+    await check('clipboard PNG becomes an undoable image layer only on its original screen', async () => {
+      const { page, latest } = await open();
+      const images = () => latest().slidesByDevice.watchos.flatMap((s) => s.imageElements || []);
+      const paste = () => page.evaluate(async () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 900;
+        canvas.height = 450;
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve));
+        const clipboardData = new DataTransfer();
+        clipboardData.items.add(new File([blob], 'capture.png', { type: 'image/png' }));
+        return !document.activeElement.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+      });
+      let uploads = 0;
+      let release;
+      const delayed = new Promise((resolve) => { release = resolve; });
+      await page.route('**/api/upload', async (route) => {
+        uploads++;
+        if (uploads === 2) await delayed;
+        await route.fulfill({ json: { ok: true, path: '/screenshots/uploaded/0123456789abcdef.png' } });
+      });
+      await page.getByRole('textbox', { name: 'App name', exact: true }).focus();
+      assert.equal(await paste(), false);
+      await page.evaluate(() => document.activeElement.blur());
+      assert.equal(await paste(), true);
+      await page.locator('main .rnd-selected').waitFor();
+      await pause(800);
+      assert.equal(uploads, 1);
+      assert.equal(images().length, 1);
+      const [{ src, transform }] = images();
+      assert.equal(src, '/screenshots/uploaded/0123456789abcdef.png');
+      assert.equal(transform.width / transform.height, 2);
+      assert.ok(transform.x > 0 && transform.y > 0);
+      assert.equal(latest().slidesByDevice.watchos[0].screenshot, '');
+      await page.getByRole('button', { name: 'Undo', exact: true }).click();
+      await pause(800);
+      assert.equal(images().length, 0);
+      const pending = page.waitForRequest('**/api/upload');
+      await paste();
+      await pending;
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('ArrowDown');
+      release();
+      await pause(900);
+      assert.equal(images().length, 0, 'a delayed paste must not land on another screen');
+      await page.close();
+    });
     await check('an image or text element is duplicated in place and pasted onto another screen', async () => {
       const context = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
       await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(baseURL).origin });

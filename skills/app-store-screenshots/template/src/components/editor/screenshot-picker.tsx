@@ -37,6 +37,26 @@ async function uploadDataUrl(dataUrl: string): Promise<string | null> {
   }
 }
 
+// Clipboard and picker imports use the same limits, validation and disk fallback.
+export async function importImage(file: File, current: () => boolean, onSaving?: () => void) {
+  if (!Object.values(types).includes(file.type)) throw new Error("Use PNG or JPG (App Store rejects other formats)");
+  if (file.size > maxBytes) throw new Error(UPLOAD_ERRORS.imageTooLarge);
+  const dataUrl = await readAsDataUrl(file).catch(() => { throw new Error("Failed to read file"); });
+  if (!current()) return;
+  const image = new Image();
+  image.src = dataUrl;
+  await image.decode().catch(() => { throw new Error(UPLOAD_ERRORS.imageCorrupt); });
+  const { naturalWidth: w, naturalHeight: h } = image;
+  if (!w || !h || w * h > maxPixels) throw new Error(UPLOAD_ERRORS.imageCorrupt);
+  if (!current()) return;
+  onSaving?.();
+  // Static exports have no upload endpoint. Keep the image inline in that case.
+  const src = await uploadDataUrl(dataUrl) ?? dataUrl;
+  if (!current()) return;
+  setImage(src, dataUrl, { w, h });
+  return { src, w, h };
+}
+
 export function ScreenshotPicker({ label, value, locale, onChange }: Props) {
   const requestId = React.useRef(0);
   React.useEffect(() => () => { requestId.current += 1; }, []);
@@ -57,55 +77,13 @@ export function ScreenshotPicker({ label, value, locale, onChange }: Props) {
     const request = ++requestId.current;
     setUploading(false);
     setError(null);
-    if (!Object.values(types).includes(file.type)) {
-      setError("Use PNG or JPG (App Store rejects other formats)");
-      return;
-    }
-    if (file.size > maxBytes) {
-      setError(UPLOAD_ERRORS.imageTooLarge);
-      return;
-    }
-    let dataUrl: string;
     try {
-      dataUrl = await readAsDataUrl(file);
-    } catch {
-      if (request === requestId.current) setError("Failed to read file");
-      return;
-    }
-    if (request !== requestId.current) return;
-    let size: { w: number; h: number };
-    try {
-      const image = new Image();
-      image.src = dataUrl;
-      await image.decode();
-      if (image.naturalWidth * image.naturalHeight > maxPixels) throw new Error("too large");
-      size = { w: image.naturalWidth, h: image.naturalHeight };
-    } catch {
-      if (request === requestId.current) setError(UPLOAD_ERRORS.imageCorrupt);
-      return;
-    }
-    if (request !== requestId.current) return;
-    // Try to persist to disk so the screenshot survives a git clone.
-    // If the upload endpoint is unreachable (e.g. static export), fall back
-    // to the inline data URI — still works in the current session.
-    setUploading(true);
-    let uploadedPath: string | null;
-    try { uploadedPath = await uploadDataUrl(dataUrl); }
-    catch (error) {
-      if (request === requestId.current) {
-        setUploading(false);
-        setError(error instanceof Error ? error.message : "Image upload failed");
-      }
-      return;
-    }
-    if (request !== requestId.current) return;
-    setUploading(false);
-    if (uploadedPath) {
-      setImage(uploadedPath, dataUrl, size);
-      onChange(uploadedPath);
-    } else {
-      setImage(dataUrl, dataUrl, size);
-      onChange(dataUrl);
+      const result = await importImage(file, () => request === requestId.current, () => setUploading(true));
+      if (result && request === requestId.current) onChange(result.src);
+    } catch (error) {
+      if (request === requestId.current) setError(error instanceof Error ? error.message : "Image upload failed");
+    } finally {
+      if (request === requestId.current) setUploading(false);
     }
   }
 
