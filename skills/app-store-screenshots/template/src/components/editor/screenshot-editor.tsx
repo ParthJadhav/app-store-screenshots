@@ -299,11 +299,39 @@ export function ScreenshotEditor() {
     };
   }, [selectedElement, currentSlideId, exportRunningRef, removeElement]);
 
-  // Selection changes (including a previous paste finishing) must not cancel
-  // another paste in flight. Changing the destination screen must.
+  // A pending upload belongs to the original project and destination. Do not
+  // redirect it to another deck or screen while waiting for the server.
+  const importGeneration = React.useRef(0);
+  React.useLayoutEffect(() => () => { importGeneration.current++; }, [diskLoads, state.device]);
+  const placeImage = React.useCallback(async (file: File, slideId: string, point?: { x: number; y: number }) => {
+    if (exportRunningRef.current) return;
+    const generation = importGeneration.current;
+    const project = latestState.current;
+    const slide = project.slidesByDevice[project.device]?.find((s) => s.id === slideId);
+    if (!slide || isFeatureGraphic(slide, project.device)) return void toast("This screen doesn't take image layers.");
+    const current = () => generation === importGeneration.current && !exportRunningRef.current &&
+      latestActiveSlideId.current === slideId && latestState.current.orientation === project.orientation;
+    try {
+      const image = await importImage(file, current);
+      if (!image || !current()) return;
+      const canvas = canvasSize(project.device, project.orientation);
+      const { cW, cH } = canvas;
+      const scale = Math.min(1, 0.8 * cW / image.w, 0.8 * cH / image.h);
+      const width = image.w * scale;
+      const height = image.h * scale;
+      const x = (point?.x ?? cW / 2) - width / 2;
+      const y = (point?.y ?? cH / 2) - height / 2;
+      addCopy(slideId, (target, device, orientation, within) => pasteElement(target, {
+        kind: "image", canvas,
+        element: { id: "", src: image.src, fit: "contain", transform: { x, y, width, height } },
+      }, device, orientation, within));
+    } catch (error) {
+      if (current()) toast.error(error instanceof Error ? error.message : "Image import failed");
+    }
+  }, [addCopy, exportRunningRef]);
+
   React.useEffect(() => {
-    let cancelled = false;
-    async function onPaste(event: ClipboardEvent) {
+    function onPaste(event: ClipboardEvent) {
       if (exportRunningRef.current || !ownsClipboard(event) || event.defaultPrevented || !event.clipboardData) return;
       const raw = event.clipboardData.getData(ELEMENT_CLIPBOARD_TYPE);
       const copied = raw ? parseElement(raw) : null;
@@ -316,38 +344,26 @@ export function ScreenshotEditor() {
       if (!currentSlideId || !files.length || !files[0].type.startsWith("image/")) return;
       event.preventDefault();
       if (files.length > 1) return void toast.error("Paste one image at a time");
-      const project = latestState.current;
-      const slide = project.slidesByDevice[project.device]?.find((s) => s.id === currentSlideId);
-      if (!slide || isFeatureGraphic(slide, project.device)) return void toast("This screen doesn't take image layers.");
-      const current = () => !cancelled && !exportRunningRef.current &&
-        latestState.current.device === project.device && latestActiveSlideId.current === currentSlideId;
-      try {
-        const image = await importImage(files[0], current);
-        if (!image || !current()) return;
-        const canvas = canvasSize(project.device, project.orientation);
-        const { cW, cH } = canvas;
-        const scale = Math.min(1, 0.8 * cW / image.w, 0.8 * cH / image.h);
-        const width = image.w * scale;
-        const height = image.h * scale;
-        pasteCopiedElement({
-          kind: "image",
-          canvas,
-          element: {
-            id: "", src: image.src, fit: "contain",
-            transform: { x: (cW - width) / 2, y: (cH - height) / 2, width, height },
-          },
-        });
-      } catch (error) {
-        if (current()) toast.error(error instanceof Error ? error.message : "Image paste failed");
-      }
+      void placeImage(files[0], currentSlideId);
     }
 
+    // Chrome otherwise navigates away from the project on a missed drop.
+    // Picker and canvas handlers run first. Text and internal drags stay native.
+    function preventFileNavigation(event: DragEvent) {
+      if (event.defaultPrevented || !event.dataTransfer?.types.includes("Files")) return;
+      event.preventDefault();
+      if (event.type === "dragover") event.dataTransfer.dropEffect = "none";
+      else toast("Drop the image on a screen or a screenshot picker");
+    }
     document.addEventListener("paste", onPaste);
+    window.addEventListener("dragover", preventFileNavigation);
+    window.addEventListener("drop", preventFileNavigation);
     return () => {
-      cancelled = true;
       document.removeEventListener("paste", onPaste);
+      window.removeEventListener("dragover", preventFileNavigation);
+      window.removeEventListener("drop", preventFileNavigation);
     };
-  }, [currentSlideId, exportRunningRef, pasteCopiedElement, diskLoads]);
+  }, [currentSlideId, exportRunningRef, pasteCopiedElement, placeImage]);
 
   // Arrow keys move the selected element by about one preview pixel (ten with Shift).
   const nudgeElement = React.useCallback((slideId: string, elementId: ElementId, dx: number, dy: number) => {
@@ -599,6 +615,7 @@ export function ScreenshotEditor() {
               scene={state.scene}
               selectedElement={selectedElement}
               onActiveSlideChange={setActiveSlideId}
+              onDropImage={placeImage}
               onLabelChange={patchLabel}
               onHeadlineChange={patchHeadline}
               onTextElementTextChange={patchTextElementText}
