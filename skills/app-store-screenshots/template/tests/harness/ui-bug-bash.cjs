@@ -1255,6 +1255,98 @@ const fixture = (extra = {}) => ({
       assert.equal(await page.getByRole('combobox', { name: 'Locale', exact: true }).count(), 1);
       await page.close();
     });
+    await check('import screens in file order, skip a corrupt capture and undo the batch', async () => {
+      const { page, latest } = await open();
+      const files = await Promise.all(['red', 'blue', 'green'].map(async (background, i) => {
+        const image = require('sharp')({ create: { width: 100, height: 180, channels: 3, background } });
+        return i === 1
+          ? { name: 'blue.jpg', mimeType: 'image/jpeg', buffer: await image.jpeg().toBuffer() }
+          : { name: background + '.png', mimeType: 'image/png', buffer: await image.png().toBuffer() };
+      }));
+      const corrupt = { name: 'bad.png', mimeType: 'image/png', buffer: Buffer.from('invalid') };
+      const choose = page.waitForEvent('filechooser');
+      await page.getByRole('button', { name: 'Import screenshots', exact: true }).click();
+      const picker = await choose;
+      assert.ok(picker.isMultiple());
+      await picker.setFiles([files[0], corrupt, files[1], files[2]]);
+      await page.getByText(/bad\.png/).waitFor();
+      await page.locator('[data-slide-id]').nth(3).locator('[aria-current=true]').waitFor();
+      await pause(800);
+      const deck = () => latest().slidesByDevice.watchos;
+      const imported = deck().slice(3);
+      assert.deepEqual(imported.map((s) => s.layout), Array(3).fill('device-bottom'));
+      assert.deepEqual(imported.map((s) => s.screenshot), files.map(({ buffer, name }) => {
+        const hash = require('node:crypto').createHash('sha1').update(buffer).digest('hex').slice(0, 16);
+        return '/screenshots/uploaded/' + hash + name.slice(-4);
+      }));
+      assert.equal(latest().slidesByDevice.android.length, 1);
+      await page.getByRole('button', { name: 'Undo', exact: true }).click();
+      await pause(800);
+      assert.deepEqual(deck().map((s) => s.id), ['First', 'Second', 'Third']);
+      await page.getByRole('button', { name: 'Redo', exact: true }).click();
+      await pause(800);
+      assert.deepEqual(deck().slice(3), imported);
+      await page.close();
+    });
+    await check('import screens by dropping files and cancel a delayed batch without a partial edit', async () => {
+      const { page, latest } = await open();
+      const drop = () => page.getByRole('heading', { name: 'Screens', exact: true }).evaluate(async (el) => {
+        const dataTransfer = new DataTransfer();
+        const blob = await new Promise((resolve) => document.createElement('canvas').toBlob(resolve));
+        for (const name of ['a.png', 'b.png']) dataTransfer.items.add(new File([blob], name, { type: 'image/png' }));
+        for (const type of ['dragover', 'drop']) {
+          if (el.dispatchEvent(new DragEvent(type, { dataTransfer, bubbles: true, cancelable: true }))) return false;
+        }
+        return true;
+      });
+      let release;
+      const delayed = new Promise((resolve) => { release = resolve; });
+      let uploads = 0;
+      await page.route('**/api/upload', async (route) => {
+        if (++uploads === 2) await delayed;
+        await route.continue();
+      });
+      assert.ok(await drop());
+      const cancel = page.getByRole('button', { name: 'Cancel import', exact: true });
+      await cancel.getByText('2/2').waitFor();
+      const response = page.waitForResponse('**/api/upload');
+      await cancel.click();
+      release();
+      await response;
+      await pause(800);
+      assert.equal(latest().slidesByDevice.watchos.length, 3);
+      assert.ok(await page.getByRole('button', { name: 'Undo', exact: true }).isDisabled());
+      assert.ok(await drop());
+      await page.getByText('Added 2 screens', { exact: true }).waitFor();
+      await pause(800);
+      assert.equal(latest().slidesByDevice.watchos.length, 5);
+      await page.close();
+    });
+    await check('import screens never follows a device switch or edits the previous deck late', async () => {
+      const { page, latest } = await open();
+      let release;
+      const delayed = new Promise((resolve) => { release = resolve; });
+      await page.route('**/api/upload', async (route) => {
+        await delayed;
+        await route.continue();
+      });
+      const request = page.waitForRequest('**/api/upload');
+      const image = require('sharp')({ create: { width: 90, height: 120, channels: 3, background: 'red' } });
+      await page.locator('input[type=file][multiple]').setInputFiles({
+        name: 'watch.png', mimeType: 'image/png', buffer: await image.png().toBuffer(),
+      });
+      await request;
+      await page.getByRole('tab', { name: 'Android', exact: true }).click();
+      const response = page.waitForResponse('**/api/upload');
+      release();
+      await response;
+      await pause(800);
+      assert.equal(latest().device, 'android');
+      assert.equal(latest().slidesByDevice.watchos.length, 3);
+      assert.equal(latest().slidesByDevice.android.length, 1);
+      assert.ok(await page.getByRole('button', { name: 'Import screenshots', exact: true }).isEnabled());
+      await page.close();
+    });
     await check('file drops stay in the editor and place an image on the pointed screen', async () => {
       const { page, latest } = await open();
       const initialURL = page.url();

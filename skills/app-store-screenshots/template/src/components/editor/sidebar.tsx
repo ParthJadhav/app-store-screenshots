@@ -16,11 +16,10 @@ import {
   horizontalListSortingStrategy,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { Plus } from "lucide-react";
+import { Images, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Device, Orientation, Scene, Slide, Theme } from "@/lib/types";
-import { DEVICES } from "@/lib/devices";
-import { newSlide } from "@/lib/defaults";
+import { UPLOADED_ASSETS } from "@/lib/uploaded-assets";
 import { SlideThumb } from "./slide-thumb";
 
 type Props = {
@@ -41,7 +40,10 @@ type Props = {
   onSelect: (id: string) => void;
   onDelete: (id: string) => void;
   onDuplicate: (id: string) => void;
-  onAdd: (slide: Slide) => void;
+  onAdd: () => void;
+  onImport: (files: File[]) => void;
+  onCancelImport: () => void;
+  progress: string | null;
 };
 
 // Decks up to this long draw every thumbnail. Longer ones keep every row (so
@@ -94,7 +96,13 @@ export function Sidebar({
   onDelete,
   onDuplicate,
   onAdd,
+  onImport,
+  onCancelImport,
+  progress,
 }: Props) {
+  const picker = React.useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = React.useState(false);
+  const canImport = !disabled && !progress && device !== "feature-graphic";
   const [compact, setCompact] = React.useState(false);
   const strip = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
@@ -140,7 +148,29 @@ export function Sidebar({
   };
 
   return (
-    <div className="grid h-full grid-cols-[1fr_auto] lg:flex lg:flex-col">
+    <div
+      className="relative grid h-full grid-cols-[1fr_auto] lg:flex lg:flex-col"
+      onDragOver={(event) => {
+        if (!canImport || !event.dataTransfer.types.includes("Files")) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "copy";
+        setDragging(true);
+      }}
+      onDragLeave={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false);
+      }}
+      onDrop={(event) => {
+        setDragging(false);
+        if (!canImport || !event.dataTransfer.files.length) return;
+        event.preventDefault();
+        onImport(Array.from(event.dataTransfer.files));
+      }}
+    >
+      {dragging && canImport && (
+        <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center bg-background/90 text-sm font-medium ring-2 ring-inset ring-primary">
+          Drop to add screens
+        </div>
+      )}
       <div className="flex items-center justify-between gap-2 py-2 pl-3 lg:border-b lg:p-3">
         <div>
           <h2 className="text-sm font-semibold">Screens</h2>
@@ -194,20 +224,44 @@ export function Sidebar({
         </DndContext>
       </div>
 
-      <div className="self-center bg-card px-3 py-2 lg:self-stretch lg:border-t lg:py-3">
+      <div className="flex items-center gap-2 self-center bg-card px-3 py-2 lg:self-stretch lg:border-t lg:py-3">
         <Button
           type="button"
-          className="w-full max-lg:h-8 max-lg:text-xs"
-          variant="default"
-          onClick={() =>
-            onAdd(
-              newSlide(DEVICES[device].newSlideLayout),
-            )
-          }
+          className="flex-1 max-lg:h-8 max-lg:px-2 max-lg:text-xs"
+          onClick={onAdd}
           disabled={disabled}
         >
           <Plus className="h-4 w-4" /> Add screen
         </Button>
+        {device !== "feature-graphic" && (
+          <>
+            <input
+              key={device}
+              ref={picker}
+              hidden
+              type="file"
+              multiple
+              accept={Object.values(UPLOADED_ASSETS.image.types).join(",")}
+              onChange={(event) => {
+                const files = Array.from(event.target.files ?? []);
+                event.target.value = "";
+                if (files.length) onImport(files);
+              }}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              className="px-3 max-lg:size-8 max-lg:p-0"
+              aria-label={progress ? "Cancel import" : "Import screenshots"}
+              title={progress ? "Cancel import" : "Add one screen for each PNG or JPEG"}
+              disabled={disabled}
+              onClick={() => progress ? onCancelImport() : picker.current?.click()}
+            >
+              {progress ? <X /> : <Images />}
+              <span className="max-lg:sr-only" aria-live="polite">{progress ?? "Import"}</span>
+            </Button>
+          </>
+        )}
       </div>
     </div>
   );

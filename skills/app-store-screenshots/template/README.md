@@ -32,7 +32,11 @@ bun dev       # http://localhost:3000
 
 Use **iOS → Apple Vision Pro** for 3840 × 2160 spatial screenshots. Android fits the whole capture into the frame, including when the source came from a taller phone.
 
-Two ways:
+To add several screens, click **Import** beside **Add screen** or drop PNGs and JPEGs onto **Screens**. Each valid file adds a screen to the current device in file order. The first new screen opens and a notice identifies skipped files. This is unavailable for feature graphics.
+
+Click **×** during import to cancel the batch, or **Undo** once after import to remove all new screens. Both leave any uploaded files on disk.
+
+To set the screenshot on an existing screen, choose either method below.
 
 1. **Drop a file in the inspector** — drag-and-drop or click Pick. The file is sent to `/api/upload`, hashed, and written to `public/screenshots/uploaded/<hash>.png`. The slide stores the resulting `/screenshots/uploaded/...` path, so commit those files alongside `app-store-screenshots.json` and the screenshots survive a `git clone`.
 2. **Reference a static file** — put PNGs under `public/screenshots/{platform}/{device}/{locale}/` and reference them by path. Default sample slides expect:
