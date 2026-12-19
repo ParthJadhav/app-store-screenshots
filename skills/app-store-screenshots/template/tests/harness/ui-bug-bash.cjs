@@ -312,6 +312,30 @@ const fixture = (extra = {}) => ({
       assert.equal(images().length, 0, 'no extra undo steps before the turn');
       await page.close();
     });
+    await check('canvas layer shortcuts step, jump, undo individually and leave text fields alone', async () => {
+      const { page, latest } = await open(fixture({ slidesByDevice: { watchos: [slide('Layers', { layout: 'hero' })] } }));
+      await page.getByRole('button', { name: 'Image', exact: true }).click();
+      const layer = () => page.locator('main .rnd-selected').evaluate((node) => Number(node.style.zIndex));
+      await page.keyboard.press('ControlOrMeta+BracketLeft');
+      assert.equal(await layer(), 2);
+      await page.keyboard.press('ControlOrMeta+Alt+BracketLeft');
+      assert.equal(await layer(), 1);
+      await page.keyboard.press('ControlOrMeta+z');
+      assert.equal(await layer(), 2);
+      await page.keyboard.press('ControlOrMeta+BracketRight');
+      assert.equal(await layer(), 3);
+      await page.keyboard.press('ControlOrMeta+Alt+BracketLeft');
+      await page.keyboard.press('ControlOrMeta+Alt+BracketRight');
+      assert.equal(await layer(), 3);
+      await page.getByRole('textbox', { name: 'Headline', exact: true }).dispatchEvent('keydown', {
+        code: 'BracketLeft', key: '[', ctrlKey: true, bubbles: true,
+      });
+      await pause(750);
+      const saved = latest().slidesByDevice.watchos[0];
+      assert.equal(saved.imageElements[0].transform.zIndex, 3);
+      assert.equal(saved.transforms, undefined);
+      await page.close();
+    });
     await check('canvas drag, resize, rotation, layer controls, delete, and undo persist', async () => {
       const { page, latest } = await open(fixture({ slidesByDevice: { watchos: [slide('Canvas')] } }));
       await page.getByRole('button', { name: 'Image', exact: true }).click();
@@ -342,7 +366,8 @@ const fixture = (extra = {}) => ({
       await pause(750);
       const changed = latest().slidesByDevice.watchos[0];
       assert.equal(changed.imageElements[0].transform.rotation, 45);
-      assert.ok(changed.imageElements[0].transform.zIndex < changed.transforms.caption.zIndex);
+      assert.ok(changed.imageElements[0].transform.zIndex < changed.layoutZ.caption);
+      assert.equal(changed.transforms, undefined, 'reordering leaves the caption layout-managed');
       await page.getByRole('combobox', { name: 'Image fit', exact: true }).click();
       await page.getByRole('option', { name: 'Whole image', exact: true }).click();
       await page.getByRole('combobox', { name: 'Edge fade', exact: true }).click();

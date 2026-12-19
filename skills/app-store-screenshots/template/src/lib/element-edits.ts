@@ -34,12 +34,49 @@ export type CopiedElement =
 /** Clipboard format for a copied overlay. Other apps get the plain text beside it. */
 export const ELEMENT_CLIPBOARD_TYPE = "application/x-app-store-screenshots-element";
 
-/** Every element drawn on a screen: the layout's own, then the overlays. */
+/** Canvas paint order breaks ties between elements with the same z-index. */
 export function presentElements(slide: Slide, device: Device, orientation: Orientation): ElementId[] {
-  const present: ElementId[] = Object.keys(elementRects(slide, device, orientation)) as BuiltInElementId[];
-  for (const element of slide.textElements || []) present.push(toTextElementId(element.id));
+  const rects = elementRects(slide, device, orientation);
+  const builtIns: BuiltInElementId[] = ["deviceSecondary", "device", "caption", "callout"];
+  const present: ElementId[] = builtIns.filter((id) => rects[id]);
   for (const element of slide.imageElements || []) present.push(toImageElementId(element.id));
+  for (const element of slide.textElements || []) present.push(toTextElementId(element.id));
   return present;
+}
+
+/** Reorder one layer without taking ownership of any layout-managed geometry. */
+export function restack(
+  slide: Slide, device: Device, orientation: Orientation, id: ElementId, direction: "front" | "back" | "up" | "down",
+): Partial<Slide> | null {
+  const stack = presentElements(slide, device, orientation).sort((a, b) => elementZ(slide, a) - elementZ(slide, b));
+  const from = stack.indexOf(id);
+  const to = { front: stack.length - 1, back: 0, up: from + 1, down: from - 1 }[direction];
+  if (from < 0 || to < 0 || to >= stack.length || from === to) return null;
+  stack.splice(from, 1);
+  stack.splice(to, 0, id);
+  const ranks = new Map(stack.map((key, index) => [key, index + 1]));
+  const transforms = { ...slide.transforms };
+  const layoutZ = { ...slide.layoutZ };
+  for (const [key, zIndex] of ranks) {
+    if (isTextElementId(key) || isImageElementId(key)) continue;
+    const placed = transforms[key];
+    if (placed) {
+      transforms[key] = { ...placed, zIndex };
+      delete layoutZ[key];
+    } else {
+      layoutZ[key] = zIndex;
+    }
+  }
+  return {
+    layoutZ,
+    transforms: Object.keys(transforms).length ? transforms : undefined,
+    textElements: slide.textElements?.map((el) => ({
+      ...el, transform: { ...el.transform, zIndex: ranks.get(toTextElementId(el.id)) },
+    })),
+    imageElements: slide.imageElements?.map((el) => ({
+      ...el, transform: { ...el.transform, zIndex: ranks.get(toImageElementId(el.id)) },
+    })),
+  };
 }
 
 /** The layer a new element takes so it lands above everything already on the screen. */

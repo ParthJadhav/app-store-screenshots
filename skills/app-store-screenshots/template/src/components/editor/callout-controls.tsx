@@ -3,6 +3,7 @@ import * as React from "react";
 import { Circle, Search, Square, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { withoutElement } from "@/lib/deck";
 import { img } from "@/lib/image-cache";
 import { resolveScreenshot } from "@/lib/locale";
 import { CALLOUT_ZOOM_MAX, CALLOUT_ZOOM_MIN, DEFAULT_CALLOUT } from "@/lib/scene";
@@ -86,8 +87,7 @@ export function CalloutControls({
           aria-label="Remove magnifier"
           title="Remove magnifier"
           onClick={() => {
-            const { callout: _removed, ...rest } = slide.transforms || {};
-            onChange({ callout: undefined, transforms: Object.keys(rest).length ? rest : undefined });
+            onChange(withoutElement(slide, "callout", device, orientation));
             onSelectElement(null);
           }}
         >

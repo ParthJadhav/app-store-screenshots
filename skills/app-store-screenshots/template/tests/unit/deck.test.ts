@@ -91,10 +91,12 @@ describe("withoutElement", () => {
   it("drops the magnifier along with its placement", () => {
     const base = slide("a", {
       callout: { focusX: 0.5, focusY: 0.5, zoom: 2, shape: "circle" },
+      layoutZ: { callout: 1, caption: 3 },
       transforms: { callout: { x: 0, y: 0, width: 10, height: 10 }, device: { x: 1, y: 1, width: 10, height: 20 } },
     });
     const patch = withoutElement(base, "callout", "iphone", "portrait");
     expect(patch.callout).toBeUndefined();
+    expect(patch.layoutZ).toEqual({ caption: 3 });
     expect(patch.transforms).toEqual({ device: base.transforms!.device });
   });
 

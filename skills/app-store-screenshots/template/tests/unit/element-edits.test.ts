@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { canvasSize } from "@/lib/devices";
 import { DEFAULT_PROJECT } from "@/lib/defaults";
-import { copyElement, duplicateElement, isCopyable, parseElement, pasteElement, placementBounds, serializeElement, topZ } from "@/lib/element-edits";
+import { copyElement, duplicateElement, isCopyable, parseElement, pasteElement, placementBounds, restack, serializeElement, topZ } from "@/lib/element-edits";
 import { toImageElementId, toTextElementId } from "@/lib/elements";
+import { elementRects, elementZ, getElementTransform } from "@/lib/layouts";
+import { normalizeProject } from "@/lib/project-schema";
 import type { Slide } from "@/lib/types";
 
 const slide = (extra: Partial<Slide> = {}): Slide => ({
@@ -130,5 +132,38 @@ describe("the clipboard format", () => {
     ["an unknown fade edge", JSON.stringify({ kind: "image", element: { ...image, fade: { edge: "middle", amount: 5 } }, canvas: { cW: 10, cH: 10 } })],
   ])("refuses %s", (_name, raw) => {
     expect(parseElement(raw)).toBeNull();
+  });
+});
+
+describe("layer order", () => {
+  it("persists order without pinning the device or caption to the portrait layout", () => {
+    const original = slide({ imageElements: [image] });
+    const patch = restack(original, "iphone", "portrait", "image:i1", "back")!;
+    const saved = normalizeProject({ ...DEFAULT_PROJECT, slidesByDevice: { ...DEFAULT_PROJECT.slidesByDevice, iphone: [{ ...original, ...patch }] } });
+    const next = saved.slidesByDevice.iphone[0];
+    expect(next.transforms).toBeUndefined();
+    expect(elementZ(next, "image:i1")).toBeLessThan(elementZ(next, "device"));
+    expect(elementZ(next, "device")).toBeLessThan(elementZ(next, "caption"));
+    expect(elementRects(next, "iphone", "landscape")).toEqual(elementRects(original, "iphone", "landscape"));
+    expect(getElementTransform(next, "iphone", "landscape", "device")?.zIndex).toBe(elementZ(next, "device"));
+    expect(restack(next, "iphone", "portrait", "image:i1", "down")).toBeNull();
+    expect(image.transform.zIndex).toBe(8);
+  });
+
+  it("uses paint order for ties and moves a placed device by just one layer", () => {
+    const placed = { ...text.transform, zIndex: 5 };
+    const original = slide({
+      transforms: { device: placed },
+      layoutZ: { caption: 5 },
+      imageElements: [{ ...image, transform: { ...image.transform, zIndex: 5 } }],
+      textElements: [{ ...text, transform: { ...text.transform, zIndex: 5 } }],
+    });
+    expect(restack(original, "iphone", "portrait", "text:t1", "front")).toBeNull();
+    const next = { ...original, ...restack(original, "iphone", "portrait", "device", "up") };
+    expect(next.transforms?.device).toEqual({ ...placed, zIndex: 2 });
+    expect(next.layoutZ).toEqual({ caption: 1 });
+    expect(elementZ(next, "image:i1")).toBe(3);
+    expect(elementZ(next, "text:t1")).toBe(4);
+    expect(original.transforms?.device?.zIndex).toBe(5);
   });
 });
