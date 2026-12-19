@@ -3,7 +3,7 @@ import * as React from "react";
 import { Rnd } from "react-rnd";
 import { RotateCw, Trash2 } from "lucide-react";
 import type { Rect } from "@/lib/layouts";
-import { clampRect, dragAxis, type DragAxis, movedEnough, normalizeRotation, snapRotation, snapToCentre, type Box } from "@/lib/placement";
+import { clampRect, dragAxis, type DragAxis, movedEnough, normalizeRotation, snapRotation, snapToGuides, type Box } from "@/lib/placement";
 import type { ElementTransform } from "@/lib/types";
 import { useCoarsePointer } from "@/lib/use-media-query";
 import { EDITABLE_TEXT_SELECTOR } from "./editable-text";
@@ -12,7 +12,7 @@ type Props = {
   rect: Rect;
   boundsW: number;
   boundsH: number;
-  /** Width of one screen, for centre snapping. Bounds are a row of these on a connected canvas. */
+  /** Width of one screen, for alignment guides. Bounds are a row of these on a connected canvas. */
   screenW: number;
   editable?: boolean;
   previewScale: number;
@@ -27,14 +27,27 @@ type Props = {
   onSelect?: () => void;
 };
 
-type Guides = { x: number | null; y: number | null; screenX: number };
+type Guides = { x: number | null; y: number | null; screenX: number; translate: string };
+
+// Isolated screens have separate parents. Connected screens share one and
+// already use strip coordinates. Read exact selection boxes once per drag,
+// without forcing layout or converting rounded CSS pixels back to canvas units.
+function siblingBoxes(node: HTMLElement): Box[] {
+  const peers: Box[] = [];
+  for (const other of node.parentElement?.querySelectorAll<HTMLElement>(":scope > [data-snap-box]") ?? []) {
+    if (other === node) continue;
+    const [x, y, width, height] = other.dataset.snapBox!.split(",").map(Number);
+    peers.push({ x, y, width, height });
+  }
+  return peers;
+}
 
 // On-screen size of the controls, whatever the canvas zoom. Fingers need more.
 const HANDLE_PX = 14;
 const HANDLE_PX_COARSE = 28;
 const BUTTON_PX = 28;
 const BUTTON_PX_COARSE = 36;
-// How close (in on-screen px) a dragged element's centre must be to a centre line to snap.
+// Snap distance in on-screen pixels, independent of zoom.
 const SNAP_PX = 6;
 const GUIDE_COLOR = "rgba(236, 72, 153, 0.95)";
 
@@ -66,6 +79,7 @@ export function Movable({
   const coarse = useCoarsePointer();
   const [guides, setGuides] = React.useState<Guides | null>(null);
   const dragged = React.useRef(false);
+  const peers = React.useRef<Box[]>([]);
   const [axis, setAxis] = React.useState<DragAxis>("both");
   const [resizeShift, setResizeShift] = React.useState<boolean | null>(null);
   const resizing = resizeShift !== null;
@@ -171,7 +185,7 @@ export function Movable({
   const icon = button / 2;
   // Alt suppresses snapping independently of the movement axis.
   const snap = (box: Box, event: { altKey?: boolean }, direction: DragAxis) =>
-    event.altKey ? null : snapToCentre(box, screenW, boundsW, boundsH, SNAP_PX / controlScale, direction);
+    event.altKey ? null : snapToGuides(box, screenW, boundsW, boundsH, SNAP_PX / controlScale, direction, peers.current, allowOverflow);
   const line = 1.5 / controlScale;
 
   return (
@@ -191,6 +205,7 @@ export function Movable({
         enableResizing={!coarse || selected}
         position={{ x: display.x, y: display.y }}
         size={{ width: display.width, height: display.height }}
+        data-snap-box={[display.x, display.y, display.width, display.height].join(",")}
         onDragStart={() => {
           dragged.current = false;
           onSelect?.();
@@ -201,17 +216,23 @@ export function Movable({
         }}
         onDrag={(e, d) => {
           // A deliberate drag may end close to its origin to engage a guide.
-          dragged.current ||= movedEnough(d.x - display.x, d.y - display.y, previewScale);
-          if (!dragged.current) return;
+          if (!dragged.current) {
+            if (!movedEnough(d.x - display.x, d.y - display.y, previewScale)) return;
+            dragged.current = true;
+            peers.current = siblingBoxes(d.node);
+          }
           const direction = dragAxis(axis, e.shiftKey, d.x - display.x, d.y - display.y);
           if (direction !== axis) setAxis(direction);
-          const snapped = snap({ x: d.x, y: d.y, width: display.width, height: display.height }, e, direction);
+          const moving = { ...display, x: direction === "y" ? display.x : d.x, y: direction === "x" ? display.y : d.y };
+          const snapped = snap(moving, e, direction);
           const next = snapped && (snapped.guideX !== null || snapped.guideY !== null)
-            ? { x: snapped.guideX, y: snapped.guideY, screenX: snapped.screenX }
+            ? {
+                x: snapped.guideX, y: snapped.guideY, screenX: snapped.screenX,
+                // Overlay the correction on Rnd's transform so the pointer stays free to leave the guide.
+                translate: `${snapped.box.x - moving.x}px ${snapped.box.y - moving.y}px`,
+              }
             : null;
-          setGuides((prev) =>
-            prev?.x === next?.x && prev?.y === next?.y && prev?.screenX === next?.screenX ? prev : next,
-          );
+          setGuides(next);
         }}
         onDragStop={(e, d) => {
           setAxis("both");
@@ -220,6 +241,7 @@ export function Movable({
           if (!dragged.current) return;
           const dropped = { ...display, x: axis === "y" ? display.x : d.x, y: axis === "x" ? display.y : d.y };
           const next = clampRect(snap(dropped, e, axis)?.box ?? dropped, boundsW, boundsH, allowOverflow);
+          peers.current = [];
           if (next.x !== display.x || next.y !== display.y) onChange({ ...next, rotation, zIndex });
         }}
         onResizeStop={(_e, _dir, ref, delta, position) => {
@@ -238,7 +260,7 @@ export function Movable({
           );
           if (next.width !== display.width || next.height !== display.height) onChange({ ...next, rotation, zIndex });
         }}
-        style={{ zIndex }}
+        style={{ zIndex, translate: guides?.translate }}
         resizeHandleStyles={resizeHandles(handle)}
         className={selected ? "rnd-editable rnd-selected" : "rnd-editable"}
       >
