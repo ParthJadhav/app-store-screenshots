@@ -88,6 +88,10 @@ async function saveToFile(state: ProjectState, revision: string | null): Promise
   }
 }
 
+// A new screen can be appended far from the one the user was editing.
+// Keep that selection with the edit, outside the saved project.
+type HistoryEntry = { state: ProjectState; beforeInsert?: string | null };
+
 type Updater = ProjectState | ((prev: ProjectState) => ProjectState);
 
 function applyUpdater(updater: Updater, prev: ProjectState): ProjectState {
@@ -116,8 +120,8 @@ export function useProject(revealScreen: (device: Device, id: string | null) => 
 
   // History stacks live in refs: only whether each is empty is rendered, and
   // that is mirrored into state whenever a project is committed.
-  const pastRef = useRef<ProjectState[]>([]);
-  const futureRef = useRef<ProjectState[]>([]);
+  const pastRef = useRef<HistoryEntry[]>([]);
+  const futureRef = useRef<HistoryEntry[]>([]);
   const lastPushAt = useRef(0);
   const lastEditKey = useRef<string | undefined>(undefined);
   const [history, setHistory] = useState({ canUndo: false, canRedo: false });
@@ -195,7 +199,7 @@ export function useProject(revealScreen: (device: Device, id: string | null) => 
     if (!force && (unsaved.current || pendingSave.current)) return "busy";
     if (!force && fromFile.revision === fileRevision.current) return "same";
     fileRevision.current = fromFile.revision;
-    pastRef.current.push(stateRef.current);
+    pastRef.current.push({ state: stateRef.current });
     if (pastRef.current.length > HISTORY_LIMIT) pastRef.current.shift();
     futureRef.current.length = 0;
     lastPushAt.current = 0;
@@ -262,7 +266,7 @@ export function useProject(revealScreen: (device: Device, id: string | null) => 
   // edit was made on.
   // A field key separates edits even when typing moves quickly between fields.
   // Structural actions form their own step and end the typing/slider group.
-  const setState = useCallback((updater: Updater, options?: { history?: boolean; coalesce?: boolean; editKey?: string }) => {
+  const setState = useCallback((updater: Updater, options?: { history?: boolean; coalesce?: boolean; editKey?: string; beforeInsert?: string | null }) => {
     const prev = stateRef.current;
     const next = applyUpdater(updater, prev);
     if (next === prev) return;
@@ -273,7 +277,7 @@ export function useProject(revealScreen: (device: Device, id: string | null) => 
     } else {
       const now = Date.now();
       if (options?.coalesce === false || options?.editKey !== lastEditKey.current || now - lastPushAt.current > COALESCE_MS) {
-        pastRef.current.push(prev);
+        pastRef.current.push({ state: prev, beforeInsert: options?.beforeInsert });
         if (pastRef.current.length > HISTORY_LIMIT) pastRef.current.shift();
       }
       futureRef.current.length = 0;
@@ -283,9 +287,13 @@ export function useProject(revealScreen: (device: Device, id: string | null) => 
     commit(next);
   }, [commit]);
 
-  const step = useCallback((from: ProjectState[], to: ProjectState[]) => {
-    const next = from.pop();
-    if (!next) return;
+  const step = useCallback((direction: "undo" | "redo") => {
+    const undoing = direction === "undo";
+    const from = undoing ? pastRef.current : futureRef.current;
+    const to = undoing ? futureRef.current : pastRef.current;
+    const entry = from.pop();
+    if (!entry) return;
+    const { state: next, beforeInsert } = entry;
     const current = stateRef.current;
     const { device, orientation, locale } = next;
     // File loads and language changes can replace every slide. Only local
@@ -295,15 +303,15 @@ export function useProject(revealScreen: (device: Device, id: string | null) => 
       : null;
     // Carry the edit's view into the reverse step. Otherwise visiting another
     // device before undo would leave the redone change on a hidden deck.
-    to.push(target ? { ...current, device, orientation, locale } : current);
-    if (target) revealScreen(device, target.id);
+    to.push({ state: target ? { ...current, device, orientation, locale } : current, beforeInsert });
+    if (target) revealScreen(device, undoing && beforeInsert !== undefined ? beforeInsert : target.id);
     unsaved.current = true;
     lastPushAt.current = 0;
     commit(next);
   }, [commit, revealScreen]);
 
-  const undo = useCallback(() => step(pastRef.current, futureRef.current), [step]);
-  const redo = useCallback(() => step(futureRef.current, pastRef.current), [step]);
+  const undo = useCallback(() => step("undo"), [step]);
+  const redo = useCallback(() => step("redo"), [step]);
 
   // Follow the file while idle, so an agent's edit to app-store-screenshots.json
   // (or a save from another tab) shows up without a manual reload.

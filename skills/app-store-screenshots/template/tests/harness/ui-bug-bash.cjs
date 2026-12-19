@@ -236,6 +236,11 @@ const fixture = (extra = {}) => ({
       await first();
       await page.keyboard.press('ControlOrMeta+z');
       await checkThird('Third edited');
+      // Duplicating a different screen must not replace the original selection on Undo.
+      await page.getByRole('button', { name: 'Duplicate screen 1', exact: true }).click();
+      assert.equal(await screen(2).getAttribute('aria-current'), 'true');
+      await page.keyboard.press('ControlOrMeta+z');
+      await checkThird('Third edited');
       await page.close();
     });
     await check('keyboard reordering preserves selection, content, and undo', async () => {
@@ -1320,6 +1325,9 @@ const fixture = (extra = {}) => ({
     });
     await check('import screens in file order, skip a corrupt capture and undo the batch', async () => {
       const { page, latest } = await open();
+      await page.getByRole('button', { name: /^Screen 2 ·/ }).click();
+      const active = () => page.locator('[data-slide-id]').evaluateAll((rows) =>
+        rows.findIndex((row) => row.querySelector('[aria-current=true]')));
       const files = await Promise.all(['red', 'blue', 'green'].map(async (background, i) => {
         const image = require('sharp')({ create: { width: 100, height: 180, channels: 3, background } });
         return i === 1
@@ -1346,9 +1354,13 @@ const fixture = (extra = {}) => ({
       await page.getByRole('button', { name: 'Undo', exact: true }).click();
       await pause(800);
       assert.deepEqual(deck().map((s) => s.id), ['First', 'Second', 'Third']);
+      assert.equal(await active(), 1, 'undo import returns to the previous selection');
       await page.getByRole('button', { name: 'Redo', exact: true }).click();
       await pause(800);
       assert.deepEqual(deck().slice(3), imported);
+      assert.equal(await active(), 3);
+      await page.getByRole('button', { name: 'Undo', exact: true }).click();
+      assert.equal(await active(), 1, 'the original selection survives redo');
       await page.close();
     });
     await check('import screens by dropping files and cancel a delayed batch without a partial edit', async () => {

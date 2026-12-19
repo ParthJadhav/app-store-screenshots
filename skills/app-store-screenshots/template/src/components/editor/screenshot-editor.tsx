@@ -186,7 +186,9 @@ export function ScreenshotEditor() {
   );
 
   function appendScreens(added: Slide[]) {
-    setState((prev) => updateDeck(prev, state.device, (slides) => [...slides, ...added]), { coalesce: false });
+    setState((prev) => updateDeck(prev, state.device, (slides) => [...slides, ...added]), {
+      coalesce: false, beforeInsert: latestActiveSlideId.current,
+    });
     setActiveSlideId(added[0].id);
   }
 
@@ -223,7 +225,7 @@ export function ScreenshotEditor() {
         const copy = copySlide(slides[idx]);
         newId = copy.id;
         return [...slides.slice(0, idx + 1), copy, ...slides.slice(idx + 1)];
-      }), { coalesce: false });
+      }), { coalesce: false, beforeInsert: latestActiveSlideId.current });
       if (newId) setActiveSlideId(newId);
     },
     [setState, setActiveSlideId],
