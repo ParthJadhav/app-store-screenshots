@@ -274,6 +274,44 @@ const fixture = (extra = {}) => ({
       assert.equal(latest().slidesByDevice.watchos[0].typography, undefined);
       await page.close();
     });
+    await check('canvas gestures ignore click jitter and undo one paused rotation at a time', async () => {
+      const { page, latest } = await open(fixture({ slidesByDevice: { watchos: [slide('Canvas')] } }));
+      await page.getByRole('button', { name: 'Image', exact: true }).click();
+      const selected = page.locator('main .rnd-selected');
+      const box = await selected.boundingBox();
+      const x = box.x + box.width / 2, y = box.y + box.height / 2;
+      const undo = page.getByRole('button', { name: 'Undo', exact: true });
+      const images = () => latest().slidesByDevice.watchos[0].imageElements || [];
+      await pause(750);
+      const original = images()[0].transform;
+      // A one-pixel wobble, a real drag snapped back to centre, and a handle click.
+      for (const dx of [1, 4]) {
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x + dx, y);
+        await page.mouse.up();
+      }
+      await selected.locator('div[style*="cursor: se-resize"]').click();
+      await pause(750);
+      assert.deepEqual(images()[0].transform, original);
+      const grip = await selected.locator('.rnd-rotate-handle').boundingBox();
+      await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(grip.x + 50, grip.y + 40, { steps: 4 });
+      await pause(800);
+      assert.deepEqual(images()[0].transform, original, 'no partial rotation saved while holding');
+      await page.mouse.move(grip.x + 60, grip.y + 95, { steps: 4 });
+      await page.mouse.up();
+      await pause(750);
+      assert.notEqual(images()[0].transform.rotation, original.rotation);
+      await undo.click();
+      await pause(750);
+      assert.deepEqual(images()[0].transform, original);
+      await undo.click();
+      await pause(750);
+      assert.equal(images().length, 0, 'no extra undo steps before the turn');
+      await page.close();
+    });
     await check('canvas drag, resize, rotation, layer controls, delete, and undo persist', async () => {
       const { page, latest } = await open(fixture({ slidesByDevice: { watchos: [slide('Canvas')] } }));
       await page.getByRole('button', { name: 'Image', exact: true }).click();
