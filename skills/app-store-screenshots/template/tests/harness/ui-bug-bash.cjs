@@ -917,6 +917,83 @@ const fixture = (extra = {}) => ({
         await page.close();
       }
     });
+    await check('hand pan moves only the viewport and leaves Space available to controls', async () => {
+      const { page, latest } = await open();
+      const scroller = page.locator('main .overflow-auto');
+      const headline = page.locator('main [contenteditable="plaintext-only"]').nth(1);
+      const left = () => scroller.evaluate((el) => el.scrollLeft);
+      const undo = page.getByRole('button', { name: 'Undo', exact: true });
+      await pause(400);
+      const box = await headline.boundingBox();
+      const x = box.x + box.width / 2, y = box.y + box.height / 2;
+      const initial = await left();
+      await page.mouse.move(x, y);
+      await page.keyboard.down('Space');
+      assert.equal(await headline.evaluate((el) => getComputedStyle(el).cursor), 'grab');
+      await page.mouse.down();
+      await page.mouse.move(x - 110, y, { steps: 5 });
+      await page.keyboard.up('Space');
+      await page.mouse.move(x - 160, y);
+      await page.mouse.up();
+      assert.ok(Math.abs(await left() - initial - 160) <= 1);
+      assert.equal(await scroller.getAttribute('data-pan'), null);
+      assert.equal(await page.locator('main .rnd-selected').count(), 0);
+      await page.mouse.down({ button: 'middle' });
+      await page.mouse.move(x, y, { steps: 4 });
+      await page.mouse.up({ button: 'middle' });
+      assert.ok(Math.abs(await left() - initial) <= 1);
+      await pause(750);
+      assert.ok(await undo.isDisabled());
+      assert.equal(latest().slidesByDevice.watchos[0].transforms, undefined);
+
+      await page.keyboard.down('Space');
+      await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+      assert.equal(await scroller.getAttribute('data-pan'), null);
+      await page.keyboard.up('Space');
+      await headline.click();
+      await page.keyboard.press('End');
+      await page.keyboard.press('Space');
+      await page.keyboard.type('draft');
+      assert.equal(await headline.innerText(), 'First draft');
+      const zoom = page.getByRole('button', { name: 'Zoom in', exact: true });
+      await zoom.focus();
+      const before = (await headline.boundingBox()).width;
+      await page.keyboard.press('Space');
+      await pause(200);
+      assert.ok((await headline.boundingBox()).width > before);
+      await page.close();
+    });
+    await check('hand pan keeps a selected layer in place on a zoomed isolated canvas', async () => {
+      const logo = { id: 'logo', src: '', transform: rect };
+      const { page, latest } = await open(fixture({
+        connectedCanvas: false,
+        slidesByDevice: { watchos: [slide('Logo', { imageElements: [logo] }), slide('Next')] },
+      }));
+      const layer = page.locator('main .rnd-editable').filter({ hasText: 'Pick an image' });
+      await layer.click();
+      await page.keyboard.down('Control');
+      for (let i = 0; i < 3; i++) {
+        await page.mouse.wheel(0, -30);
+        await pause(80);
+      }
+      await page.keyboard.up('Control');
+      await pause(350);
+      const before = await layer.boundingBox();
+      const x = before.x + before.width / 2, y = before.y + before.height / 2;
+      await page.mouse.move(x, y);
+      await page.keyboard.down('Space');
+      await page.mouse.down();
+      await page.mouse.move(x - 90, y - 70, { steps: 6 });
+      await page.mouse.up();
+      await page.keyboard.up('Space');
+      const after = await layer.boundingBox();
+      assert.ok(Math.abs(before.x - after.x - 90) <= 1 && Math.abs(before.y - after.y - 70) <= 1);
+      assert.ok(await layer.evaluate((el) => el.classList.contains('rnd-selected')));
+      await pause(750);
+      assert.deepEqual(latest().slidesByDevice.watchos[0].imageElements[0].transform, rect);
+      assert.ok(await page.getByRole('button', { name: 'Undo', exact: true }).isDisabled());
+      await page.close();
+    });
     await check('Fit active screen recenters a manually panned canvas at default zoom', async () => {
       const { page } = await open();
       const scroller = page.locator('main .overflow-auto');

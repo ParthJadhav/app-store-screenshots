@@ -16,6 +16,7 @@ import type {
   Theme,
 } from "@/lib/types";
 import { DeckCanvas, SlideCanvas } from "./slide-canvas";
+import { useCanvasPan } from "./use-canvas-pan";
 import { Zoomed } from "./zoomed";
 
 type Props = {
@@ -72,6 +73,7 @@ export function PreviewStage({
 }: Props) {
   const containerRef = React.useRef<HTMLDivElement>(null);
   const scrollerRef = React.useRef<HTMLDivElement>(null);
+  useCanvasPan(scrollerRef);
   const canvasRef = React.useRef<HTMLDivElement>(null);
   const suppressNextActiveScreenPanRef = React.useRef(false);
   const [dropIndex, setDropIndex] = React.useState<number | null>(null);
@@ -407,7 +409,7 @@ export function PreviewStage({
             setZoom(1);
             panToActiveScreen(fitScale);
           }}
-          title="Fit active screen"
+          title="Fit active screen (pan with Space + drag or middle mouse)"
           aria-label="Fit active screen"
         >
           <Maximize2 className="h-3.5 w-3.5" />

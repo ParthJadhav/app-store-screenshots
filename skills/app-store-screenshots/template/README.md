@@ -195,6 +195,7 @@ In the inspector, **Magnifier → Add** places a loupe over the device. Click or
 
 - **Find a screen** with the search button beside **Screens**, or press `⌘K` / `Ctrl+K` outside a text field. Search the open deck and other edited decks by device, layout, headline, label or text overlay in the current language. Type `3` for the third screen or `watch #3` for the third Apple Watch screen. Use the arrow keys and Enter to jump, or Escape to stay put. Each device remembers its last screen until you reload.
 - **Zoom** with the buttons at the bottom right, `Ctrl`/`⌘` + scroll, a trackpad pinch, or a two-finger pinch on a touch screen. The canvas zooms around the pointer, from a quarter of the fitted size up to 4×.
+- **Pan** by holding `Space` and dragging across the canvas, or by dragging with the middle mouse button. This works over a layer without selecting or moving it. While typing, `Space` still inserts a space.
 - **Arrow keys** move the selected element by about one preview pixel, or ten with `Shift`. With nothing selected (`Esc` deselects), `↑`/`↓` or `j`/`k` change screen.
 - **Move text** by dragging a label, headline or text overlay. Click to edit in place. While editing, drag to select characters. Press `Esc` to finish editing before moving the layer again.
 - **Dragging** lines up the selection with the edges and centres of the screen and nearby layers. Pink guides show where it will land. On a connected canvas, the screen under the selection's centre supplies the guides. Hold `Alt` to place it freely.

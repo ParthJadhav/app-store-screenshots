@@ -186,6 +186,10 @@
   }
 }
 
+/* The temporary hand takes precedence over layer, resize and text cursors. */
+[data-pan="grab"], [data-pan="grab"] * { cursor: grab !important; }
+[data-pan="grabbing"], [data-pan="grabbing"] * { cursor: grabbing !important; }
+
 /* react-rnd editable element hint: subtle outline + visible resize handles on hover */
 .rnd-editable {
   cursor: move;
