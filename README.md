@@ -33,7 +33,7 @@ Example screenshots generated with this skill were accepted for [Bloom Coffee Sh
 - **Connected canvas** - view the whole screenshot strip at once, drag elements across screen boundaries, then export each screen as a precise crop.
 - **Isolated mode** - preserve legacy decks where offscreen elements should not leak into neighboring exports.
 - **Find a screen** — press ⌘K or Ctrl+K to search across devices by text, layout or screen number. Each deck remembers your last screen until you reload.
-- **Canvas controls** - drag text to move it or click to edit it, zoom with Ctrl/⌘ + scroll or a pinch, nudge the selection with the arrow keys, align layers to nearby edges and centres while dragging (Alt places freely), and hold Shift to rotate in 15° steps. On touch screens, tap to select, then drag or resize with finger-sized handles.
+- **Canvas controls** - drag text to move it or click to edit it, zoom with Ctrl/⌘ + scroll or a pinch, pan with Space + drag or the middle mouse button, nudge the selection with the arrow keys, align layers to nearby edges and centres while dragging (Alt places freely), and hold Shift to rotate in 15° steps. On touch screens, tap to select, then drag or resize with finger-sized handles.
 - **Screen sidebar** - add, select, and drag-to-reorder screens with live thumbnails; long decks only draw the thumbnails near view.
 - **Inspector** - edit layout, labels, headlines, screenshots, element stacking, and transforms from the right panel. A **Copy ideas** menu next to the headline drops in a proven formula to rewrite. On a phone it docks under the canvas as a bottom sheet.
 - **Theme picker** - switch palette presets from the toolbar, including one preset per named style.
