@@ -1605,7 +1605,7 @@ const fixture = (extra = {}) => ({
       await page.close();
     });
     await check('import screens never follows a device switch or edits the previous deck late', async () => {
-      const { page, latest } = await open();
+      const { page, latest } = await open(undefined, undefined, { clock: true });
       let release;
       const delayed = new Promise((resolve) => { release = resolve; });
       await page.route('**/api/upload', async (route) => {
@@ -1618,12 +1618,15 @@ const fixture = (extra = {}) => ({
         name: 'watch.png', mimeType: 'image/png', buffer: await image.png().toBuffer(),
       });
       await request;
-      await afterSave(page, p => p.device === 'android', async () => {
-        await page.getByRole('tab', { name: 'Android', exact: true }).click();
-        const response = page.waitForResponse('**/api/upload');
-        release();
-        await response;
-      });
+      // Finish navigation first so its save cannot hide a late import.
+      await afterSave(page, p => p.device === 'android', () => page.getByRole('tab', { name: 'Android', exact: true }).click());
+      const navigation = latest();
+      const response = page.waitForResponse('**/api/upload');
+      release();
+      assert.ok((await (await response).json()).ok);
+      await page.clock.runFor(1000);
+      assert.ok(await page.getByRole('button', { name: 'Undo', exact: true }).isDisabled());
+      assert.equal(latest(), navigation, 'no further project write after the cancelled upload');
       assert.equal(latest().device, 'android');
       assert.equal(latest().slidesByDevice.watchos.length, 3);
       assert.equal(latest().slidesByDevice.android.length, 1);
