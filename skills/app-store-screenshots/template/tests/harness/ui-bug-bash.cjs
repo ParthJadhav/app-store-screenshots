@@ -994,6 +994,72 @@ const fixture = (extra = {}) => ({
       assert.ok(await page.getByRole('button', { name: 'Undo', exact: true }).isDisabled());
       await page.close();
     });
+    await check('Fit all screens reaches the entire strip even at the zoom limit', async () => {
+      const screens = Array.from({ length: 10 }, (_, i) => slide('Frame ' + (i + 1)));
+      const { page } = await open(fixture({ slidesByDevice: { watchos: screens } }), { width: 1280, height: 800 });
+      const out = page.getByRole('button', { name: 'Zoom out', exact: true });
+      for (let i = 0; i < 12 && await out.isEnabled(); i++) await out.click();
+      const canvas = page.locator('[data-editor-canvas]');
+      assert.ok(await out.isDisabled());
+      assert.ok(await canvas.evaluate((el) => el.parentElement.scrollWidth <= el.parentElement.clientWidth));
+      const before = (await canvas.boundingBox()).width;
+      await canvas.hover();
+      await page.keyboard.down('Control');
+      await page.mouse.wheel(0, 100);
+      await page.keyboard.up('Control');
+      await pause(200);
+      assert.equal((await canvas.boundingBox()).width, before, 'scrolling out cannot zoom back in');
+      await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
+      assert.ok((await canvas.boundingBox()).width > before);
+      assert.ok(await page.getByRole('button', { name: 'Undo', exact: true }).isDisabled());
+      await page.close();
+    });
+    await check('Fit all screens follows the viewport and screen count until returning to detail', async () => {
+      for (const connectedCanvas of [true, false]) {
+        const screens = Array.from({ length: 10 }, (_, i) => slide('Frame ' + (i + 1)));
+        const { page } = await open(fixture({ connectedCanvas, slidesByDevice: { watchos: screens } }));
+        const button = (name) => page.getByRole('button', { name, exact: true });
+        const fit = button('Fit all screens');
+        const strip = page.locator('[data-editor-canvas]');
+        const fitted = () => page.waitForFunction(() => {
+          const canvas = document.querySelector('[data-editor-canvas]');
+          const stage = canvas.parentElement;
+          const width = stage.clientWidth - 2 * parseFloat(getComputedStyle(stage).paddingLeft);
+          return Math.abs(canvas.getBoundingClientRect().width - width) < 1 &&
+            stage.scrollWidth <= stage.clientWidth && stage.scrollHeight <= stage.clientHeight;
+        }, null, { timeout: 3000 });
+        await page.getByRole('button', { name: /^Screen 9 ·/ }).click();
+        await page.waitForFunction(() => document.querySelector('[data-editor-canvas]').parentElement.scrollLeft > 200);
+        await fit.click();
+        await fitted();
+        assert.equal(await fit.getAttribute('aria-pressed'), 'true');
+        assert.ok(await button('Undo').isDisabled());
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await fitted();
+        if (process.env.BUG_BASH_ARTIFACTS)
+          await page.screenshot({ path: `${process.env.BUG_BASH_ARTIFACTS}/fit-${connectedCanvas}.png` });
+        await button('Add screen').click();
+        await fitted();
+        await button('Undo').click();
+        await fitted();
+        assert.ok(await button('Undo').isDisabled());
+        const small = (await strip.boundingBox()).width;
+        await button('Fit active screen').click();
+        assert.equal(await fit.getAttribute('aria-pressed'), 'false');
+        assert.ok((await strip.boundingBox()).width > small * 4);
+        await page.waitForFunction(() => {
+          const field = document.querySelector('main [aria-label="Headline, screen 9"]').getBoundingClientRect();
+          const stage = document.querySelector('main').getBoundingClientRect();
+          return field.left >= stage.left && field.right <= stage.right;
+        }, null, { timeout: 3000 });
+        await fit.click();
+        await fitted();
+        await button('Zoom in').click();
+        assert.equal(await fit.getAttribute('aria-pressed'), 'false');
+        assert.ok((await strip.boundingBox()).width > small);
+        await page.close();
+      }
+    });
     await check('Fit active screen recenters a manually panned canvas at default zoom', async () => {
       const { page } = await open();
       const scroller = page.locator('main .overflow-auto');
