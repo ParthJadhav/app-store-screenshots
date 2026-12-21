@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { STORAGE_KEY } from "./constants";
-import { historyScreen } from "./deck";
+import { historyStep, sameGroup, type HistoryEntry, type ScreenTarget } from "./history";
 import { DEFAULT_PROJECT } from "./defaults";
 import { normalizeProject } from "./project-schema";
 import type { Device, ProjectState } from "./types";
@@ -88,10 +88,6 @@ async function saveToFile(state: ProjectState, revision: string | null): Promise
   }
 }
 
-// A new screen can be appended far from the one the user was editing.
-// Keep that selection with the edit, outside the saved project.
-type HistoryEntry = { state: ProjectState; beforeInsert?: string | null };
-
 type Updater = ProjectState | ((prev: ProjectState) => ProjectState);
 
 function applyUpdater(updater: Updater, prev: ProjectState): ProjectState {
@@ -123,7 +119,6 @@ export function useProject(revealScreen: (device: Device, id: string | null) => 
   const pastRef = useRef<HistoryEntry[]>([]);
   const futureRef = useRef<HistoryEntry[]>([]);
   const lastPushAt = useRef(0);
-  const lastEditKey = useRef<string | undefined>(undefined);
   const [history, setHistory] = useState({ canUndo: false, canRedo: false });
   const syncHistory = useCallback(() => {
     const canUndo = pastRef.current.length > 0;
@@ -199,7 +194,7 @@ export function useProject(revealScreen: (device: Device, id: string | null) => 
     if (!force && (unsaved.current || pendingSave.current)) return "busy";
     if (!force && fromFile.revision === fileRevision.current) return "same";
     fileRevision.current = fromFile.revision;
-    pastRef.current.push({ state: stateRef.current });
+    pastRef.current.push({ state: stateRef.current, diskLoad: true });
     if (pastRef.current.length > HISTORY_LIMIT) pastRef.current.shift();
     futureRef.current.length = 0;
     lastPushAt.current = 0;
@@ -266,7 +261,7 @@ export function useProject(revealScreen: (device: Device, id: string | null) => 
   // edit was made on.
   // A field key separates edits even when typing moves quickly between fields.
   // Structural actions form their own step and end the typing/slider group.
-  const setState = useCallback((updater: Updater, options?: { history?: boolean; coalesce?: boolean; editKey?: string; beforeInsert?: string | null }) => {
+  const setState = useCallback((updater: Updater, options?: { history?: boolean; coalesce?: boolean; editKey?: string; screen?: ScreenTarget }) => {
     const prev = stateRef.current;
     const next = applyUpdater(updater, prev);
     if (next === prev) return;
@@ -276,12 +271,11 @@ export function useProject(revealScreen: (device: Device, id: string | null) => 
       lastPushAt.current = 0;
     } else {
       const now = Date.now();
-      if (options?.coalesce === false || options?.editKey !== lastEditKey.current || now - lastPushAt.current > COALESCE_MS) {
-        pastRef.current.push({ state: prev, beforeInsert: options?.beforeInsert });
+      if (options?.coalesce === false || !sameGroup(pastRef.current.at(-1), options?.screen, options?.editKey) || now - lastPushAt.current > COALESCE_MS) {
+        pastRef.current.push({ state: prev, screen: options?.screen, editKey: options?.editKey });
         if (pastRef.current.length > HISTORY_LIMIT) pastRef.current.shift();
       }
       futureRef.current.length = 0;
-      lastEditKey.current = options?.editKey;
       lastPushAt.current = options?.coalesce === false ? 0 : now;
     }
     commit(next);
@@ -293,18 +287,9 @@ export function useProject(revealScreen: (device: Device, id: string | null) => 
     const to = undoing ? futureRef.current : pastRef.current;
     const entry = from.pop();
     if (!entry) return;
-    const { state: next, beforeInsert } = entry;
-    const current = stateRef.current;
-    const { device, orientation, locale } = next;
-    // File loads and language changes can replace every slide. Only local
-    // screen edits give us a specific place to return to.
-    const target = current.locales === next.locales
-      ? historyScreen(current.slidesByDevice[device] ?? [], next.slidesByDevice[device] ?? [])
-      : null;
-    // Carry the edit's view into the reverse step. Otherwise visiting another
-    // device before undo would leave the redone change on a hidden deck.
-    to.push({ state: target ? { ...current, device, orientation, locale } : current, beforeInsert });
-    if (target) revealScreen(device, undoing && beforeInsert !== undefined ? beforeInsert : target.id);
+    const { next, reverse, id } = historyStep(entry, stateRef.current, direction);
+    to.push(reverse);
+    if (id !== undefined) revealScreen(next.device, id);
     unsaved.current = true;
     lastPushAt.current = 0;
     commit(next);

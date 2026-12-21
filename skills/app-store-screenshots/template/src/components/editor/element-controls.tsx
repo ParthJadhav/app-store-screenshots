@@ -50,7 +50,7 @@ export function ElementTransformControls({
   locale: string;
   selectedElementId: ElementId | null;
   onChange: (patch: Partial<Slide>) => void;
-  onUpdate: (update: (slide: Slide) => Partial<Slide>) => void;
+  onUpdate: (update: (slide: Slide) => Partial<Slide>, editKey?: string) => void;
   onSelectElement: (id: ElementId | null) => void;
   onAlignElement: (id: ElementId, direction: ScreenAlignment) => void;
   onDuplicateElement: (id: ElementId) => void;
@@ -99,7 +99,7 @@ export function ElementTransformControls({
             ? { ...element, transform: { ...element.transform, ...patch } }
             : element,
         ),
-      }));
+      }), JSON.stringify(["transform", imageId, Object.keys(patch)]));
       return;
     }
     if (!isBuiltInElementId(id)) return;
@@ -136,7 +136,7 @@ export function ElementTransformControls({
       imageElements: (latest.imageElements || []).map((element) =>
         element.id === id ? { ...element, ...patch } : element,
       ),
-    }));
+    }), JSON.stringify(["image", id, Object.keys(patch)]));
   }
 
   // The first image picked for an overlay reshapes its frame to the image's

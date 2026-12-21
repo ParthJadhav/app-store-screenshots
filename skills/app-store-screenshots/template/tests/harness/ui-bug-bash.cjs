@@ -1579,8 +1579,10 @@ const fixture = (extra = {}) => ({
         return '/screenshots/uploaded/' + hash + name.slice(-4);
       }));
       assert.equal(latest().slidesByDevice.android.length, 1);
+      await page.getByRole('tab', { name: 'Android', exact: true }).click();
       await page.getByRole('button', { name: 'Undo', exact: true }).click();
       await pause(800);
+      assert.equal(latest().device, 'watchos');
       assert.deepEqual(deck().map((s) => s.id), ['First', 'Second', 'Third']);
       assert.equal(await active(), 1, 'undo import returns to the previous selection');
       await page.getByRole('button', { name: 'Redo', exact: true }).click();

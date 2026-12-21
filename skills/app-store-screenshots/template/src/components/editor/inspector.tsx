@@ -42,7 +42,7 @@ type Props = {
   selectedElementId: ElementId | null;
   onChange: (patch: Partial<Slide>) => void;
   /** Patch computed from the slide's latest state (safe after async work). */
-  onUpdate: (update: (slide: Slide) => Partial<Slide>) => void;
+  onUpdate: (update: (slide: Slide) => Partial<Slide>, editKey?: string) => void;
   onSelectElement: (id: ElementId | null) => void;
   onAlignElement: (id: ElementId, direction: ScreenAlignment) => void;
   onDuplicateElement: (id: ElementId) => void;
