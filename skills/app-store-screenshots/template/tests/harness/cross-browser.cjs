@@ -141,10 +141,20 @@ async function countColours(page, base64) {
       await assert.doesNotReject(page.waitForFunction(() => document.querySelector('main').innerText.includes('From the inspector')));
       const canvasText = page.getByRole('textbox', { name: 'Headline, screen 2', exact: true });
       await canvasText.click();
+      assert.ok(await canvasText.evaluate((el) => el === document.activeElement), 'click must focus the second headline');
       // Replace the text: where a click lands the caret, and what End does, differ by platform.
       await page.keyboard.press('ControlOrMeta+A');
-      await page.keyboard.type('Second typed');
-      await page.waitForTimeout(1200);
+      // A save for the inspector alone can finish while the canvas edit is still debouncing.
+      await Promise.all([
+        page.waitForResponse((response) => {
+          const request = response.request();
+          return response.url().endsWith('/api/project') && request.method() === 'POST' && response.ok() &&
+            request.postDataJSON().slidesByDevice.iphone[1].headline.en === 'Second typed';
+        }, { timeout: 10_000 }),
+        page.keyboard.type('Second typed').then(async () => {
+          assert.equal(await canvasText.innerText(), 'Second typed', 'canvas edit must be visible before saving');
+        }),
+      ]);
       const [one, two] = latest().slidesByDevice.iphone;
       assert.equal(one.headline.en, 'From the inspector');
       assert.equal(two.headline.en, 'Second typed');
