@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { copySlide, historyScreen, updateDeck, updateSlide, withElementTransform, withLocale, withoutElement, withoutLocale } from "../../src/lib/deck";
+import { copySlide, updateDeck, updateSlide, withElementTransform, withLocale, withoutElement, withoutLocale } from "../../src/lib/deck";
+import { historyStep, sameGroup } from "../../src/lib/history";
 import { DEFAULT_PROJECT } from "../../src/lib/defaults";
 import type { ProjectState, Slide } from "../../src/lib/types";
 
@@ -18,29 +19,35 @@ const project = (slides: Slide[]): ProjectState => ({
   slidesByDevice: { ...DEFAULT_PROJECT.slidesByDevice, iphone: slides },
 });
 
-describe("historyScreen", () => {
-  const a = slide("a"), b = slide("b"), c = slide("c");
-
-  it("reveals the changed screen in either direction", () => {
-    const edit = { ...c, inverted: true };
-    expect(historyScreen([a, b, c], [a, b, edit])).toEqual({ id: "c" });
-    expect(historyScreen([a, b, edit], [a, b, c])).toEqual({ id: "c" });
+describe("explicit history targets", () => {
+  const state = project([slide("a"), slide("b")]);
+  it("keeps both targets through navigation and repeated undo/redo", () => {
+    const current = { ...project([slide("a"), slide("b"), slide("c"), slide("d")]), device: "android" as const };
+    const back = historyStep({ state, screen: { undo: "a", redo: "c" } }, current, "undo");
+    expect(back.id).toBe("a");
+    const forward = historyStep(back.reverse, back.next, "redo");
+    expect(forward.next.device).toBe("iphone");
+    expect(forward.id).toBe("c");
+    expect(historyStep(forward.reverse, forward.next, "undo").id).toBe("a");
   });
 
-  it("selects a restored or imported screen, or the closest survivor on removal", () => {
-    expect(historyScreen([a, c], [a, b, c])).toEqual({ id: "b" });
-    expect(historyScreen([a], [a, b, c])).toEqual({ id: "b" });
-    expect(historyScreen([a, b, c], [a, c])).toEqual({ id: "c" });
-    expect(historyScreen([a, b, c], [a])).toEqual({ id: "a" });
-    expect(historyScreen([a], [])).toEqual({ id: null });
-    expect(historyScreen([], [a])).toEqual({ id: "a" });
+  it("distinguishes no navigation from returning to an empty deck", () => {
+    expect(historyStep({ state }, state, "undo").id).toBeUndefined();
+    expect(historyStep({ state: project([]), screen: { undo: null, redo: "a" } }, state, "undo").id).toBeNull();
   });
 
-  it("keeps selection on reorders, global edits, replacements and no-ops", () => {
-    expect(historyScreen([a, b], [b, a])).toBeNull();
-    expect(historyScreen([a, b], [{ ...a }, { ...b }])).toBeNull();
-    expect(historyScreen([a, b], [c])).toBeNull();
-    expect(historyScreen([a, b], [a, b])).toBeNull();
+  it("groups only matching fields on the same screen", () => {
+    const entry = { state, screen: "a", editKey: "image" };
+    expect(sameGroup(entry, "a", "image")).toBe(true);
+    expect(sameGroup(entry, "b", "image")).toBe(false);
+    expect(sameGroup(entry, "a", "headline")).toBe(false);
+    expect(sameGroup({ state })).toBe(false);
+  });
+
+  it("keeps saved looks outside deck undo but restores them on disk rollback", () => {
+    const current = { ...state, savedLooks: [] };
+    expect(historyStep({ state }, current, "undo").next.savedLooks).toBe(current.savedLooks);
+    expect(historyStep({ state, diskLoad: true }, current, "undo").next.savedLooks).toBe(state.savedLooks);
   });
 });
 

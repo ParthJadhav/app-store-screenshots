@@ -146,7 +146,8 @@ export function ScreenshotEditor() {
   }, [diskLoads]);
 
   const updateSlide = React.useCallback(
-    (id: string, update: (slide: Slide) => Partial<Slide>) => setState((prev) => updateSlideIn(prev, id, update)),
+    (id: string, update: (slide: Slide) => Partial<Slide>, editKey?: string) =>
+      setState((prev) => updateSlideIn(prev, id, update), { screen: id, editKey }),
     [setState],
   );
 
@@ -166,16 +167,19 @@ export function ScreenshotEditor() {
       const snap = slides[idx];
       const fallback = slides[idx + 1] || slides[idx - 1] || null;
 
-      setState((prev) => updateDeck(prev, dev, (cur) => cur.filter((s) => s.id !== id)), { coalesce: false });
+      setState((prev) => updateDeck(prev, dev, (cur) => cur.filter((s) => s.id !== id)), { screen: { undo: id, redo: fallback?.id ?? null } });
       setActiveIds((cur) => cur[dev] === id ? { ...cur, [dev]: fallback?.id ?? null } : cur);
 
       toast("Screen deleted", {
         action: {
           label: "Undo",
           onClick: () => {
+            const current = latestState.current;
+            const deck = current.slidesByDevice[dev] ?? [];
+            if (deck.some((s) => s.id === snap.id)) return;
             setState((prev) => updateDeck(prev, dev, (cur) =>
-              cur.some((s) => s.id === snap.id) ? cur : [...cur.slice(0, idx), snap, ...cur.slice(idx)],
-            ), { coalesce: false });
+              [...cur.slice(0, idx), snap, ...cur.slice(idx)],
+            ), { screen: current.device === dev ? { undo: latestActiveSlideId.current, redo: id } : undefined });
             setActiveIds((cur) => ({ ...cur, [dev]: snap.id }));
           },
         },
@@ -187,7 +191,7 @@ export function ScreenshotEditor() {
 
   function appendScreens(added: Slide[]) {
     setState((prev) => updateDeck(prev, state.device, (slides) => [...slides, ...added]), {
-      coalesce: false, beforeInsert: latestActiveSlideId.current,
+      screen: { undo: latestActiveSlideId.current, redo: added[0].id },
     });
     setActiveSlideId(added[0].id);
   }
@@ -196,13 +200,13 @@ export function ScreenshotEditor() {
     (slideId: string, key: "label" | "headline", value: string) =>
       setState((prev) => updateSlideIn(prev, slideId, (slide) => ({
         [key]: writeLocalized(slide[key], prev.locale, value),
-      })), { editKey: JSON.stringify([slideId, key]) }),
+      })), { screen: slideId, editKey: JSON.stringify([slideId, key]) }),
     [setState],
   );
 
   const patchElementTransform = React.useCallback(
     (slideId: string, elementId: ElementId, transform: ElementTransform) =>
-      setState((prev) => updateSlideIn(prev, slideId, (slide) => withElementTransform(slide, elementId, transform)), { coalesce: false }),
+      setState((prev) => updateSlideIn(prev, slideId, (slide) => withElementTransform(slide, elementId, transform)), { screen: slideId }),
     [setState],
   );
 
@@ -212,21 +216,21 @@ export function ScreenshotEditor() {
         textElements: (slide.textElements || []).map((element) =>
           element.id === textId ? { ...element, text: writeLocalized(element.text, prev.locale, value) } : element,
         ),
-      })), { editKey: JSON.stringify([slideId, "overlay", textId]) }),
+      })), { screen: slideId, editKey: JSON.stringify([slideId, "overlay", textId]) }),
     [setState],
   );
 
   const duplicateSlide = React.useCallback(
     (id: string) => {
-      let newId: string | null = null;
+      const project = latestState.current;
+      const source = project.slidesByDevice[project.device]?.find((s) => s.id === id);
+      if (!source) return;
+      const copy = copySlide(source);
       setState((prev) => updateDeck(prev, prev.device, (slides) => {
-        const idx = slides.findIndex((s) => s.id === id);
-        if (idx === -1) return slides;
-        const copy = copySlide(slides[idx]);
-        newId = copy.id;
-        return [...slides.slice(0, idx + 1), copy, ...slides.slice(idx + 1)];
-      }), { coalesce: false, beforeInsert: latestActiveSlideId.current });
-      if (newId) setActiveSlideId(newId);
+        const index = slides.findIndex((s) => s.id === id);
+        return [...slides.slice(0, index + 1), copy, ...slides.slice(index + 1)];
+      }), { screen: { undo: latestActiveSlideId.current, redo: copy.id } });
+      setActiveSlideId(copy.id);
     },
     [setState, setActiveSlideId],
   );
@@ -240,7 +244,7 @@ export function ScreenshotEditor() {
   const removeElement = React.useCallback((id: ElementId) => {
     if (!currentSlideId || id === "caption" || exportRunningRef.current) return;
     setState(prev => updateSlideIn(prev, currentSlideId, slide =>
-      withoutElement(slide, id, prev.device, prev.orientation)), { coalesce: false });
+      withoutElement(slide, id, prev.device, prev.orientation)), { screen: currentSlideId });
     setSelectedElement(null);
   }, [currentSlideId, exportRunningRef, setState, setSelectedElement]);
 
@@ -259,7 +263,7 @@ export function ScreenshotEditor() {
       if (!result) return prev;
       made.id = result.id;
       return updateSlideIn(prev, slideId, () => result.patch);
-    }, { coalesce: false });
+    }, { screen: slideId });
     if (made.id) setSelectedElement({ slideId, elementId: made.id });
     return !!made.id;
   }, [exportRunningRef, setState, setSelectedElement]);
@@ -425,7 +429,7 @@ export function ScreenshotEditor() {
         : nudged(current, move.dx, move.dy, bounds);
       if (next.x === current.x && next.y === current.y) return prev;
       return updateSlideIn(prev, slideId, (s) => withElementTransform(s, elementId, next));
-    }, typeof move === "string" ? { coalesce: false } : { editKey: JSON.stringify(["nudge", slideId, elementId]) });
+    }, typeof move === "string" ? { screen: slideId } : { screen: slideId, editKey: JSON.stringify(["nudge", slideId, elementId]) });
   }, [setState]);
 
   React.useEffect(() => {
@@ -472,7 +476,7 @@ export function ScreenshotEditor() {
           const slide = prev.slidesByDevice[prev.device]?.find((s) => s.id === selected.slideId);
           const patch = slide && restack(slide, prev.device, prev.orientation, selected.elementId, direction);
           return patch ? updateSlideIn(prev, selected.slideId, () => patch) : prev;
-        }, { coalesce: false });
+        }, { screen: selected.slideId });
         return;
       }
       if (selected && !mod && !e.altKey && e.key.startsWith("Arrow")) {
@@ -516,10 +520,10 @@ export function ScreenshotEditor() {
   // The toolbar is memoised: these stay the same functions between edits, so
   // typing on the canvas doesn't re-render its menus.
   const toolbarActions = React.useMemo(() => ({
-    setAppName: (appName: string) => setState((p) => ({ ...p, appName })),
+    setAppName: (appName: string) => setState((p) => ({ ...p, appName }), { editKey: "appName" }),
     setThemeId: (themeId: string) => setState((p) => ({ ...p, themeId })),
     setConnectedCanvas: (connectedCanvas: boolean) => setState((p) => ({ ...p, connectedCanvas })),
-    setScene: (scene: Scene | undefined) => setState((p) => ({ ...p, scene })),
+    setScene: (scene: Scene | undefined) => setState((p) => ({ ...p, scene }), { editKey: "scene" }),
     setFontId: (fontId: ScreenshotFontId) => setState((p) => ({ ...p, fontId })),
     setImportedFont: (importedFont: ImportedFont) => setState((p) => ({ ...p, fontId: "self-hosted", importedFont })),
     setLocale: (locale: string) => setState((p) => ({ ...p, locale }), { history: false }),
@@ -711,8 +715,9 @@ export function ScreenshotEditor() {
                 selectedElement?.slideId === activeSlide.id ? selectedElement.elementId : null
               }
               onChange={(patch) => setState(prev => updateSlideIn(prev, activeSlide.id, () => patch),
-                { coalesce: patch.layout === undefined && patch.layoutZ === undefined })}
-              onUpdate={(update) => updateSlide(activeSlide.id, update)}
+                { screen: activeSlide.id, editKey: JSON.stringify([selectedElement?.elementId, Object.keys(patch)]),
+                  coalesce: patch.layout === undefined && patch.layoutZ === undefined })}
+              onUpdate={(update, key) => updateSlide(activeSlide.id, update, key)}
               onRemoveElement={removeElement}
               onAlignElement={(id, direction) => moveElement(activeSlide.id, id, direction)}
               onDuplicateElement={duplicateSelectedElement}
