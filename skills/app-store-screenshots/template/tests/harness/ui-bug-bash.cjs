@@ -4,6 +4,14 @@ const assert = require('node:assert/strict');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const baseURL = (process.argv[2] || 'http://localhost:3098').replace(/\/$/, '');
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const { afterSave } = require('./project-save.cjs');
+const watchSave = (page, matches, action) =>
+  afterSave(page, (state) => matches(state.slidesByDevice.watchos), action);
+const transformSave = (page, matches, action) =>
+  watchSave(page, (deck) => {
+    const transform = deck[0].imageElements?.[0]?.transform;
+    return transform && matches(transform);
+  }, action);
 const slide = (id, extra = {}) => ({
   id,
   layout: 'no-device',
@@ -35,13 +43,17 @@ const fixture = (extra = {}) => ({
   let passed = 0,
     failures = 0;
   // `init` runs in the page before the editor's own scripts.
-  async function open(state = fixture(), viewport = { width: 1600, height: 1000 }, { init, ...options } = {}) {
+  async function open(state = fixture(), viewport = { width: 1600, height: 1000 }, { init, clock, saveDelay = 0, ...options } = {}) {
     const page = await browser.newPage({ viewport, ...options });
+    if (clock) await page.clock.install();
     let latest = structuredClone(state);
     page.on('pageerror', (error) => errors.push(error.message));
     if (init) await page.addInitScript(init);
     await page.route('**/api/project', async (route) => {
-      if (route.request().method() === 'POST') latest = route.request().postDataJSON();
+      if (route.request().method() === 'POST') {
+        if (saveDelay) await pause(saveDelay);
+        latest = route.request().postDataJSON();
+      }
       await route.fulfill({ json: { ok: true, state: latest } });
     });
     await page.goto(baseURL);
@@ -103,13 +115,13 @@ const fixture = (extra = {}) => ({
               slide('Text', { textElements: [{ id: 't', text: { en: 'Overlay' }, fontSize: 26, transform: rect }] }),
             ],
           },
-        }),
+        }), undefined, { clock: true },
       );
       await page.locator('main [contenteditable=plaintext-only]').last().focus();
       const input = page.getByRole('spinbutton', { name: 'Text size in pixels', exact: true });
       await input.fill('100');
       await input.press('Escape');
-      await pause(800);
+      await page.clock.runFor(1000);
       assert.equal(latest().slidesByDevice.watchos[0].textElements[0].fontSize, 26);
       await page.close();
     });
@@ -127,8 +139,7 @@ const fixture = (extra = {}) => ({
       await layout.click();
       await page.getByRole('option', { name: 'Hero', exact: true }).click();
       await layout.click();
-      await page.getByRole('option', { name: 'Two devices', exact: true }).click();
-      await pause(800);
+      await watchSave(page, deck => deck[0].layout === 'two-devices', () => page.getByRole('option', { name: 'Two devices', exact: true }).click());
       assert.equal(latest().slidesByDevice.watchos[0].screenshotSecondary, '/back.png');
       await page.close();
     });
@@ -145,8 +156,7 @@ const fixture = (extra = {}) => ({
         const { page, latest } = await open(fixture({ slidesByDevice: { watchos: [pair] } }));
         const button = (name) => page.getByRole('button', { name, exact: true });
         const state = () => latest().slidesByDevice.watchos[0];
-        await button('Remove front device').click();
-        await pause(750);
+        await watchSave(page, deck => deck[0].screenshot === '/back.png', () => button('Remove front device').click());
         assert.equal(state().screenshot, '/back.png');
         assert.equal(state().callout, undefined);
         assert.deepEqual(state().transforms.device, rect);
@@ -180,8 +190,7 @@ const fixture = (extra = {}) => ({
         screenshotSecondary: '/inner.png',
       });
       const { page, latest } = await open(fixture({ device, slidesByDevice: { [device]: [pair] } }));
-      await page.getByRole('button', { name: 'Remove front device' }).click();
-      await pause(750);
+      await afterSave(page, p => p.slidesByDevice[device][0].layout === 'no-device', () => page.getByRole('button', { name: 'Remove front device' }).click());
       const kept = latest().slidesByDevice[device][0];
       assert.equal(kept.layout, 'no-device');
       assert.ok(kept.transforms.deviceSecondary);
@@ -207,6 +216,17 @@ const fixture = (extra = {}) => ({
         }, slides[i].id);
         assert.ok(offset < 2, 'thumbnail ' + i + ' offset ' + offset);
       }
+      await page.close();
+    });
+    await check('undoing a deck edit keeps the saved Style Lab library', async () => {
+      const { page } = await open();
+      await page.getByRole('textbox', { name: 'Headline', exact: true }).fill('Edited');
+      await page.getByRole('button', { name: /Style Lab/ }).click();
+      await page.getByTestId('style-lab-looks').getByRole('button', { name: /^Save / }).first().click();
+      await page.getByRole('heading', { name: 'Saved looks' }).waitFor();
+      await page.keyboard.press('Escape');
+      await afterSave(page, p => p.savedLooks?.length === 1 && p.slidesByDevice.watchos[0].headline.en === 'First',
+        () => page.getByRole('button', { name: 'Undo', exact: true }).click());
       await page.close();
     });
     await check('history reveals the edited screen after navigation and restores a deleted screen', async () => {
@@ -252,15 +272,13 @@ const fixture = (extra = {}) => ({
       await pause(100);
       await page.keyboard.press('ArrowUp');
       await page.getByRole('status').filter({ hasText: 'over droppable area First' }).waitFor();
-      await page.keyboard.press('Space');
-      await pause(900);
+      await watchSave(page, deck => deck[0].id === 'Second', () => page.keyboard.press('Space'));
       assert.deepEqual(
         latest().slidesByDevice.watchos.map((s) => s.id),
         ['Second', 'First', 'Third'],
       );
       assert.equal(await page.locator('textarea').first().inputValue(), 'Second');
-      await page.getByRole('button', { name: 'Undo', exact: true }).click();
-      await pause(800);
+      await watchSave(page, deck => deck[0].id === 'First', () => page.getByRole('button', { name: 'Undo', exact: true }).click());
       assert.deepEqual(
         latest().slidesByDevice.watchos.map((s) => s.id),
         ['First', 'Second', 'Third'],
@@ -278,8 +296,7 @@ const fixture = (extra = {}) => ({
       assert.equal(await page.locator('textarea').first().inputValue(), 'Only');
       await page.getByRole('button', { name: 'Delete screen 1', exact: true }).click();
       await pause(600);
-      await page.getByRole('button', { name: 'Add screen', exact: true }).click();
-      await pause(800);
+      await watchSave(page, deck => deck.length === 1 && deck[0].id !== 'Only', () => page.getByRole('button', { name: 'Add screen', exact: true }).click());
       assert.equal(latest().slidesByDevice.watchos.length, 1);
       assert.notEqual(latest().slidesByDevice.watchos[0].id, 'Only');
       await page.close();
@@ -301,8 +318,7 @@ const fixture = (extra = {}) => ({
       assert.equal(await slider.inputValue(), '100');
       await page.getByRole('combobox', { name: 'Locale', exact: true }).click();
       await page.getByRole('option', { name: /^DE\b/ }).click();
-      await page.locator('textarea').first().fill('Deutsch');
-      await pause(800);
+      await watchSave(page, deck => deck[0].headline.de === 'Deutsch', () => page.locator('textarea').first().fill('Deutsch'));
       assert.deepEqual(latest().slidesByDevice.watchos[0].headline, { en: 'First', de: 'Deutsch' });
       assert.equal(latest().slidesByDevice.watchos[0].backgroundColor, '#123456');
       assert.equal(latest().slidesByDevice.watchos[0].typography, undefined);
@@ -310,13 +326,12 @@ const fixture = (extra = {}) => ({
     });
     await check('canvas gestures ignore click jitter and undo one paused rotation at a time', async () => {
       const { page, latest } = await open(fixture({ slidesByDevice: { watchos: [slide('Canvas')] } }));
-      await page.getByRole('button', { name: 'Image', exact: true }).click();
+      await watchSave(page, deck => (deck[0].imageElements?.length ?? 0) === 1, () => page.getByRole('button', { name: 'Image', exact: true }).click());
       const selected = page.locator('main .rnd-selected');
       const box = await selected.boundingBox();
       const x = box.x + box.width / 2, y = box.y + box.height / 2;
       const undo = page.getByRole('button', { name: 'Undo', exact: true });
       const images = () => latest().slidesByDevice.watchos[0].imageElements || [];
-      await pause(750);
       const original = images()[0].transform;
       // A one-pixel wobble, a real drag snapped back to centre, and a handle click.
       for (const dx of [1, 4]) {
@@ -335,14 +350,11 @@ const fixture = (extra = {}) => ({
       await pause(800);
       assert.deepEqual(images()[0].transform, original, 'no partial rotation saved while holding');
       await page.mouse.move(grip.x + 60, grip.y + 95, { steps: 4 });
-      await page.mouse.up();
-      await pause(750);
+      await transformSave(page, t => t.rotation !== original.rotation, () => page.mouse.up());
       assert.notEqual(images()[0].transform.rotation, original.rotation);
-      await undo.click();
-      await pause(750);
+      await transformSave(page, t => t.rotation === original.rotation, () => undo.click());
       assert.deepEqual(images()[0].transform, original);
-      await undo.click();
-      await pause(750);
+      await watchSave(page, deck => (deck[0].imageElements?.length ?? 0) === 0, () => undo.click());
       assert.equal(images().length, 0, 'no extra undo steps before the turn');
       await page.close();
     });
@@ -356,16 +368,13 @@ const fixture = (extra = {}) => ({
       const controls = page.getByRole('group', { name: 'Align to screen' });
       assert.equal(await controls.getByRole('button').count(), 6);
       await button('Center horizontally on screen').click();
-      await button('Align bottom edge to screen').click();
+      await transformSave(page, t => t.y === 424, () => button('Align bottom edge to screen').click());
       await button('Align bottom edge to screen').click();
       const saved = () => latest().slidesByDevice.watchos[0].imageElements[0].transform;
-      await pause(750);
       assert.deepEqual(saved(), { ...rect, x: 422 + 131, y: 424 });
-      await undo.click();
-      await pause(750);
+      await transformSave(page, t => t.y === 100, () => undo.click());
       assert.deepEqual(saved(), { ...logo.transform, x: 422 + 131 });
-      await undo.click();
-      await pause(750);
+      await transformSave(page, t => t.x === logo.transform.x, () => undo.click());
       assert.deepEqual(saved(), logo.transform);
       assert.ok(await undo.isDisabled());
       await page.close();
@@ -383,12 +392,12 @@ const fixture = (extra = {}) => ({
       await page.keyboard.press('ControlOrMeta+BracketRight');
       assert.equal(await layer(), 3);
       await page.keyboard.press('ControlOrMeta+Alt+BracketLeft');
-      await page.keyboard.press('ControlOrMeta+Alt+BracketRight');
+      await transformSave(page, t => t.zIndex === 3, () => page.keyboard.press('ControlOrMeta+Alt+BracketRight'));
       assert.equal(await layer(), 3);
       await page.getByRole('textbox', { name: 'Headline', exact: true }).dispatchEvent('keydown', {
         code: 'BracketLeft', key: '[', ctrlKey: true, bubbles: true,
       });
-      await pause(750);
+      assert.equal(await layer(), 3);
       const saved = latest().slidesByDevice.watchos[0];
       assert.equal(saved.imageElements[0].transform.zIndex, 3);
       assert.equal(saved.transforms, undefined);
@@ -418,13 +427,12 @@ const fixture = (extra = {}) => ({
         const text = field(name);
         const start = await point(text, 2);
         if (name === 'Text') await page.keyboard.down('Alt');
-        await drag(start, { x: start.x + 32, y: start.y - 35 });
+        await watchSave(page, deck => name === 'Text' ? deck[0].textElements[0].transform.y < 370 : !!deck[0].transforms?.caption, () => drag(start, { x: start.x + 32, y: start.y - 35 }));
         if (name === 'Text') await page.keyboard.up('Alt');
         const at = await point(text, 2);
         assert.ok(Math.abs(at.x - start.x - 32) < 1.5 && Math.abs(at.y - start.y + 35) < 1.5, name + ' moved');
         assert.equal(await page.evaluate(() => document.activeElement.isContentEditable), false);
         assert.equal(await page.evaluate(() => getSelection().toString()), '');
-        await pause(750);
         const saved = latest().slidesByDevice.watchos[0];
         assert.equal(saved.headline.en, 'Headline');
         assert.equal(saved.textElements[0].text.en, 'Badge');
@@ -477,14 +485,12 @@ const fixture = (extra = {}) => ({
         assert.equal(await page.locator('[data-snap-guide="y"]').count(), 1);
         const preview = await layer.boundingBox();
         assert.ok(Math.abs(preview.x - peer.x) < 0.1 && Math.abs(preview.y - peer.y - peer.height) < 0.1);
-        await page.mouse.up();
-        await pause(750);
+        await transformSave(page, t => t.x === title.transform.x + (connectedCanvas ? 422 : 0), () => page.mouse.up());
         assert.equal(await page.locator('[data-snap-guide]').count(), 0);
         const saved = latest().slidesByDevice.watchos[0].imageElements[0].transform;
         assert.equal(saved.x, title.transform.x + (connectedCanvas ? 422 : 0));
         assert.equal(saved.y, title.transform.y + title.transform.height);
-        await page.keyboard.press('ControlOrMeta+z');
-        await pause(750);
+        await transformSave(page, t => t.x === logo.transform.x, () => page.keyboard.press('ControlOrMeta+z'));
         assert.deepEqual(latest().slidesByDevice.watchos[0].imageElements[0].transform, logo.transform);
         await page.close();
       }
@@ -505,9 +511,8 @@ const fixture = (extra = {}) => ({
       await page.mouse.move(cx + 65, cy + 48, { steps: 5 });
       assert.ok(Math.abs((await target.boundingBox()).x - box.x) < 1, 'preview stays on the vertical axis');
       assert.equal(await page.locator('[data-snap-guide="x"]').count(), 0);
-      await page.mouse.up();
+      await transformSave(page, t => t.y > rect.y, () => page.mouse.up());
       await page.keyboard.up('Shift');
-      await pause(750);
       const at = () => latest().slidesByDevice.watchos[0].imageElements[0].transform;
       assert.equal(at().x, 133);
       assert.ok(at().y > rect.y);
@@ -516,9 +521,8 @@ const fixture = (extra = {}) => ({
       await page.mouse.move(cx, cy + 48);
       await page.mouse.down();
       await page.mouse.move(cx - 45, cy + 54, { steps: 5 });
-      await page.mouse.up();
+      await transformSave(page, t => t.x < moved.x, () => page.mouse.up());
       await page.keyboard.up('Shift');
-      await pause(750);
       assert.equal(at().y, moved.y);
       assert.ok(at().x < moved.x);
       await page.close();
@@ -543,9 +547,8 @@ const fixture = (extra = {}) => ({
       const first = await start();
       await page.mouse.move(first.x + 15, first.y + 27, { steps: 6 });
       assert.ok(ratioError(await selected.boundingBox()) < 0.01);
-      await page.mouse.up();
+      await transformSave(page, t => t.width > rect.width, () => page.mouse.up());
       await page.keyboard.up('Shift');
-      await pause(750);
       assert.ok(at().width > rect.width && ratioError(at()) < 0.01);
       const second = await start();
       await page.keyboard.down('Shift');
@@ -553,15 +556,13 @@ const fixture = (extra = {}) => ({
       assert.ok(ratioError(await selected.boundingBox()) < 0.01);
       await page.keyboard.up('Shift');
       await page.mouse.move(second.x + 55, second.y + 5, { steps: 5 });
-      await page.mouse.up();
-      await pause(750);
+      await transformSave(page, t => ratioError(t) > 0.05, () => page.mouse.up());
       assert.ok(ratioError(at()) > 0.05);
       await page.close();
     });
     await check('canvas drag, resize, rotation, layer controls, delete, and undo persist', async () => {
       const { page, latest } = await open(fixture({ slidesByDevice: { watchos: [slide('Canvas')] } }));
-      await page.getByRole('button', { name: 'Image', exact: true }).click();
-      await pause(700);
+      await watchSave(page, deck => (deck[0].imageElements?.length ?? 0) === 1, () => page.getByRole('button', { name: 'Image', exact: true }).click());
       const selected = page.locator('main .rnd-selected');
       const before = { ...latest().slidesByDevice.watchos[0].imageElements[0].transform };
       const box = await selected.boundingBox();
@@ -569,8 +570,7 @@ const fixture = (extra = {}) => ({
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
       await page.mouse.down();
       await page.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2 + 30, { steps: 8 });
-      await page.mouse.up();
-      await pause(750);
+      await transformSave(page, t => t.x !== before.x, () => page.mouse.up());
       const moved = latest().slidesByDevice.watchos[0].imageElements[0].transform;
       assert.ok(Math.abs(moved.x - before.x - 40 / scale) < 2);
       assert.ok(Math.abs(moved.y - before.y - 30 / scale) < 2);
@@ -578,14 +578,12 @@ const fixture = (extra = {}) => ({
       await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
       await page.mouse.down();
       await page.mouse.move(handle.x + handle.width / 2 + 35, handle.y + handle.height / 2 + 20, { steps: 8 });
-      await page.mouse.up();
-      await pause(750);
+      await transformSave(page, t => t.width > moved.width, () => page.mouse.up());
       const resized = latest().slidesByDevice.watchos[0].imageElements[0].transform;
       assert.ok(resized.width > moved.width + 10);
       assert.ok(resized.height > moved.height + 5);
       await page.getByRole('slider', { name: 'Image rotation', exact: true }).fill('45');
-      await page.getByRole('button', { name: 'Send to back', exact: true }).click();
-      await pause(750);
+      await watchSave(page, deck => !!deck[0].layoutZ, () => page.getByRole('button', { name: 'Send to back', exact: true }).click());
       const changed = latest().slidesByDevice.watchos[0];
       assert.equal(changed.imageElements[0].transform.rotation, 45);
       assert.ok(changed.imageElements[0].transform.zIndex < changed.layoutZ.caption);
@@ -594,15 +592,12 @@ const fixture = (extra = {}) => ({
       await page.getByRole('option', { name: 'Whole image', exact: true }).click();
       await page.getByRole('combobox', { name: 'Edge fade', exact: true }).click();
       await page.getByRole('option', { name: 'From left', exact: true }).click();
-      await page.getByRole('slider', { name: 'Fade strength', exact: true }).fill('65');
-      await pause(750);
+      await watchSave(page, deck => deck[0].imageElements[0].fade?.amount === 65, () => page.getByRole('slider', { name: 'Fade strength', exact: true }).fill('65'));
       assert.equal(latest().slidesByDevice.watchos[0].imageElements[0].fit, 'contain');
       assert.deepEqual(latest().slidesByDevice.watchos[0].imageElements[0].fade, { edge: 'left', amount: 65 });
-      await page.getByRole('button', { name: 'Delete image element', exact: true }).click();
-      await pause(750);
+      await watchSave(page, deck => (deck[0].imageElements?.length ?? 0) === 0, () => page.getByRole('button', { name: 'Delete image element', exact: true }).click());
       assert.equal(latest().slidesByDevice.watchos[0].imageElements, undefined);
-      await page.getByRole('button', { name: 'Undo', exact: true }).click();
-      await pause(750);
+      await watchSave(page, deck => (deck[0].imageElements?.length ?? 0) === 1, () => page.getByRole('button', { name: 'Undo', exact: true }).click());
       assert.equal(latest().slidesByDevice.watchos[0].imageElements.length, 1);
       await page.close();
     });
@@ -610,8 +605,7 @@ const fixture = (extra = {}) => ({
       'arrow keys nudge, drags snap to the screen centre, Shift steps rotation, and zoom is not an edit',
       async () => {
         const { page, latest } = await open(fixture({ slidesByDevice: { watchos: [slide('Canvas')] } }));
-        await page.getByRole('button', { name: 'Image', exact: true }).click();
-        await pause(700);
+        await watchSave(page, deck => (deck[0].imageElements?.length ?? 0) === 1, () => page.getByRole('button', { name: 'Image', exact: true }).click());
         const selected = page.locator('main .rnd-selected');
         const at = () => ({ ...latest().slidesByDevice.watchos[0].imageElements[0].transform });
         const before = at();
@@ -623,8 +617,7 @@ const fixture = (extra = {}) => ({
         await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
         await page.keyboard.press('ArrowRight');
         await page.keyboard.press('ArrowRight');
-        await page.keyboard.press('Shift+ArrowDown');
-        await pause(750);
+        await transformSave(page, t => t.y === before.y + 10, () => page.keyboard.press('Shift+ArrowDown'));
         const nudged = at();
         assert.equal(nudged.x - before.x, 2);
         assert.equal(nudged.y - before.y, 10);
@@ -647,9 +640,8 @@ const fixture = (extra = {}) => ({
         await page.mouse.down();
         await page.mouse.move(canvasLeft + centre * scale + 4, cy - 40, { steps: 6 });
         assert.equal(await page.locator('[data-snap-guide]').count(), 0);
-        await page.mouse.up();
+        await transformSave(page, t => t.y !== nudged.y, () => page.mouse.up());
         await page.keyboard.up('Alt');
-        await pause(750);
         const free = at();
         assert.ok(Math.abs(free.x + free.width / 2 - centre - 4 / scale) < 1.5, JSON.stringify(free));
         // Without Alt the same drop lands exactly on the centre line, with a guide while dragging.
@@ -663,8 +655,7 @@ const fixture = (extra = {}) => ({
         await page.mouse.move(canvasLeft + centre * scale + 3, cy, { steps: 6 });
         await pause(100);
         assert.equal(await page.locator('[data-snap-guide="x"]').count(), 1);
-        await page.mouse.up();
-        await pause(750);
+        await transformSave(page, t => t.x !== free.x, () => page.mouse.up());
         const snapped = at();
         assert.ok(Math.abs(snapped.x + snapped.width / 2 - centre) < 0.01, JSON.stringify(snapped));
         assert.equal(await page.locator('[data-snap-guide]').count(), 0);
@@ -674,9 +665,8 @@ const fixture = (extra = {}) => ({
         await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
         await page.mouse.down();
         await page.mouse.move(handle.x + handle.width / 2 + 47, handle.y + handle.height / 2 + 61, { steps: 7 });
-        await page.mouse.up();
+        await transformSave(page, t => !!t.rotation, () => page.mouse.up());
         await page.keyboard.up('Shift');
-        await pause(750);
         const turned = at().rotation;
         assert.ok(turned !== 0 && turned % 15 === 0, String(turned));
         // Zooming changes the view only: no save, no undo step, and the point under the pointer stays put.
@@ -774,8 +764,8 @@ const fixture = (extra = {}) => ({
         const grip = await selected.locator('div[style*="cursor: se-resize"]').boundingBox();
         assert.ok(grip.width >= 24 && grip.height >= 24, JSON.stringify(grip));
         box = await selected.boundingBox();
-        await swipe(box.x + box.width / 2, box.y + box.height / 2, 24, -18);
-        await pause(750);
+        await transformSave(page, t => t.x !== place.x, () =>
+          swipe(box.x + box.width / 2, box.y + box.height / 2, 24, -18));
         const moved = at();
         assert.ok(
           Math.abs(moved.x - place.x - 24 / scale) < 3 && Math.abs(moved.y - place.y + 18 / scale) < 3,
@@ -833,19 +823,16 @@ const fixture = (extra = {}) => ({
       // The strip that responds is 40px tall; the track is drawn where it always was.
       let box = await slider.boundingBox();
       assert.ok(box.height >= 40, JSON.stringify(box));
-      await page.touchscreen.tap(box.x + box.width * 0.8, box.y + box.height - 4);
-      await pause(750);
+      await watchSave(page, deck => deck[0].typography?.headlineScale > 1, () => page.touchscreen.tap(box.x + box.width * 0.8, box.y + box.height - 4));
       assert.ok(scale() > 1, `low tap: ${scale()}`);
-      await page.touchscreen.tap(box.x + box.width * 0.2, box.y + 4);
-      await pause(750);
+      await watchSave(page, deck => deck[0].typography?.headlineScale < 1, () => page.touchscreen.tap(box.x + box.width * 0.2, box.y + 4));
       assert.ok(scale() < 1, `high tap: ${scale()}`);
       // The 20px reset button answers a tap that lands just outside it.
       const reset = page.getByRole('button', { name: 'Reset headline to 100%', exact: true });
       box = await reset.boundingBox();
       assert.equal(box.width, 20);
       assert.equal(box.height, 20);
-      await page.touchscreen.tap(box.x - 8, box.y + box.height / 2);
-      await pause(750);
+      await watchSave(page, deck => (deck[0].typography?.headlineScale ?? 1) === 1, () => page.touchscreen.tap(box.x - 8, box.y + box.height / 2));
       assert.equal(scale() ?? 1, 1);
       await page.close();
       // With a mouse nothing is enlarged.
@@ -899,7 +886,10 @@ const fixture = (extra = {}) => ({
               name: device === 'feature-graphic' ? 'Tagline' : 'Headline',
               exact: true,
             });
-            await headline.fill(`${device} ${orientation} ${layout}`);
+            const text = `${device} ${orientation} ${layout}`;
+            if (layout === layouts.at(-1) || device === 'feature-graphic') {
+              await afterSave(page, p => p.slidesByDevice[p.device]?.[0]?.headline.en === text, () => headline.fill(text));
+            } else await headline.fill(text);
             assert.ok(
               (await page.locator('main').innerText()).includes(`${device} ${orientation} ${layout}`),
               'canvas shows the typed copy',
@@ -910,7 +900,6 @@ const fixture = (extra = {}) => ({
         }
         const duo = device.startsWith('duo-');
         const saved = duo ? `${device}-landscape` : device;
-        await pause(700);
         assert.equal(latest().device, saved);
         assert.ok(latest().slidesByDevice[saved][0].headline.en.includes(device));
         if (duo) assert.ok(latest().slidesByDevice[device][0].headline.en.includes(`${device} portrait`));
@@ -1100,11 +1089,12 @@ const fixture = (extra = {}) => ({
         const box = await canvas.boundingBox();
         assert.ok(box.width >= 280 && box.height >= 250, `canvas too small at ${width}px: ${JSON.stringify(box)}`);
         const headline = page.getByRole('textbox', { name: 'Headline', exact: true });
-        await headline.fill(`Width ${width}`);
+        const type = () => headline.fill(`Width ${width}`);
+        if (width === 1440) await watchSave(page, deck => deck[0].headline.en === 'Width 1440', type);
+        else await type();
         if (process.env.BUG_BASH_ARTIFACTS)
           await page.screenshot({ path: `${process.env.BUG_BASH_ARTIFACTS}/ui-${width}.png`, fullPage: true });
       }
-      await pause(750);
       assert.equal(latest().slidesByDevice.watchos[0].headline.en, 'Width 1440');
       await page.close();
     });
@@ -1200,14 +1190,12 @@ const fixture = (extra = {}) => ({
       await pause(100);
       await page.keyboard.press('ArrowLeft');
       await page.getByRole('status').filter({ hasText: 'over droppable area First' }).waitFor({ timeout: 3000 });
-      await page.keyboard.press('Space');
-      await pause(850);
+      await watchSave(page, deck => deck[0].id === 'Second', () => page.keyboard.press('Space'));
       assert.deepEqual(
         latest().slidesByDevice.watchos.map((s) => s.id),
         ['Second', 'First', 'Third'],
       );
-      await page.getByRole('button', { name: 'Undo', exact: true }).tap();
-      await pause(850);
+      await watchSave(page, deck => deck[0].id === 'First', () => page.getByRole('button', { name: 'Undo', exact: true }).tap());
       assert.deepEqual(
         latest().slidesByDevice.watchos.map((s) => s.id),
         ['First', 'Second', 'Third'],
@@ -1218,11 +1206,11 @@ const fixture = (extra = {}) => ({
       const old = { 'harmony-phone': [slide('Archived')], 'harmony-landscape': [] };
       const { page, latest } = await open(
         fixture({ device: 'harmony-phone', slidesByDevice: { iphone: [slide('Keep')], ...old } }),
+        undefined, { saveDelay: 900 }, // Slower than the old wait even before debounce.
       );
       const headline = page.getByRole('textbox', { name: 'Headline', exact: true });
       assert.equal(await headline.inputValue(), 'Keep');
-      await headline.fill('Updated');
-      await pause(900);
+      await afterSave(page, p => p.slidesByDevice.iphone[0].headline.en === 'Updated', () => headline.fill('Updated'));
       assert.equal(latest().device, 'iphone');
       assert.deepEqual(latest().archivedDecks, old);
       for (const key of Object.keys(old)) assert.ok(!(key in latest().slidesByDevice));
@@ -1245,9 +1233,8 @@ const fixture = (extra = {}) => ({
       await headline.fill('Portrait copy');
       await orientation.click();
       await page.getByRole('option', { name: 'Landscape', exact: true }).click();
-      await headline.fill('Landscape copy');
+      await afterSave(page, p => p.slidesByDevice['duo-outer-landscape'][0].headline.en === 'Landscape copy', () => headline.fill('Landscape copy'));
       await tools.click();
-      await pause(850);
       assert.equal(latest().slidesByDevice['duo-outer'][0].headline.en, 'Portrait copy');
       assert.equal(latest().slidesByDevice['duo-outer-landscape'][0].headline.en, 'Landscape copy');
       await page.reload();
@@ -1262,8 +1249,7 @@ const fixture = (extra = {}) => ({
         Number(await duplicate.locator('..').evaluate((el) => getComputedStyle(el).opacity)) > 0,
         'slide actions are invisible on touch',
       );
-      await duplicate.tap();
-      await pause(750);
+      await watchSave(page, deck => deck.length === 4, () => duplicate.tap());
       assert.equal(latest().slidesByDevice.watchos.length, 4);
       await page.close();
     });
@@ -1386,8 +1372,8 @@ const fixture = (extra = {}) => ({
       assert.ok(canvas.height >= 200, JSON.stringify(canvas));
       assert.ok(panel.y + panel.height <= 844 + 1, JSON.stringify(panel));
       const before = JSON.stringify(latest());
-      await page.getByRole('radio', { name: 'Aurora', exact: true }).tap();
-      await pause(900);
+      await afterSave(page, p => JSON.stringify(p.scene) !== JSON.stringify(JSON.parse(before).scene), () =>
+        page.getByRole('radio', { name: 'Aurora', exact: true }).tap());
       assert.notEqual(JSON.stringify(latest()), before, 'choosing a backdrop changes the project');
       // Tapping the canvas keeps the panel; only its close button dismisses it.
       await page.touchscreen.tap(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2);
@@ -1465,8 +1451,7 @@ const fixture = (extra = {}) => ({
       await page.keyboard.press('Escape');
       await review.waitFor({ state: 'hidden' });
       assert.match(await page.locator('aside [aria-current=true]').innerText(), /Second/);
-      await page.getByRole('button', { name: 'Undo', exact: true }).click();
-      await pause(850);
+      await watchSave(page, deck => !deck[1].headline.de && deck[0].textElements[0].text.de === 'Hallo', () => page.getByRole('button', { name: 'Undo', exact: true }).click());
       const [one, two] = latest().slidesByDevice.watchos;
       assert.deepEqual(one.headline, { en: 'First', de: 'Erste' });
       assert.deepEqual(one.textElements[0].text, { fr: 'Bonjour', de: 'Hallo' });
@@ -1521,18 +1506,15 @@ const fixture = (extra = {}) => ({
       await code.press('Enter');
       assert.match(await page.getByRole('alert').filter({ hasText: 'already' }).innerText(), /German/);
       await code.fill('pt-br');
-      await code.press('Enter');
-      await pause(800);
+      await afterSave(page, p => p.locale === 'pt-BR', () => code.press('Enter'));
       assert.deepEqual(latest().locales, ['en', 'de', 'pt-BR']);
       assert.equal(latest().locale, 'pt-BR');
-      await page.getByRole('button', { name: 'Remove German', exact: true }).click();
-      await pause(800);
+      await afterSave(page, p => !p.locales.includes('de'), () => page.getByRole('button', { name: 'Remove German', exact: true }).click());
       let state = latest();
       assert.deepEqual(state.locales, ['en', 'pt-BR']);
       assert.deepEqual(state.slidesByDevice.watchos[0].headline, { en: 'Nur Deutsch' });
       assert.deepEqual(state.slidesByDevice.watchos[0].label, { en: 'LABEL' });
-      await page.getByRole('button', { name: 'Remove Brazilian Portuguese', exact: true }).click();
-      await pause(800);
+      await afterSave(page, p => p.locales.length === 1, () => page.getByRole('button', { name: 'Remove Brazilian Portuguese', exact: true }).click());
       state = latest();
       assert.deepEqual(state.locales, ['en']);
       assert.equal(state.locale, 'en');
@@ -1542,8 +1524,7 @@ const fixture = (extra = {}) => ({
       // With one language there is nothing to switch between.
       assert.equal(await page.getByRole('combobox', { name: 'Locale', exact: true }).count(), 0);
       await page.getByRole('button', { name: 'Undo', exact: true }).click();
-      await page.getByRole('button', { name: 'Undo', exact: true }).click();
-      await pause(800);
+      await afterSave(page, p => p.locales.length === 3, () => page.getByRole('button', { name: 'Undo', exact: true }).click());
       state = latest();
       assert.deepEqual(state.locales, ['en', 'de', 'pt-BR']);
       assert.deepEqual(state.slidesByDevice.watchos[0].headline, { de: 'Nur Deutsch' });
@@ -1567,10 +1548,9 @@ const fixture = (extra = {}) => ({
       await page.getByRole('button', { name: 'Import screenshots', exact: true }).click();
       const picker = await choose;
       assert.ok(picker.isMultiple());
-      await picker.setFiles([files[0], corrupt, files[1], files[2]]);
+      await watchSave(page, deck => deck.length === 6, () => picker.setFiles([files[0], corrupt, files[1], files[2]]));
       await page.getByText(/bad\.png/).waitFor();
       await page.locator('[data-slide-id]').nth(3).locator('[aria-current=true]').waitFor();
-      await pause(800);
       const deck = () => latest().slidesByDevice.watchos;
       const imported = deck().slice(3);
       assert.deepEqual(imported.map((s) => s.layout), Array(3).fill('device-bottom'));
@@ -1580,13 +1560,11 @@ const fixture = (extra = {}) => ({
       }));
       assert.equal(latest().slidesByDevice.android.length, 1);
       await page.getByRole('tab', { name: 'Android', exact: true }).click();
-      await page.getByRole('button', { name: 'Undo', exact: true }).click();
-      await pause(800);
+      await watchSave(page, deck => deck.length === 3, () => page.getByRole('button', { name: 'Undo', exact: true }).click());
       assert.equal(latest().device, 'watchos');
       assert.deepEqual(deck().map((s) => s.id), ['First', 'Second', 'Third']);
       assert.equal(await active(), 1, 'undo import returns to the previous selection');
-      await page.getByRole('button', { name: 'Redo', exact: true }).click();
-      await pause(800);
+      await watchSave(page, deck => deck.length === 6, () => page.getByRole('button', { name: 'Redo', exact: true }).click());
       assert.deepEqual(deck().slice(3), imported);
       assert.equal(await active(), 3);
       await page.getByRole('button', { name: 'Undo', exact: true }).click();
@@ -1621,14 +1599,13 @@ const fixture = (extra = {}) => ({
       await pause(800);
       assert.equal(latest().slidesByDevice.watchos.length, 3);
       assert.ok(await page.getByRole('button', { name: 'Undo', exact: true }).isDisabled());
-      assert.ok(await drop());
+      await watchSave(page, deck => deck.length === 5, async () => assert.ok(await drop()));
       await page.getByText('Added 2 screens', { exact: true }).waitFor();
-      await pause(800);
       assert.equal(latest().slidesByDevice.watchos.length, 5);
       await page.close();
     });
     await check('import screens never follows a device switch or edits the previous deck late', async () => {
-      const { page, latest } = await open();
+      const { page, latest } = await open(undefined, undefined, { clock: true });
       let release;
       const delayed = new Promise((resolve) => { release = resolve; });
       await page.route('**/api/upload', async (route) => {
@@ -1641,11 +1618,15 @@ const fixture = (extra = {}) => ({
         name: 'watch.png', mimeType: 'image/png', buffer: await image.png().toBuffer(),
       });
       await request;
-      await page.getByRole('tab', { name: 'Android', exact: true }).click();
+      // Finish navigation first so its save cannot hide a late import.
+      await afterSave(page, p => p.device === 'android', () => page.getByRole('tab', { name: 'Android', exact: true }).click());
+      const navigation = latest();
       const response = page.waitForResponse('**/api/upload');
       release();
-      await response;
-      await pause(800);
+      assert.ok((await (await response).json()).ok);
+      await page.clock.runFor(1000);
+      assert.ok(await page.getByRole('button', { name: 'Undo', exact: true }).isDisabled());
+      assert.equal(latest(), navigation, 'no further project write after the cancelled upload');
       assert.equal(latest().device, 'android');
       assert.equal(latest().slidesByDevice.watchos.length, 3);
       assert.equal(latest().slidesByDevice.android.length, 1);
@@ -1677,10 +1658,9 @@ const fixture = (extra = {}) => ({
       assert.deepEqual(await drop(canvas, false), [false, false]);
       assert.equal(page.url(), initialURL);
       const upload = page.waitForResponse('**/api/upload');
-      assert.deepEqual(await drop(canvas), [true, true]);
+      await watchSave(page, deck => !!deck[1].imageElements?.length, async () => assert.deepEqual(await drop(canvas), [true, true]));
       assert.equal((await upload).status(), 200);
       await page.locator('main .rnd-selected').waitFor();
-      await pause(800);
       const deck = () => latest().slidesByDevice.watchos;
       assert.equal(deck()[0].imageElements?.length ?? 0, 0);
       assert.equal(deck()[1].imageElements.length, 1);
@@ -1688,8 +1668,7 @@ const fixture = (extra = {}) => ({
       assert.ok(src.startsWith('/screenshots/uploaded/'));
       assert.ok(Math.abs(transform.x + transform.width / 2 - 422 * 0.35) < 3, JSON.stringify(transform));
       assert.equal(transform.width / transform.height, 2);
-      await page.getByRole('button', { name: 'Undo', exact: true }).click();
-      await pause(800);
+      await watchSave(page, deck => (deck[1].imageElements?.length ?? 0) === 0, () => page.getByRole('button', { name: 'Undo', exact: true }).click());
       assert.equal(deck()[1].imageElements?.length ?? 0, 0);
       await page.close();
     });
@@ -1716,9 +1695,8 @@ const fixture = (extra = {}) => ({
       await page.getByRole('textbox', { name: 'App name', exact: true }).focus();
       assert.equal(await paste(), false);
       await page.evaluate(() => document.activeElement.blur());
-      assert.equal(await paste(), true);
+      await watchSave(page, deck => !!deck[0].imageElements?.length, async () => assert.equal(await paste(), true));
       await page.locator('main .rnd-selected').waitFor();
-      await pause(800);
       assert.equal(uploads, 1);
       assert.equal(images().length, 1);
       const [{ src, transform }] = images();
@@ -1726,8 +1704,7 @@ const fixture = (extra = {}) => ({
       assert.equal(transform.width / transform.height, 2);
       assert.ok(transform.x > 0 && transform.y > 0);
       assert.equal(latest().slidesByDevice.watchos[0].screenshot, '');
-      await page.getByRole('button', { name: 'Undo', exact: true }).click();
-      await pause(800);
+      await watchSave(page, deck => (deck[0].imageElements?.length ?? 0) === 0, () => page.getByRole('button', { name: 'Undo', exact: true }).click());
       assert.equal(images().length, 0);
       const pending = page.waitForRequest('**/api/upload');
       await paste();
@@ -1757,12 +1734,10 @@ const fixture = (extra = {}) => ({
       await page.goto(baseURL);
       await page.getByRole('button', { name: 'Export bundle', exact: true }).waitFor();
       const images = (index = 0, device = 'watchos') => state.slidesByDevice[device][index].imageElements || [];
-      await page.getByRole('button', { name: 'Image', exact: true }).click();
-      await pause(800);
+      await watchSave(page, deck => (deck[0].imageElements?.length ?? 0) === 1, () => page.getByRole('button', { name: 'Image', exact: true }).click());
       assert.equal(images().length, 1);
       await page.getByRole('slider', { name: 'Image rotation', exact: true }).fill('30');
-      await page.getByRole('button', { name: 'Duplicate image element', exact: true }).click();
-      await pause(800);
+      await watchSave(page, deck => (deck[0].imageElements?.length ?? 0) === 2, () => page.getByRole('button', { name: 'Duplicate image element', exact: true }).click());
       assert.equal(images().length, 2);
       const [first, copy] = images();
       assert.notEqual(copy.id, first.id);
@@ -1772,35 +1747,29 @@ const fixture = (extra = {}) => ({
       assert.ok(copy.transform.zIndex > first.transform.zIndex, 'the copy lands on top');
       // The shortcut copies the selected element rather than the whole screen.
       await page.locator('main .rnd-selected').click();
-      await page.keyboard.press('ControlOrMeta+D');
-      await pause(800);
+      await watchSave(page, deck => (deck[0].imageElements?.length ?? 0) === 3, () => page.keyboard.press('ControlOrMeta+D'));
       assert.equal(images().length, 3);
       assert.equal(state.slidesByDevice.watchos.length, 2);
       // Copy, open another screen, paste.
       await page.keyboard.press('ControlOrMeta+C');
       await page.keyboard.press('Escape');
       await page.keyboard.press('ArrowDown');
-      await page.keyboard.press('ControlOrMeta+V');
-      await pause(800);
+      await watchSave(page, deck => (deck[1].imageElements?.length ?? 0) === 1, () => page.keyboard.press('ControlOrMeta+V'));
       assert.equal(images(1).length, 1);
       assert.equal(images(1)[0].transform.rotation, 30);
       assert.ok(!images().some((image) => image.id === images(1)[0].id), 'the pasted copy has its own id');
       assert.equal(images().length, 3, 'copying leaves the original');
       // Cut takes it off this screen, as one undoable step.
-      await page.keyboard.press('ControlOrMeta+X');
-      await pause(800);
+      await watchSave(page, deck => (deck[1].imageElements?.length ?? 0) === 0, () => page.keyboard.press('ControlOrMeta+X'));
       assert.equal(images(1).length, 0);
-      await page.getByRole('button', { name: 'Undo', exact: true }).click();
-      await pause(800);
+      await watchSave(page, deck => (deck[1].imageElements?.length ?? 0) === 1, () => page.getByRole('button', { name: 'Undo', exact: true }).click());
       assert.equal(images(1).length, 1);
-      await page.getByRole('button', { name: 'Redo', exact: true }).click();
-      await pause(800);
+      await watchSave(page, deck => (deck[1].imageElements?.length ?? 0) === 0, () => page.getByRole('button', { name: 'Redo', exact: true }).click());
       assert.equal(images(1).length, 0);
       // Pasting on another device scales it to that canvas.
       await page.getByRole('tab', { name: 'Android', exact: true }).click();
       await pause(400);
-      await page.keyboard.press('ControlOrMeta+V');
-      await pause(800);
+      await afterSave(page, p => p.slidesByDevice.android[0].imageElements?.length === 1, () => page.keyboard.press('ControlOrMeta+V'));
       assert.equal(images(0, 'android').length, 1);
       assert.ok(images(0, 'android')[0].transform.width !== first.transform.width, 'scaled to the Android canvas');
       // In a text field the clipboard is the browser's: pasting there adds no element.
@@ -1822,8 +1791,7 @@ const fixture = (extra = {}) => ({
         .locator('main .rnd-editable:not(:has([contenteditable]))')
         .getByRole('button', { name: 'Rotate element', exact: true })
         .focus();
-      await page.getByRole('button', { name: 'Duplicate image element', exact: true }).click();
-      await pause(800);
+      await watchSave(page, deck => (deck[0].imageElements?.length ?? 0) === 2, () => page.getByRole('button', { name: 'Duplicate image element', exact: true }).click());
       const [original, copy] = latest().slidesByDevice.watchos[0].imageElements;
       assert.deepEqual(original.transform, far.transform);
       // One step (3% of the screen's width) down and to the right of the original, not pulled back to the first screen.
