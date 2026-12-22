@@ -3,7 +3,9 @@ import { Inter } from "next/font/google";
 import { APPEARANCE_SCRIPT } from "@/lib/appearance";
 import "./globals.css";
 
-const font = Inter({ subsets: ["latin"] });
+// next/font's default fallback is a resized local Arial, which the exporter
+// cannot embed: Arabic or Hebrew copy would wrap differently in the PNGs.
+const font = Inter({ subsets: ["latin"], adjustFontFallback: false, fallback: ["system-ui", "sans-serif"] });
 
 export const metadata: Metadata = {
   title: "App Store Screenshots",
