@@ -242,7 +242,8 @@ export function starterSlides(device: Device, locales: string[]): Slide[] {
   const slides = DEFAULT_PROJECT.slidesByDevice[device];
   const locale = sourceLocale(locales);
   if (locale === DEFAULT_LOCALE) return slides;
-  const move = (field: LocalizedText): LocalizedText => ({ [locale]: field[DEFAULT_LOCALE] });
+  const move = (field: LocalizedText): LocalizedText =>
+    Object.fromEntries(Object.values(field).map((text) => [locale, text]));
   return slides.map((slide) => ({ ...slide, label: move(slide.label), headline: move(slide.headline) }));
 }
 
