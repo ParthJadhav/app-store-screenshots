@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { STORAGE_KEY } from "./constants";
 import { historyStep, sameGroup, type HistoryEntry, type ScreenTarget } from "./history";
-import { DEFAULT_PROJECT } from "./defaults";
+import { DEFAULT_PROJECT, starterDecks, starterSlides } from "./defaults";
 import { normalizeProject } from "./project-schema";
 import type { Device, ProjectState } from "./types";
 import { sameJson } from "./utils";
@@ -347,7 +347,7 @@ export function useProject(revealScreen: (device: Device, id: string | null) => 
   // "Reset all devices" resets the decks only. App name, theme, font, icon and
   // languages are project settings.
   const reset = useCallback(() => {
-    setState((prev) => ({ ...prev, slidesByDevice: DEFAULT_PROJECT.slidesByDevice }), { coalesce: false });
+    setState((prev) => ({ ...prev, slidesByDevice: starterDecks(prev.locales) }), { coalesce: false });
   }, [setState]);
 
   const resetDevice = useCallback((device: Device) => {
@@ -355,7 +355,7 @@ export function useProject(revealScreen: (device: Device, id: string | null) => 
       ...prev,
       slidesByDevice: {
         ...prev.slidesByDevice,
-        [device]: DEFAULT_PROJECT.slidesByDevice[device],
+        [device]: starterSlides(device, prev.locales),
       },
     }), { coalesce: false });
   }, [setState]);

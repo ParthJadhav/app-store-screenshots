@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_PROJECT } from "@/lib/defaults";
+import { DEFAULT_PROJECT, starterDecks } from "@/lib/defaults";
+import { withLocale, withoutLocale } from "@/lib/deck";
 import { getExportSizes } from "@/lib/devices";
 import { bundleName, exportCount, exportFolder, exportPlan, screenFileName } from "@/lib/export-plan";
 import { normalizeProject } from "@/lib/project-schema";
@@ -65,6 +66,19 @@ describe("exportPlan", () => {
     const overlay = { id: "t-one", text: { en: "New" }, transform: { x: 0, y: 0, width: 100, height: 40 } };
     const twin = (id: string) => ({ ...reopened, slidesByDevice: { ...reopened.slidesByDevice, mac: [{ ...mac[0], textElements: [{ ...overlay, id }] }, ...mac.slice(1)] } });
     expect(exportPlan(twin("t-one"), { kind: "all" }).map((deck) => deck.project.device)).toEqual(["iphone", "mac"]);
+  });
+
+  it("starter decks stay untouched when English is swapped for another language", () => {
+    const german = withoutLocale(withLocale(project({ slidesByDevice: DEFAULT_PROJECT.slidesByDevice }), "de"), "en");
+    expect(exportPlan(german, { kind: "all" }).map((deck) => deck.project.device)).toEqual(["iphone"]);
+    // So do decks written in that language from the start, blank fields included.
+    const reset = { ...german, slidesByDevice: starterDecks(["de"]) };
+    expect(exportPlan(reset, { kind: "all" }).map((deck) => deck.project.device)).toEqual(["iphone"]);
+    // Translating one of them puts it in use.
+    const [first, ...rest] = german.slidesByDevice.mac;
+    const mac = [{ ...first, headline: { de: "Hallo" } }, ...rest];
+    const edited = { ...german, slidesByDevice: { ...german.slidesByDevice, mac } };
+    expect(exportPlan(edited, { kind: "all" }).map((deck) => deck.project.device)).toEqual(["iphone", "mac"]);
   });
 
   it("a deck is exported in an orientation its device has", () => {

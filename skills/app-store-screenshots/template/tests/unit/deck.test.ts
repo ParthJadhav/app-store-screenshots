@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { copySlide, updateDeck, updateSlide, withElementTransform, withLocale, withoutElement, withoutLocale } from "../../src/lib/deck";
 import { historyStep, sameGroup } from "../../src/lib/history";
-import { DEFAULT_PROJECT } from "../../src/lib/defaults";
+import { pickText } from "../../src/lib/locale";
+import { DEFAULT_PROJECT, newSlide, starterSlides } from "../../src/lib/defaults";
 import type { ProjectState, Slide } from "../../src/lib/types";
 
 const slide = (id: string, extra: Partial<Slide> = {}): Slide => ({
@@ -191,5 +192,16 @@ describe("languages", () => {
     expect(withoutLocale(one, "en")).toBe(one);
     const state = base();
     expect(withoutLocale(state, "fr")).toBe(state);
+  });
+});
+
+describe("placeholder copy", () => {
+  it("is written in English when the project has it, else in its first language", () => {
+    expect(newSlide("hero", ["de", "en"]).headline).toEqual({ en: "Edit this\nheadline." });
+    expect(newSlide("hero", ["de", "fr"]).headline).toEqual({ de: "Edit this\nheadline." });
+    expect(starterSlides("mac", ["en", "de"])).toBe(DEFAULT_PROJECT.slidesByDevice.mac);
+    const [first] = starterSlides("mac", ["de"]);
+    expect(Object.keys(first.label)).toEqual(["de"]);
+    expect(pickText(first.headline, "de")).toBe(DEFAULT_PROJECT.slidesByDevice.mac[0].headline.en);
   });
 });
