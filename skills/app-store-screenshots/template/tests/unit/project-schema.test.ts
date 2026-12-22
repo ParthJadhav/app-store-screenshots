@@ -137,6 +137,13 @@ describe("normalizeProject", () => {
     expect(project.locale).toBe("de");
   });
 
+  it("fills in missing decks in a language the project has", () => {
+    const { iphone } = clone(DEFAULT_PROJECT).slidesByDevice;
+    const project = normalizeProject({ ...clone(DEFAULT_PROJECT), locales: ["de", "fr"], locale: "fr", slidesByDevice: { iphone } as ProjectState["slidesByDevice"] });
+    expect(Object.keys(project.slidesByDevice.ipad[0].headline)).toEqual(["de"]);
+    expect(project.slidesByDevice.iphone[0].headline).toEqual(iphone[0].headline);
+  });
+
   it("falls back to a portrait deck when the saved orientation isn't available on the device", () => {
     const project = normalizeProject({ ...clone(DEFAULT_PROJECT), device: "iphone", orientation: "landscape" });
     expect(project.orientation).toBe("portrait");

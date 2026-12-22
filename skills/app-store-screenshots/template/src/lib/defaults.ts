@@ -1,6 +1,6 @@
-import { DEFAULT_LOCALE } from "./locale";
+import { DEFAULT_LOCALE, sourceLocale } from "./locale";
 import { DEFAULT_SCREENSHOT_FONT_ID, DEFAULT_THEME_ID, PROJECT_SCHEMA_VERSION } from "./constants";
-import type { ProjectState, Slide } from "./types";
+import type { Device, LocalizedText, ProjectState, Slide } from "./types";
 
 let _id = 0;
 export const nid = () => `s_${Date.now().toString(36)}_${(_id++).toString(36)}`;
@@ -233,12 +233,31 @@ export const DEFAULT_PROJECT: ProjectState = {
   },
 };
 
-export function newSlide(layout: Slide["layout"]): Slide {
+/**
+ * A device's starter screens. In a project without English their placeholder
+ * copy belongs to a language the project has; otherwise it would show as the
+ * fallback everywhere and could not be cleared.
+ */
+export function starterSlides(device: Device, locales: string[]): Slide[] {
+  const slides = DEFAULT_PROJECT.slidesByDevice[device];
+  const locale = sourceLocale(locales);
+  if (locale === DEFAULT_LOCALE) return slides;
+  const move = (field: LocalizedText): LocalizedText => ({ [locale]: field[DEFAULT_LOCALE] });
+  return slides.map((slide) => ({ ...slide, label: move(slide.label), headline: move(slide.headline) }));
+}
+
+export function starterDecks(locales: string[]): ProjectState["slidesByDevice"] {
+  const devices = Object.keys(DEFAULT_PROJECT.slidesByDevice) as Device[];
+  return Object.fromEntries(devices.map((device) => [device, starterSlides(device, locales)])) as ProjectState["slidesByDevice"];
+}
+
+export function newSlide(layout: Slide["layout"], locales: string[]): Slide {
+  const locale = sourceLocale(locales);
   return {
     id: nid(),
     layout,
-    label: en("NEW"),
-    headline: en("Edit this\nheadline."),
+    label: { [locale]: "NEW" },
+    headline: { [locale]: "Edit this\nheadline." },
     screenshot: "",
   };
 }

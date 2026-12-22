@@ -334,7 +334,7 @@ export function ScreenshotEditor() {
         setProgress(`${index + 1}/${files.length}`);
         try {
           const image = await importImage(file, current);
-          if (image) added.push({ ...newSlide(DEVICES[state.device].newSlideLayout), screenshot: image.src });
+          if (image) added.push({ ...newSlide(DEVICES[state.device].newSlideLayout, state.locales), screenshot: image.src });
         } catch (error) {
           skipped.push(`${file.name} — ${error instanceof Error ? error.message : "Image import failed"}`);
         }
@@ -654,7 +654,7 @@ export function ScreenshotEditor() {
             onSelect={setActiveSlideId}
             onDelete={deleteSlide}
             onDuplicate={duplicateSlide}
-            onAdd={() => appendScreens([newSlide(DEVICES[state.device].newSlideLayout)])}
+            onAdd={() => appendScreens([newSlide(DEVICES[state.device].newSlideLayout, state.locales)])}
             progress={progress}
             onCancelImport={cancelImport}
             onImport={importScreens}

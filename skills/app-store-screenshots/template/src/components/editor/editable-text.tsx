@@ -40,7 +40,13 @@ export function EditableText({ value, editable, onChange, style, multiline = fal
     if (!onChange) return;
     // A cleared contenteditable keeps a placeholder <br>, which innerText
     // reports as "\n"; that would save a blank line instead of clearing.
-    const raw = e.currentTarget.textContent ? e.currentTarget.innerText : "";
+    // innerText also applies text-transform, which would save "Track runs" as
+    // "TRACK RUNS" for good, so the style is lifted while reading.
+    const el = e.currentTarget;
+    const { textTransform } = el.style;
+    el.style.textTransform = "none";
+    const raw = el.textContent ? el.innerText : "";
+    el.style.textTransform = textTransform;
     const text = (raw || "").replace(/\u00a0/g, " ");
     typing.current = true;
     onChange(multiline ? text : text.replace(/\n/g, ""));

@@ -8,6 +8,11 @@ export function fallbackLocale(field: LocalizedText, locale: string): string | u
   return Object.keys(field).find((code) => code !== locale && field[code]);
 }
 
+/** The language a project's placeholder copy is written in: English if the project has it. */
+export function sourceLocale(locales: string[]): string {
+  return locales.includes(DEFAULT_LOCALE) ? DEFAULT_LOCALE : (locales[0] ?? DEFAULT_LOCALE);
+}
+
 /** Read only explicit copy, including for codes that match object properties. */
 export function directText(field: LocalizedText, locale: string): string {
   return Object.hasOwn(field, locale) ? field[locale] || "" : "";

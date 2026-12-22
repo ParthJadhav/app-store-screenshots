@@ -125,6 +125,22 @@ const fixture = (extra = {}) => ({
       assert.equal(latest().slidesByDevice.watchos[0].textElements[0].fontSize, 26);
       await page.close();
     });
+    await check('typing on the canvas keeps the case of copy that is shown in capitals', async () => {
+      const { page, latest } = await open(fixture({ scene: { headlineCase: 'upper' } }));
+      const label = page.getByRole('textbox', { name: 'Label, screen 1', exact: true });
+      const headline = page.getByRole('textbox', { name: 'Headline, screen 1', exact: true });
+      for (const [field, text] of [[label, 'New in June'], [headline, 'Track runs']]) {
+        await field.click();
+        await page.keyboard.press('ControlOrMeta+A');
+        await page.keyboard.type(text);
+        assert.equal(await field.evaluate((el) => getComputedStyle(el).textTransform), 'uppercase', 'still shown in capitals');
+      }
+      await pause(900);
+      const [first] = latest().slidesByDevice[latest().device];
+      assert.equal(first.label.en, 'New in June');
+      assert.equal(first.headline.en, 'Track runs');
+      await page.close();
+    });
     await check('exploring layouts keeps the chosen secondary screenshot', async () => {
       const { page, latest } = await open(
         fixture({

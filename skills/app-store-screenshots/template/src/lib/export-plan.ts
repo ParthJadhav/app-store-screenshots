@@ -11,9 +11,13 @@ export type ExportScope = { kind: "deck" } | { kind: "screen"; slideId: string }
 // and reopened differs from this session's only by its ids.
 // Only the identifiers are left out: "id" is also the Indonesian language code,
 // a key in every piece of translated copy.
-const withoutIds = (slides: Slide[]): unknown =>
-  slides.map(({ id: _slide, textElements, imageElements, ...content }) => ({
+// Removing English hands its copy to another language, which leaves a starter
+// deck untouched: compare what the copy says, not the language it is filed under.
+const comparable = (slides: Slide[]): unknown =>
+  slides.map(({ id: _slide, label, headline, textElements, imageElements, ...content }) => ({
     ...content,
+    label: Object.values(label),
+    headline: Object.values(headline),
     textElements: textElements?.map(({ id: _text, ...element }) => element),
     imageElements: imageElements?.map(({ id: _image, ...element }) => element),
   }));
@@ -24,7 +28,7 @@ const withoutIds = (slides: Slide[]): unknown =>
  */
 export function deckInUse(state: ProjectState, device: Device): boolean {
   if (device === state.device) return true;
-  return !sameJson(withoutIds(state.slidesByDevice[device] || []), withoutIds(DEFAULT_PROJECT.slidesByDevice[device] || []));
+  return !sameJson(comparable(state.slidesByDevice[device] || []), comparable(DEFAULT_PROJECT.slidesByDevice[device] || []));
 }
 
 export type DeckExport = {
