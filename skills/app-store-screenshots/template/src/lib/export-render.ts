@@ -29,11 +29,13 @@ import { encodeCanvasPng } from "./png-encode";
 const SETTLE_POLL_MS = 50;
 const SETTLE_TIMEOUT_MS = 8000;
 const FINGERPRINT_SIZE = 12;
+/** Too little of an image to tell whether it was painted, such as a phone's rounded corner. */
+const MIN_VISIBLE_SHARE = 0.05;
 const BLANK_GIF = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 const SVG_PREFIX = "data:image/svg+xml;charset=utf-8,";
 
 type Box = { x: number; y: number; w: number; h: number };
-type Sample = Box & { full?: Box; bezel: boolean; coversCrop: boolean };
+type Sample = Box & { full?: Box; bezel: boolean };
 
 export type RenderedSlide = {
   /** Draw the settled slide at the given export size as opaque 24-bit PNG bytes. */
@@ -69,15 +71,16 @@ function intersects(a: DOMRect, b: DOMRect) {
 }
 
 // Keep the frame geometry and replace only the image content.
-function blankImages(svg: string, mode: "blank" | "probe" | "bezels" = "blank") {
+function blankImages(svg: string, mode: "blank" | "frames" | "images" | "bezels" = "blank") {
   if (!svg.startsWith(SVG_PREFIX)) throw new Error("Could not verify images in the rendered slide.");
   const markup = decodeURIComponent(svg.slice(SVG_PREFIX.length));
   const blanked = markup.replace(/<img\b[^>]*>/g, (tag) => {
     if (mode === "bezels" && tag.includes('data-export-check="full"')) return tag;
     return tag.replace(/\ssrc="[^"]*"/, ` src="${BLANK_GIF}"`);
   });
-  if (mode === "probe") {
-    const style = "<style>[data-export-frame]{background:linear-gradient(red,cyan)!important}</style>";
+  if (mode === "frames" || mode === "images") {
+    const target = mode === "frames" ? "[data-export-frame]" : 'img:not([data-export-check="full"])';
+    const style = `<style>${target}{background:linear-gradient(red,cyan)!important}</style>`;
     return SVG_PREFIX + encodeURIComponent(blanked.replace(/<\/svg>$/, style + "</svg>"));
   }
   return SVG_PREFIX + encodeURIComponent(blanked);
@@ -156,7 +159,7 @@ export async function renderSlide(
   // a ring-shaped logo overlay) would look "missing" there even when painted,
   // so those are checked over their full box instead, as are frames marked
   // data-export-check="full" whose middle is covered by the screen layer.
-  // Images with no visible pixels at all are skipped.
+  // Images with no visible pixels at all, or barely on this screen, are skipped.
   const boxes = visible
     .map((image): Sample | null => {
       const coverage = alphaCoverage(image, scratch);
@@ -168,9 +171,9 @@ export async function renderSlide(
       const top = Math.max(r.top, root.top);
       const w = (Math.min(r.right, root.right) - left) * sx;
       const h = (Math.min(r.bottom, root.bottom) - top) * sy;
+      if (Math.min(w / (r.width * sx), h / (r.height * sy)) < MIN_VISIBLE_SHARE) return null;
       return {
         bezel,
-        coversCrop: bezel && r.left <= root.left && r.top <= root.top && r.right >= root.right && r.bottom >= root.bottom,
         full: inset ? { x: (left - root.left) * sx, y: (top - root.top) * sy, w, h } : undefined,
         x: (left - root.left) * sx + w * inset,
         y: (top - root.top) * sy + h * inset,
@@ -223,23 +226,36 @@ export async function renderSlide(
 
   if (boxes.length > 0) {
     draw(await loadImage(blankImages(svg)));
-    const baseline: (string | undefined)[] = fingerprint(canvas, boxes, scratch);
-    // A phone can fill the crop while its opaque screen hides the entire
-    // bezel. Probe behind the screen so transforms and rounded corners still
-    // apply. Never waive the screenshot check or infer visibility from a
-    // potentially late WebKit image decode.
-    if (boxes.some((b) => b.coversCrop)) {
-      draw(await loadImage(blankImages(svg, "probe")));
+    const blank = fingerprint(canvas, boxes, scratch);
+    const baseline: (string | undefined)[] = [...blank];
+    // An image's bounding box can reach this screen when none of its pixels do:
+    // a tilted phone or a magnifier next door, or a bezel behind an opaque
+    // screen that fills the crop. Paint a colour where each image sits, so its
+    // transforms and clipping still apply, and check only those it shows for.
+    // Frames get their own pass because the screen in front would hide them.
+    // Never infer visibility from a potentially late WebKit image decode.
+    // A browser that hides canvas pixels from scripts reads every draw the same;
+    // a box then stays in the check unless a plain fill proves it can be read.
+    const gradient = ctx.createLinearGradient(0, 0, width, height);
+    gradient.addColorStop(0, "red");
+    gradient.addColorStop(1, "cyan");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, width, height);
+    const filled = fingerprint(canvas, boxes, scratch);
+    for (const mode of ["frames", "images"] as const) {
+      const probed = (b: Sample) => b.bezel === (mode === "frames");
+      if (!boxes.some(probed)) continue;
+      draw(await loadImage(blankImages(svg, mode)));
       const probe = fingerprint(canvas, boxes, scratch);
       boxes.forEach((b, i) => {
-        if (b.coversCrop && probe[i] === baseline[i]) baseline[i] = undefined;
+        if (probed(b) && probe[i] === blank[i] && filled[i] !== blank[i]) baseline[i] = undefined;
       });
     }
     if (boxes.some((b, i) => b.bezel && baseline[i] !== undefined) && boxes.some((b) => !b.bezel)) {
       const frames = blankImages(svg, "bezels");
       const painted = await settle(frames, baseline.map((fp, i) => boxes[i].bezel ? fp : undefined));
       boxes.forEach((b, i) => {
-        if (!b.bezel) baseline[i] = painted[i];
+        if (!b.bezel && baseline[i] !== undefined) baseline[i] = painted[i];
       });
     }
     await settle(svg, baseline);

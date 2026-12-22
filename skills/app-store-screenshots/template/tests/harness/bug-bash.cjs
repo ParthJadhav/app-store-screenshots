@@ -260,6 +260,37 @@ const fixture = (extra = {}) => ({
       }
       await page.close();
     });
+    await check('a tilted phone or a magnifier on the screen next door does not block the export', async () => {
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="2868"><rect width="100%" height="100%" fill="lime"/></svg>';
+      const screenshot = 'data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64');
+      const layouts = {
+        tilted: { transforms: { device: { x: 158, y: 900, width: 1004, height: 2052, rotation: 12 } } },
+        magnified: { callout: { focusX: 0.5, focusY: 0.32, zoom: 2, shape: 'circle' } },
+      };
+      const { page } = await open(fixture({
+        device: 'iphone',
+        slidesByDevice: { iphone: Object.entries(layouts).flatMap(([id, extra]) => [
+          slide(id, { layout: 'hero', screenshot, ...extra }),
+          slide(`${id}-next`),
+        ]) },
+      }));
+      const outcome = Promise.race([
+        page.waitForEvent('download'),
+        page.getByText('Export failed', { exact: true }).waitFor().then(() => null),
+      ]);
+      await page.getByRole('button', { name: 'Export bundle', exact: true }).click();
+      const download = await outcome;
+      assert.ok(download, 'an image whose empty corner reaches the next screen must not block it');
+      const zip = await require('jszip').loadAsync(await fs.readFile(await download.path()));
+      for (const name of ['01-hero', '03-hero']) {
+        const png = await zip.file(`ios/iphone/1320x2868/en/${name}.png`).async('nodebuffer');
+        const { data } = await require('sharp')(png).resize(66, 143).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+        let green = 0;
+        for (let i = 0; i < data.length; i += 3) if (data[i] < 10 && data[i + 1] > 245 && data[i + 2] < 10) green++;
+        assert.ok(green > 1000, `${name}: the screenshot is drawn (${green} pixels)`);
+      }
+      await page.close();
+    });
     const checkPaintedBezel = async (enlarged) => {
       const sharp = require('sharp');
       const png = async (svg) => 'data:image/png;base64,' + (await sharp(Buffer.from(svg)).png().toBuffer()).toString('base64');
@@ -725,6 +756,12 @@ const fixture = (extra = {}) => ({
           .evaluate((el) => getComputedStyle(el).direction),
         'ltr',
       );
+      // Copy that Inter cannot draw must fall through to a system font. A
+      // `local()` face like next/font's "Inter Fallback" is left out of the
+      // PNGs, which then break lines elsewhere than the canvas does.
+      const families = await page.evaluate(() => [...document.fonts].map((face) => face.family));
+      assert.ok(families.some((family) => /Inter/.test(family)), 'the editor font is loaded');
+      assert.deepEqual(families.filter((family) => /Fallback/.test(family)), []);
       await page.close();
     });
     await check('generated feature-graphic decks normalise without an undo step', async () => {
