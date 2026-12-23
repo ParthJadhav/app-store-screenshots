@@ -46,7 +46,7 @@ Supported devices out of the box:
 
 ## What This Skill Does
 
-1. **Copies a pre-built template** from `template/` (co-located with this `SKILL.md`) into the user's working directory.
+1. **Copies a pre-built template** from `template/` (co-located with this `SKILL.md`) into the user's working directory if it is empty, otherwise into an `app-store-screenshots/` subfolder.
 2. Installs dependencies with the user's package manager.
 3. Drops the user's screenshots into `public/screenshots/...` and their app icon into `public/`.
 4. (Optionally) prefills `app-store-screenshots.json` with the user's app name, starting copy, screenshots, and connected-canvas preference so the first preview is meaningful.
@@ -56,7 +56,7 @@ You should NOT write `page.tsx`, device frames, or export logic by hand. They li
 
 ## Step 0: Probe for Existing Screenshot Projects
 
-Before asking the new-project questions in Step 1, always inspect the current working directory for an existing app-store-screenshots implementation.
+Before asking the new-project questions in Step 1, always inspect the current working directory for an existing app-store-screenshots implementation. If `./app-store-screenshots/app-store-screenshots.json` exists, an earlier scaffold lives in that subfolder: `cd` into it, then probe and work from there.
 
 Run lightweight probes:
 
@@ -81,7 +81,7 @@ If an older implementation is detected, ask exactly one question before doing an
 > 1. Yes — migrate the existing project to the new editor
 > 2. No — set up or modify a project another way
 
-If the user chooses **Yes**, do **not** ask the Step 1 questionnaire. Run the migration path below using the files already in the repo. If the user chooses **No**, continue to Step 1.
+If the user chooses **Yes**, do **not** ask the Step 1 questionnaire. Run the migration path below using the files already in the repo. If the user chooses **No**, go back to the directory you started in and continue to Step 1.
 
 ### Migration Path (When User Says Yes)
 
@@ -90,7 +90,7 @@ The goal is an in-place UI/template upgrade, not a redesign. Preserve the user's
 Migration rules:
 
 1. **Do not ask further product/design questions.** The user already has a project. Infer from existing files and report any non-blocking gaps at the end.
-2. **Never delete user assets.** Preserve `public/screenshots/`, `public/app-icon.png`, uploaded screenshots, and any existing `app-store-screenshots.json`.
+2. **Never delete user assets.** Preserve `public/screenshots/`, `public/app-icon.png`, uploaded screenshots, and any existing `app-store-screenshots.json`. Keep the project's own `README.md`, `.gitignore`, and `.github/` as they are.
 3. **Preserve recoverability.** If the worktree is not clean, do not revert unrelated changes. Before overwriting template files, copy replaced project-state/assets/code snapshots to a temporary backup outside the repo (for example `/tmp/app-store-screenshots-migration-<timestamp>/`) and mention the path in the final response.
 4. **Prefer structured migration.** Read and write `app-store-screenshots.json` with JSON tooling. Do not regex-edit JSON.
 5. **Set `schemaVersion: 2` and keep legacy `connectedCanvas` safe.** If the existing project already has an explicit boolean `connectedCanvas`, preserve it. If the project is pre-v2 or lacks the flag, write `"connectedCanvas": false` so offscreen/clipped legacy mockups do not leak into neighboring exports. New projects still default to connected canvas.
@@ -107,7 +107,7 @@ Recommended migration sequence:
 STAMP=$(date +%Y%m%d-%H%M%S)
 BACKUP_DIR="/tmp/app-store-screenshots-migration-$STAMP"
 mkdir -p "$BACKUP_DIR"
-cp -R app-store-screenshots.json public src package.json tailwind.config.ts next.config.mjs "$BACKUP_DIR/" 2>/dev/null || true
+cp -R app-store-screenshots.json public src package.json tailwind.config.ts next.config.mjs README.md .gitignore "$BACKUP_DIR/" 2>/dev/null || true
 
 # 2. Preserve project state and assets that must survive template copy.
 PRESERVE_DIR="$BACKUP_DIR/preserve"
@@ -116,8 +116,12 @@ cp app-store-screenshots.json "$PRESERVE_DIR/" 2>/dev/null || true
 cp -R public/screenshots "$PRESERVE_DIR/screenshots" 2>/dev/null || true
 cp public/app-icon.png "$PRESERVE_DIR/app-icon.png" 2>/dev/null || true
 
-# 3. Copy the current template over the old UI implementation.
-cp -R "<SKILL_DIR>/template/." "$PWD/"
+# 3. Copy the current template over the old UI implementation. Leave out its
+# GitHub workflow, and add its README and .gitignore only if there are none.
+find "<SKILL_DIR>/template/" -mindepth 1 -maxdepth 1 ! -name .github ! -name README.md ! -name .gitignore -exec cp -R {} "$PWD/" \;
+for FILE in README.md .gitignore; do
+  [ -e "$FILE" ] || cp "<SKILL_DIR>/template/$FILE" "$FILE"
+done
 # The editor now uses Tailwind 4, configured in src/app/globals.css. The old
 # Tailwind 3 config is in the backup and would only mislead if left behind.
 rm -f tailwind.config.ts tailwind.config.js
@@ -371,6 +375,12 @@ Start the dev server and verify in the browser:
 - A bundle export succeeds for the active device.
 - `app-store-screenshots.json` contains `"schemaVersion": 2` and a boolean `"connectedCanvas"` value.
 
+The migration keeps the project's `.gitignore`, so list the template's ignore rules it lacks in the final report. Leave out any that an existing rule already covers:
+
+```bash
+grep -vE '^(#|$)' "<SKILL_DIR>/template/.gitignore" | grep -vxFf .gitignore
+```
+
 ## Step 1: Gather Input (Before Scaffolding)
 
 Ask the user these. Do not proceed until you have answers:
@@ -419,14 +429,26 @@ which bun && echo bun || which pnpm && echo pnpm || which yarn && echo yarn || e
 
 ### Copy the Template
 
-The template lives at `<this skill dir>/template/` — when the skill is installed, the whole folder is already on disk. Copy its contents (NOT the folder itself) into the user's working directory. The trailing `/.` copies dotfiles like `.gitignore` too.
+The template lives at `<this skill dir>/template/` — when the skill is installed, the whole folder is already on disk. Copy its contents (NOT the folder itself) into the target folder: the working directory if it is empty (ignoring `.git` and `.DS_Store`), otherwise a new `app-store-screenshots/` subfolder, so an app repo's own `README.md`, `.gitignore`, and workflows stay untouched. The trailing `/.` copies dotfiles like `.gitignore` too.
 
 ```bash
 # Replace <SKILL_DIR> with the absolute path to this skill (the directory containing SKILL.md).
-cp -R "<SKILL_DIR>/template/." "$PWD/"
+TARGET="$PWD"
+if [ -n "$(find . -mindepth 1 -maxdepth 1 ! -name .git ! -name .DS_Store)" ]; then
+  TARGET="$PWD/app-store-screenshots"
+fi
+if [ "$TARGET" != "$PWD" ] && [ -n "$(find "$TARGET/" -mindepth 1 -maxdepth 1 2>/dev/null)" ]; then
+  echo "Nothing copied: $TARGET already has files. Ask the user for another folder."
+else
+  mkdir -p "$TARGET" && cp -R "<SKILL_DIR>/template/." "$TARGET/" && cd "$TARGET"
+fi
 ```
 
-If the target directory already has a `package.json`, ask the user before overwriting during a new scaffold. If Step 0 detected an old implementation and the user chose **Yes**, do not ask this again; follow the migration path, preserve recoverability with the backup directory, and merge package metadata after the template copy.
+If it prints `Nothing copied`, ask the user which new folder to use, create it, `cd` into it, and run the block again. Never copy over existing files during a new scaffold.
+
+Run every later command from the target folder. Project paths in the rest of this skill, such as `public/` and `app-store-screenshots.json`, are relative to it; paths the user gave you are relative to the directory you started in.
+
+If Step 0 detected an old implementation and the user chose **Yes**, skip this copy; the migration path upgrades that project in place.
 
 ### Install Dependencies
 
@@ -907,9 +929,10 @@ project/
 
 When you finish scaffolding, **start the dev server** (`bun dev` / `pnpm dev` / `yarn dev` / `npm run dev`) and then tell the user the following, in this order:
 
-1. **The server is running at `http://localhost:3000`** (or whichever port Next picked — read it from the dev server output and quote the actual URL). Tell them to open it in the browser.
-2. **How to run it next time** — give them the exact two-command recipe for their package manager:
+1. **The server is running at `http://localhost:3000`** (or whichever port Next picked — read it from the dev server output and quote the actual URL). Tell them to open it in the browser, and name the folder the editor was scaffolded into.
+2. **How to run it next time** — give them the exact recipe for their package manager:
    ```bash
+   cd app-store-screenshots   # the target folder from Step 2
    bun install   # only needed the first time, or after pulling new deps
    bun dev       # → http://localhost:3000
    ```
