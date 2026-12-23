@@ -2,6 +2,8 @@
 
 A skill for AI coding agents that scaffolds a production-ready Next.js editor for App Store and Google Play marketing screenshots. It gives you a connected canvas, real device frames, inspector controls, persistent project state, and one-click export bundles at store-ready sizes.
 
+See samples and install steps on the [App Store Screenshots page](https://www.parthjadhav.com/products/app-store-screenshots). Already have screenshots? [Check their sizes](https://www.parthjadhav.com/products/app-store-screenshots/sizes) against App Store Connect's requirements.
+
 <p align="center">
   <a href="https://www.skills.sh/parthjadhav/app-store-screenshots/app-store-screenshots"><img src="assets/badges/skills-installs.svg" alt="14.1K installs on skills.sh" width="24%" /></a>
   <a href="https://trendshift.io/repositories/22880#achievements"><img src="assets/badges/github-trending.svg" alt="GitHub Trending #12 in TypeScript on June 16, 2026" width="24%" /></a>
