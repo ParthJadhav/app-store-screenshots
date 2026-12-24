@@ -140,7 +140,7 @@ Make sure Arabic slides feel RTL-native, not just translated.
 
 ## What Gets Scaffolded
 
-If starting from an empty folder, the skill creates a Next.js project like this:
+If starting from an empty folder, the skill creates a Next.js project like this. In a folder that already has files, such as your app's repo, it goes into an `app-store-screenshots/` subfolder and your own files stay as they are.
 
 ```text
 project/
