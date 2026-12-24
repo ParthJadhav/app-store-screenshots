@@ -1,5 +1,7 @@
 "use client";
 import { useSyncExternalStore } from "react";
+import { ASSET_FILENAME, assetUrl } from "./uploaded-assets";
+
 // Pre-loads images as base64 data URIs so html-to-image exports without
 // non-deterministic image fetch races. Always use img(path) in render.
 
@@ -7,7 +9,8 @@ const cache = new Map<string, string>();
 // Natural pixel size of each cached image, so frames can check a capture's aspect.
 const sizes = new Map<string, { w: number; h: number }>();
 const failed = new Set<string>();
-const pending = new Map<string, Promise<void>>();
+// The newest read of each path still under way, resolving to whether the file could be read.
+const pending = new Map<string, Promise<boolean>>();
 
 // Canvases are memoised per screen, so they subscribe to the cache instead of
 // relying on a parent re-render to pick up a newly loaded (or failed) image.
@@ -31,7 +34,7 @@ export function useImageCache(): number {
   return useSyncExternalStore(subscribe, getVersion, getVersion);
 }
 
-async function fetchAsDataUrl(path: string): Promise<{ data: string; w: number; h: number } | null> {
+async function fetchAsDataUrl(path: string, cacheMode?: RequestCache): Promise<{ data: string; w: number; h: number } | null> {
   try {
     // A capture saved inline in the project is already a data URI: just decode
     // it, so its size is known (frames and warnings check a capture's aspect).
@@ -41,9 +44,12 @@ async function fetchAsDataUrl(path: string): Promise<{ data: string; w: number; 
       await image.decode();
       return { data: path, w: image.naturalWidth, h: image.naturalHeight };
     }
-    const resp = await fetch(path, { signal: AbortSignal.timeout(10000) });
+    const resp = await fetch(path, { cache: cacheMode, signal: AbortSignal.timeout(10000) });
     if (!resp.ok) return null;
     const data = await readAsDataUrl(await resp.blob());
+    // Already decoded when it was cached.
+    const size = sizes.get(path);
+    if (size && cache.get(path) === data) return { data, ...size };
     // A successful HTTP response may still be an HTML error page or corrupt
     // image. Catch that before export silently substitutes an empty device.
     const image = new Image();
@@ -64,6 +70,26 @@ export function readAsDataUrl(blob: Blob): Promise<string> {
   });
 }
 
+function load(path: string, cacheMode?: RequestCache): Promise<boolean> {
+  const task: Promise<boolean> = fetchAsDataUrl(path, cacheMode).then((loaded) => {
+    // A newer read or upload has taken over, so this result may be out of date.
+    if (pending.get(path) !== task) return pending.get(path) ?? !failed.has(path);
+    pending.delete(path);
+    if (loaded && cache.get(path) !== loaded.data) {
+      cache.set(path, loaded.data);
+      sizes.set(path, { w: loaded.w, h: loaded.h });
+      failed.delete(path);
+      changed();
+    } else if (!loaded && !cache.has(path) && !failed.has(path)) {
+      failed.add(path);
+      changed();
+    }
+    return !!loaded;
+  });
+  pending.set(path, task);
+  return task;
+}
+
 export async function preloadImages(
   paths: string[],
   options: { retryFailed?: boolean } = {},
@@ -72,20 +98,27 @@ export async function preloadImages(
     paths
       .filter(Boolean)
       .filter((p) => !cache.has(p) && (options.retryFailed || !failed.has(p)))
-      .map((p) => {
-        const existing = pending.get(p);
-        if (existing) return existing;
-        const task = fetchAsDataUrl(p).then((loaded) => {
-          // A newer upload may have populated the same content-addressed URL.
-          if (cache.has(p)) return;
-          if (loaded) { cache.set(p, loaded.data); sizes.set(p, { w: loaded.w, h: loaded.h }); failed.delete(p); }
-          else failed.add(p);
-          changed();
-        }).finally(() => pending.delete(p));
-        pending.set(p, task);
-        return task;
-      }),
+      .map((p) => pending.get(p) ?? load(p)),
   );
+}
+
+// Inline images, uploads named by their content and bezels (whose URL carries
+// a version) get a new address when they change.
+function canChange(path: string): boolean {
+  const uploads = assetUrl("image", "");
+  return !path.startsWith("data:") && !path.startsWith("/frames/") &&
+    !(path.startsWith(uploads) && ASSET_FILENAME.test(path.slice(uploads.length)));
+}
+
+/**
+ * Reads images served from fixed paths again, so a capture overwritten under
+ * the same name replaces the cached copy. Returns the paths that couldn't be
+ * read; those keep the copy they had.
+ */
+export async function refreshImages(paths: string[]): Promise<string[]> {
+  const targets = paths.filter(Boolean).filter(canChange);
+  const read = await Promise.all(targets.map((p) => load(p, "no-cache")));
+  return targets.filter((_, index) => !read[index]);
 }
 
 export function img(path: string | undefined): string {
@@ -99,6 +132,7 @@ export function setImage(path: string, dataUrl: string, size?: { w: number; h: n
   cache.set(path, dataUrl);
   if (size) sizes.set(path, size);
   failed.delete(path);
+  pending.delete(path);
   changed();
 }
 

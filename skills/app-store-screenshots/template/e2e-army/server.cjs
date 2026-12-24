@@ -1,6 +1,6 @@
 // Copy the complete product into a disposable directory: API writes/uploads
 // resolve from cwd, and must never touch a user's project or generated assets.
-const { cpSync, mkdtempSync, symlinkSync, rmSync } = require('node:fs');
+const { cpSync, mkdirSync, mkdtempSync, symlinkSync, rmSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
@@ -16,6 +16,14 @@ cpSync(source, workspace, {
 symlinkSync(path.join(source, 'node_modules'), path.join(workspace, 'node_modules'), 'dir');
 const production = process.env.SCREENSHOTS_E2E_PRODUCTION === '1';
 if (production) cpSync(path.join(source, '.next'), path.join(workspace, '.next'), { recursive: true });
+// Tests that change a capture on disk need to find this copy, and a capture that
+// is already there: `next start` only serves public files present at startup.
+const port = process.argv[2] || '4312';
+const capture = path.join(workspace, 'public/screenshots/e2e/recaptured.png');
+mkdirSync(path.dirname(capture), { recursive: true });
+cpSync(path.join(source, 'public/mockup.png'), capture);
+mkdirSync(path.join(source, '.e2e'), { recursive: true });
+writeFileSync(path.join(source, `.e2e/workspace-${port}`), workspace);
 console.log(`Disposable editor workspace: ${workspace}`);
 const child = spawn(
   process.execPath,
@@ -26,7 +34,7 @@ const child = spawn(
     '--hostname',
     '127.0.0.1',
     '--port',
-    process.argv[2] || '4312',
+    port,
   ],
   { cwd: workspace, stdio: 'inherit', env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' } },
 );
