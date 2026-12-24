@@ -18,6 +18,7 @@ import {
   directionName,
   generateLook,
   pickDirections,
+  sameLook,
   savedLookId,
   withLocks,
   type LockKey,
@@ -107,9 +108,9 @@ export function StyleLab({
   }
 
   function toggleSaved(look: Look) {
-    const existing = saved.find((s) => s.id === look.id);
+    const existing = saved.find((s) => sameLook(s, look));
     if (existing) {
-      onSavedLooksChange(saved.filter((s) => s.id !== look.id));
+      onSavedLooksChange(saved.filter((s) => !sameLook(s, look)));
       return;
     }
     onSavedLooksChange([...saved, { ...look, id: savedLookId(look, saved) }]);
@@ -237,7 +238,7 @@ export function StyleLab({
                           <Dices className="h-3.5 w-3.5" />
                           Remix
                         </Button>
-                        <SaveButton saved={saved.some((s) => s.id === row.look.id)} onClick={() => toggleSaved(row.look)} name={row.title} />
+                        <SaveButton saved={saved.some((s) => sameLook(s, row.look))} onClick={() => toggleSaved(row.look)} name={row.title} />
                         <Button
                           type="button"
                           size="sm"

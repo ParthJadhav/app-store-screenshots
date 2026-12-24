@@ -7,6 +7,7 @@ import { DEVICES } from "./devices";
 import { layoutHasDevice, restylable } from "./layouts";
 import { DEFAULT_SCENE, sameScene, sceneOf } from "./scene";
 import type { Device, Look, ProjectState, Scene, ScreenshotFontId, Slide, SlideLayout } from "./types";
+import { sameJson } from "./utils";
 
 export type LockKey = "palette" | "type" | "layout" | "scene";
 export type Locks = Record<LockKey, boolean>;
@@ -328,6 +329,17 @@ export function applyLook(state: ProjectState, look: Look, locks: Locks): Projec
       [state.device]: slides.map((slide, i) => restyleSlide(slide, i, merged, locks, rearrange)),
     },
   };
+}
+
+/** Whether two looks contain the same design. A lock changes a look but not its id, so ids can't tell. */
+export function sameLook(a: Look, b: Look) {
+  return (
+    a.themeId === b.themeId &&
+    a.fontId === b.fontId &&
+    sameScene(a.scene, b.scene) &&
+    sameJson(a.layouts, b.layouts) &&
+    sameJson(a.inverted, b.inverted)
+  );
 }
 
 /** Look id unique within the saved list. */
