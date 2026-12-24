@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_THEME_ID } from "@/lib/constants";
 import { DEFAULT_PROJECT } from "@/lib/defaults";
+import { normalizeProject } from "@/lib/project-schema";
 import { cleanLook } from "@/lib/scene";
 import { NO_LOCKS, currentLook, generateLook, sameLook, withLocks } from "@/lib/style-lab";
 import type { Look, Scene } from "@/lib/types";
@@ -39,5 +41,14 @@ describe("sameLook", () => {
       const generated = generateLook(direction, 1);
       expect(sameLook(generated, cleanLook(JSON.parse(JSON.stringify(generated)))!), direction).toBe(true);
     }
+  });
+
+  // A deck keeps a theme id this editor doesn't have and draws the default theme; a saved look stores the default's id.
+  it("still matches after a reload when Colors is locked to a theme the editor doesn't have", () => {
+    const deck = normalizeProject({ ...DEFAULT_PROJECT, themeId: "my-brand" });
+    const locked = withLocks(look, currentLook(deck), { ...NO_LOCKS, palette: true });
+    const reloaded = cleanLook(JSON.parse(JSON.stringify(locked)))!;
+    expect([locked.themeId, reloaded.themeId]).toEqual(["my-brand", DEFAULT_THEME_ID]);
+    expect(sameLook(locked, reloaded)).toBe(true);
   });
 });
