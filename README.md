@@ -101,6 +101,15 @@ The skill guides the agent to ask for your app context, source screenshots, plat
 
 If your app is live and you don’t have the icon handy, the skill can offer an optional [easybrandkit](https://github.com/MakersMCP/easybrandkit) lookup. With your permission it reads the public listing and site for an icon, colors and font suggestions. Review the results before using them. You still supply original app screenshots.
 
+## Updating
+
+Come back to the same project for each release or new language. The skill skips the setup questions and continues with your existing decks.
+
+1. **Update the skill.** Run `npx skills update app-store-screenshots`, or follow [Manual install](#manual-install) if you cloned it.
+2. **Update your project.** Open it and ask your agent to continue with your screenshots. If the skill has a newer editor, it asks before updating.
+
+An update backs up the project first and keeps your decks, screenshots and custom themes. Changes you made by hand to the editor's code are replaced; you can copy them back from the backup.
+
 ## Example Prompts
 
 ```text

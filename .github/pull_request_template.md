@@ -12,4 +12,5 @@
 
 - [ ] I checked open PRs/issues for overlap
 - [ ] I kept `README.md` and `SKILL.md` aligned where needed
+- [ ] I raised `version` in `skills/app-store-screenshots/template/package.json` if the editor changed
 - [ ] I tested the changed workflow or documented why testing was not possible

@@ -54,6 +54,10 @@ The Tester Army configuration launches a disposable template copy and uses insta
 
 The original `scripts/{bug-bash,ui-bug-bash,api-bug-bash}.cjs` commands remain compatibility entry points. Only run them against a disposable editor server; they write its project and upload assets. The API and export harnesses must run sequentially. Set `BUG_BASH_FILTER` for one browser check.
 
+### For editor changes
+
+Every change to the editor in `skills/app-store-screenshots/template` must raise `version` in its `package.json`: the last number for a fix, the middle one for a feature. The skill offers returning users an update only when that version is higher than their project's.
+
 ### For README-only changes
 
 - Confirm installation instructions still make sense
@@ -93,4 +97,5 @@ Before submitting, verify:
 - the change solves a concrete problem
 - the wording is clear for both humans and agents
 - README and SKILL instructions do not contradict each other
+- an editor change raises `version` in `skills/app-store-screenshots/template/package.json`
 - the PR description explains why the change is useful

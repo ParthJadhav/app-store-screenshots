@@ -19,7 +19,7 @@ npx playwright install webkit firefox   # once
 bun run test:browsers
 ```
 
-`bun run lint` (ESLint, zero warnings allowed) and `bun run test:unit` (244 Vitest tests in `tests/unit/` for placement and snapping, deck operations, re-reading images changed on disk, locales and language removal, device sizes, project validation, export plans and bundle names, element duplicate/copy/paste, the editor appearance, the phone sheet's stops, JSON comparison and the 24-bit PNG encoder) need no browser and finish in seconds.
+`bun run lint` (ESLint, zero warnings allowed) and `bun run test:unit` (273 Vitest tests in `tests/unit/` for placement and snapping, deck operations, re-reading images changed on disk, locales and language removal, device sizes, project validation, export plans and bundle names, element duplicate/copy/paste, the editor appearance, the phone sheet's stops, JSON comparison and the 24-bit PNG encoder) need no browser and finish in seconds.
 
 `bun run test:e2e` runs 64 tests: 61 tests that directly drive/inspect the product with Tester Army (33 in `tests/editor.e2e.ts`, 12 for Style Lab, Scene Playground and the magnifier in `tests/scene-style-lab.e2e.ts`, 16 for iPhone Duo, tablet orientation, App Store creatives and the issue 41 export regression in `tests/targets.e2e.ts`), plus three tests that run the browser/export, UI and API regression groups. Nested loops cover every advertised device size, layout, orientation, theme and built-in font. Counts refer to test/group definitions, not every loop iteration.
 

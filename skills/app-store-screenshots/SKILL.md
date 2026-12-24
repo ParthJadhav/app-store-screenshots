@@ -67,12 +67,17 @@ rg -n "app-store-screenshots|html-to-image|toPng|ScreenshotEditor|DeckCanvas|con
 find public -maxdepth 4 \( -path "*/screenshots*" -o -name "mockup.png" -o -name "app-icon.png" \) -print 2>/dev/null
 ```
 
-Treat the project as an older implementation when any of these are true:
+Check for a current project first. It is current when both of these are true; go to "Current Project" below and skip the older-implementation checks:
+
+- `app-store-screenshots.json` has `schemaVersion` 2 or higher and a boolean `connectedCanvas`.
+- A file in `src/components/editor/` references `DeckCanvas`.
+
+Otherwise, treat the project as an older implementation when any of these are true:
 
 - `app-store-screenshots.json` exists but has no `schemaVersion`, has `schemaVersion < 2`, or lacks `connectedCanvas`.
 - `src/components/editor/screenshot-editor.tsx` exists but the editor does not reference `DeckCanvas` or `connectedCanvas`.
 - `src/app/page.tsx` contains a previous all-in-one generator (`html-to-image`, `toPng`, `EXPORT_SIZES`, `PHONE_SCREEN`, hardcoded slide arrays/themes).
-- The repo contains the old screenshot asset layout (`public/mockup.png`, `public/screenshots...`) plus a screenshot generator package setup.
+- The repo contains the old screenshot asset layout (`public/mockup.png`, `public/screenshots...`) plus a screenshot generator package setup, and nothing in `src/components/editor/` references `DeckCanvas`. The current template has the same assets, so they alone don't mean the project is old.
 
 If an older implementation is detected, ask exactly one question before doing anything else:
 
@@ -82,6 +87,71 @@ If an older implementation is detected, ask exactly one question before doing an
 > 2. No — set up or modify a project another way
 
 If the user chooses **Yes**, do **not** ask the Step 1 questionnaire. Run the migration path below using the files already in the repo. If the user chooses **No**, go back to the directory you started in and continue to Step 1.
+
+### Current Project
+
+The user is coming back, for example for a new release or another language. Skip the Step 1 questionnaire and the template copy, and never migrate the project. If they want a separate new project instead, create and `cd` into a new folder for it, then continue to Step 1.
+
+First check whether the installed skill has a newer editor than the project:
+
+```bash
+# Replace <SKILL_DIR> with the absolute path to this skill (the directory containing SKILL.md).
+node - "<SKILL_DIR>/template/package.json" <<'NODE'
+const fs = require("fs");
+const version = (file) => JSON.parse(fs.readFileSync(file, "utf8")).version || "0";
+const parts = (text) => String(text).split(".").map((part) => parseInt(part, 10) || 0);
+
+const installed = version(process.argv[2]);
+let project = "0";
+try {
+  project = version("package.json");
+} catch {} // No readable version: older than any template.
+
+const [a, b] = [parts(installed), parts(project)];
+const at = [0, 1, 2].find((i) => (a[i] || 0) !== (b[i] || 0));
+const newer = at !== undefined && (a[at] || 0) > (b[at] || 0);
+console.log(newer ? `Editor update available: ${project} -> ${installed}` : "Editor is up to date");
+NODE
+```
+
+Only when it prints `Editor update available`, ask once, before changing anything:
+
+> A newer version of the screenshot editor is available. Do you want me to update this project?
+>
+> I'll back it up first. Your decks, screenshots and custom themes stay, but changes made by hand to the editor's own code are replaced.
+>
+> 1. Yes — update the editor, then continue
+> 2. No — continue with the editor as it is
+
+On **Yes**, run the Update Path below first. On **No**, leave the editor alone and use only devices and fields its `src/lib/` already supports.
+
+Then do what the user asked by editing the existing `app-store-screenshots.json` with JSON tooling. Ask only about what their request leaves open, such as where the new captures are. Keep the decks, copy, theme and settings they didn't mention. Steps 3–6 still apply to the screens you change. Finish by starting the dev server and giving the user its URL.
+
+### Update Path (When User Says Yes)
+
+Stop the project's dev server if it is running, then back up the project and copy the new editor over it:
+
+```bash
+# 1. Back up the project outside the repo. If that fails, nothing is overwritten.
+STAMP=$(date +%Y%m%d-%H%M%S)
+BACKUP_DIR="/tmp/app-store-screenshots-update-$STAMP"
+if mkdir -p "$BACKUP_DIR" && find . -mindepth 1 -maxdepth 1 ! -name node_modules ! -name .next ! -name .git -exec sh -c 'cp -R "$@" "$0/"' "$BACKUP_DIR" {} +; then
+  # 2. Copy the new editor in, without the files that belong to the project.
+  find "<SKILL_DIR>/template/" -mindepth 1 -maxdepth 1 ! -name .github ! -name README.md ! -name .gitignore ! -name app-store-screenshots.json -exec cp -R {} "$PWD/" \;
+  # 3. Put the project's own captures, icon, fonts and frames back over the template's.
+  if [ -d "$BACKUP_DIR/public" ]; then cp -R "$BACKUP_DIR/public/." public/; fi
+  echo "Backup: $BACKUP_DIR"
+else
+  echo "Nothing updated: the backup to $BACKUP_DIR failed."
+fi
+```
+
+If it prints `Nothing updated`, tell the user why and stop. Otherwise:
+
+1. Merge `package.json` with the merge script at the end of the Migration Path, using the `BACKUP_DIR` printed above. Do not run that path's project-state script: it is for older projects, and the editor upgrades this file itself.
+2. Compare `THEMES` in `$BACKUP_DIR/src/lib/constants.ts` with the new `src/lib/constants.ts`, and add back every entry the new file lacks.
+3. Install dependencies and run the build with the project's package manager. The update deletes nothing, so files the new editor dropped are still there. If the build fails in one the template no longer has, such as `tailwind.config.ts` or `src/lib/project-validation.ts`, remove that file (the backup has it) and build again.
+4. Tell the user the backup path, and that `/tmp/` is cleared over time. Name any files the update added to `public/frames/`, because they change how those devices are drawn. The project keeps its own `.gitignore`, so list the rules it lacks with the command at the end of the Migration Path. If the user misses a hand edit, reapply it from the backup.
 
 ### Migration Path (When User Says Yes)
 
@@ -451,7 +521,7 @@ If it prints `Nothing copied`, ask the user which new folder to use, create it, 
 
 Run every later command from the target folder. Project paths in the rest of this skill, such as `public/` and `app-store-screenshots.json`, are relative to it; paths the user gave you are relative to the directory you started in.
 
-If Step 0 detected an old implementation and the user chose **Yes**, skip this copy; the migration path upgrades that project in place.
+If Step 0 found a current project, or an old implementation and the user chose **Yes**, skip this copy; Step 0 works on that project in place.
 
 ### Install Dependencies
 
