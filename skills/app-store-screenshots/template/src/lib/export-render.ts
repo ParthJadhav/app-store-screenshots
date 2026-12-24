@@ -28,6 +28,7 @@ import { encodeCanvasPng } from "./png-encode";
 
 const SETTLE_POLL_MS = 50;
 const SETTLE_TIMEOUT_MS = 8000;
+const HIDDEN_WAIT_MS = 50;
 const FINGERPRINT_SIZE = 12;
 /** Too little of an image to tell whether it was painted, such as a phone's rounded corner. */
 const MIN_VISIBLE_SHARE = 0.05;
@@ -42,7 +43,33 @@ export type RenderedSlide = {
   toPng: (w: number, h: number) => Promise<Uint8Array>;
 };
 
-const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+/**
+ * Wait for `work`, or only a short time while the page is hidden: browsers stop
+ * animation frames there, and may put off decoding images, until it is shown.
+ */
+function waitUnlessHidden(work: Promise<unknown>): Promise<void> {
+  return new Promise((resolve) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const update = () => {
+      clearTimeout(timer);
+      if (document.hidden) timer = setTimeout(done, HIDDEN_WAIT_MS);
+    };
+    const done = () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", update);
+      resolve();
+    };
+    document.addEventListener("visibilitychange", update);
+    update();
+    work.then(done, done);
+  });
+}
+
+function nextFrame(): Promise<void> {
+  let frame = 0;
+  const painted = new Promise((resolve) => { frame = requestAnimationFrame(resolve); });
+  return waitUnlessHidden(painted).then(() => cancelAnimationFrame(frame));
+}
 
 /**
  * Wait two animation frames, so React's render and the browser's layout and
@@ -56,10 +83,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image();
     image.onload = () => {
-      image.decode().then(
-        () => resolve(image),
-        () => resolve(image),
-      );
+      void waitUnlessHidden(image.decode()).then(() => resolve(image));
     };
     image.onerror = () => reject(new Error("Couldn't load the rendered slide"));
     image.src = src;
@@ -148,7 +172,16 @@ export async function renderSlide(
   const visible = Array.from(el.querySelectorAll("img")).filter(
     (image) => !!image.getAttribute("src") && isVisible(image),
   );
-  await Promise.all(visible.map((image) => image.decode().catch(() => undefined)));
+  await Promise.all(visible.map(async (image) => {
+    // An image that hasn't loaded would look empty below and skip its check.
+    if (!image.complete) {
+      await new Promise((resolve) => {
+        image.addEventListener("load", resolve, { once: true });
+        image.addEventListener("error", resolve, { once: true });
+      });
+    }
+    await waitUnlessHidden(image.decode());
+  }));
 
   signal?.throwIfAborted();
   const { ctx: scratch } = createContext(FINGERPRINT_SIZE, FINGERPRINT_SIZE, true);
@@ -203,7 +236,17 @@ export async function renderSlide(
   // The screenshot may be missing even when a rounded bezel paints over its
   // corners. Verify the bezels first, then use that settled view as the
   // screenshot baseline. Both passes share the same canvas and time budget.
-  const deadline = performance.now() + SETTLE_TIMEOUT_MS;
+  // Only visible time counts: a hidden tab may not paint until it is shown.
+  let deadline = performance.now() + SETTLE_TIMEOUT_MS;
+  let hiddenAt = document.hidden ? performance.now() : null;
+  const onVisibilityChange = () => {
+    if (document.hidden) {
+      hiddenAt ??= performance.now();
+    } else if (hiddenAt !== null) {
+      deadline += performance.now() - hiddenAt;
+      hiddenAt = null;
+    }
+  };
   const settle = async (src: string, baseline: (string | undefined)[]) => {
     const image = await loadImage(src);
     let prev: string[] | null = null;
@@ -213,7 +256,7 @@ export async function renderSlide(
       const missing = cur.filter((fp, i) => fp === baseline[i]).length;
       const stable = prev !== null && cur.every((fp, i) => fp === prev![i]);
       if (stable && missing === 0) return cur;
-      if (performance.now() >= deadline) {
+      if ((hiddenAt ?? performance.now()) >= deadline) {
         throw new Error(missing
           ? `${missing} image(s) did not finish rendering. Check the screenshots and retry.`
           : "The slide did not finish rendering. Retry the export.");
@@ -224,43 +267,48 @@ export async function renderSlide(
     }
   };
 
-  if (boxes.length > 0) {
-    draw(await loadImage(blankImages(svg)));
-    const blank = fingerprint(canvas, boxes, scratch);
-    const baseline: (string | undefined)[] = [...blank];
-    // An image's bounding box can reach this screen when none of its pixels do:
-    // a tilted phone or a magnifier next door, or a bezel behind an opaque
-    // screen that fills the crop. Paint a colour where each image sits, so its
-    // transforms and clipping still apply, and check only those it shows for.
-    // Frames get their own pass because the screen in front would hide them.
-    // Never infer visibility from a potentially late WebKit image decode.
-    // A browser that hides canvas pixels from scripts reads every draw the same;
-    // a box then stays in the check unless a plain fill proves it can be read.
-    const gradient = ctx.createLinearGradient(0, 0, width, height);
-    gradient.addColorStop(0, "red");
-    gradient.addColorStop(1, "cyan");
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, width, height);
-    const filled = fingerprint(canvas, boxes, scratch);
-    for (const mode of ["frames", "images"] as const) {
-      const probed = (b: Sample) => b.bezel === (mode === "frames");
-      if (!boxes.some(probed)) continue;
-      draw(await loadImage(blankImages(svg, mode)));
-      const probe = fingerprint(canvas, boxes, scratch);
-      boxes.forEach((b, i) => {
-        if (probed(b) && probe[i] === blank[i] && filled[i] !== blank[i]) baseline[i] = undefined;
-      });
+  document.addEventListener("visibilitychange", onVisibilityChange);
+  try {
+    if (boxes.length > 0) {
+      draw(await loadImage(blankImages(svg)));
+      const blank = fingerprint(canvas, boxes, scratch);
+      const baseline: (string | undefined)[] = [...blank];
+      // An image's bounding box can reach this screen when none of its pixels do:
+      // a tilted phone or a magnifier next door, or a bezel behind an opaque
+      // screen that fills the crop. Paint a colour where each image sits, so its
+      // transforms and clipping still apply, and check only those it shows for.
+      // Frames get their own pass because the screen in front would hide them.
+      // Never infer visibility from a potentially late WebKit image decode.
+      // A browser that hides canvas pixels from scripts reads every draw the same;
+      // a box then stays in the check unless a plain fill proves it can be read.
+      const gradient = ctx.createLinearGradient(0, 0, width, height);
+      gradient.addColorStop(0, "red");
+      gradient.addColorStop(1, "cyan");
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, width, height);
+      const filled = fingerprint(canvas, boxes, scratch);
+      for (const mode of ["frames", "images"] as const) {
+        const probed = (b: Sample) => b.bezel === (mode === "frames");
+        if (!boxes.some(probed)) continue;
+        draw(await loadImage(blankImages(svg, mode)));
+        const probe = fingerprint(canvas, boxes, scratch);
+        boxes.forEach((b, i) => {
+          if (probed(b) && probe[i] === blank[i] && filled[i] !== blank[i]) baseline[i] = undefined;
+        });
+      }
+      if (boxes.some((b, i) => b.bezel && baseline[i] !== undefined) && boxes.some((b) => !b.bezel)) {
+        const frames = blankImages(svg, "bezels");
+        const painted = await settle(frames, baseline.map((fp, i) => boxes[i].bezel ? fp : undefined));
+        boxes.forEach((b, i) => {
+          if (!b.bezel && baseline[i] !== undefined) baseline[i] = painted[i];
+        });
+      }
+      await settle(svg, baseline);
+    } else {
+      draw(await loadImage(svg));
     }
-    if (boxes.some((b, i) => b.bezel && baseline[i] !== undefined) && boxes.some((b) => !b.bezel)) {
-      const frames = blankImages(svg, "bezels");
-      const painted = await settle(frames, baseline.map((fp, i) => boxes[i].bezel ? fp : undefined));
-      boxes.forEach((b, i) => {
-        if (!b.bezel && baseline[i] !== undefined) baseline[i] = painted[i];
-      });
-    }
-    await settle(svg, baseline);
-  } else {
-    draw(await loadImage(svg));
+  } finally {
+    document.removeEventListener("visibilitychange", onVisibilityChange);
   }
 
   return {
