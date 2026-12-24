@@ -9,7 +9,7 @@ import { DEVICES, canvasSize, deviceForOrientation, validOrientation } from "@/l
 import { ELEMENT_CLIPBOARD_TYPE, copyElement, duplicateElement, isCopyable, parseElement, pasteElement, placementBounds, restack, serializeElement, type CopiedElement } from "@/lib/element-edits";
 import { preloadPaths } from "@/lib/export-assets";
 import { setFrameAssets, type FrameFile, type MeasuredFrame } from "@/lib/frame-assets";
-import { preloadImages, useImageCache } from "@/lib/image-cache";
+import { preloadImages, refreshImages, useImageCache } from "@/lib/image-cache";
 import { getElementTransform, isFeatureGraphic } from "@/lib/layouts";
 import { localeName, pickText, writeLocalized } from "@/lib/locale";
 import { alignedToScreen, canLeaveScreen, nudgeStep, nudged, type PlacementBounds, type ScreenAlignment } from "@/lib/placement";
@@ -126,6 +126,25 @@ export function ScreenshotEditor() {
     // effect from re-firing when slidesByDevice churns without path changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, framesLoaded, assetSig]);
+
+  // Captures are often retaken under the same name while another app is in front.
+  React.useEffect(() => {
+    if (!ready) return;
+    let refreshing = false;
+    const refresh = async () => {
+      if (refreshing || document.hidden || exportRunningRef.current) return;
+      refreshing = true;
+      await refreshImages(assetPaths);
+      refreshing = false;
+    };
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- assetSig stands in for assetPaths, as above
+  }, [ready, assetSig, exportRunningRef]);
 
   React.useEffect(() => {
     if (saveError) {

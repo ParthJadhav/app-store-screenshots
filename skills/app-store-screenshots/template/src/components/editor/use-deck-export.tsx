@@ -6,7 +6,7 @@ import { screenshotFontFamily, themeById } from "@/lib/constants";
 import { DEVICES, canvasSize } from "@/lib/devices";
 import { deckAssetPaths, screenshotIssues } from "@/lib/export-assets";
 import { bundleName, exportCount, exportFolder, exportPlan, screenFileName, type DeckExport, type ExportScope } from "@/lib/export-plan";
-import { didFail, preloadImages } from "@/lib/image-cache";
+import { didFail, preloadImages, refreshImages } from "@/lib/image-cache";
 import type { ProjectState } from "@/lib/types";
 import { downloadBlob } from "@/lib/utils";
 import { DeckCanvas } from "./slide-canvas";
@@ -165,8 +165,10 @@ async function bundle(
   ]));
 
   const exportPaths = [...new Set(plan.flatMap((deck) => deckAssetPaths(deck.project, deck.project.device, deck.indexes)))];
-  await wait(preloadImages(exportPaths, { retryFailed: true }));
-  const missingPaths = exportPaths.filter(didFail);
+  // A capture may have been overwritten on disk since it was cached. Refreshing
+  // first lets the preload join those reads and only fetch what is left.
+  const [unreadable] = await wait(Promise.all([refreshImages(exportPaths), preloadImages(exportPaths, { retryFailed: true })]));
+  const missingPaths = exportPaths.filter((path) => unreadable.includes(path) || didFail(path));
   if (missingPaths.length) {
     throw new Error(`Images could not be loaded: ${missingPaths.slice(0, 3).join(", ")}`);
   }
