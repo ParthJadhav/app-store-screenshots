@@ -140,6 +140,36 @@ test('saved looks persist across reloads and can be applied or removed', async (
   });
 });
 
+test('a locked version of a saved look is saved and removed on its own', async ({ app, browser, screen: ui }) => {
+  const store = await mock(browser); await app.open('/');
+  await ui.getByRole('button', 'Style Lab', { exact: true }).tap();
+  await ui.getByRole('button', /^Save Playful/).tap();
+  await eventually(async () => {
+    await expect(store.state.savedLooks).toHaveLength(1);
+  });
+  const original = store.state.savedLooks[0];
+  // The lock swaps in the deck's colors, which makes it a look nobody saved yet.
+  const colors = ui.getByRole('button', 'Colors', { exact: true });
+  await colors.tap();
+  await expect(ui.getByRole('button', /^Save Playful/)).toHaveAttribute('aria-pressed', 'false');
+  await ui.getByRole('button', /^Save Playful/).tap();
+  await expect(ui.getByRole('button', /^Unsave Playful/)).toHaveAttribute('aria-pressed', 'true');
+  await eventually(async () => {
+    await expect(store.state.savedLooks).toHaveLength(2);
+  });
+  const [first, locked] = store.state.savedLooks;
+  await expect(first).toEqual(original);
+  await expect(locked.themeId).toBe('clean-light');
+  await expect(locked.id).not.toBe(original.id);
+  await ui.getByRole('button', /^Unsave Playful/).tap();
+  await expect(ui.getByRole('button', /^Save Playful/)).toHaveAttribute('aria-pressed', 'false');
+  await eventually(async () => {
+    await expect(store.state.savedLooks).toEqual([original]);
+  });
+  await colors.tap();
+  await expect(ui.getByRole('button', /^Unsave Playful/)).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('style lab exports a comparison image of every look', async ({ app, browser, screen: ui }) => {
   await mock(browser); await app.open('/');
   await ui.getByRole('button', 'Style Lab', { exact: true }).tap();
