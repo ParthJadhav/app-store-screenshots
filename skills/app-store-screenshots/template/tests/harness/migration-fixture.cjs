@@ -1,6 +1,7 @@
 // Migration recipe from the shipped skill; keep in sync with SKILL.md.
 const fs = require('fs');
 const path = require('path');
+const { isDeepStrictEqual } = require('util');
 
 const PROJECT_FILE = 'app-store-screenshots.json';
 const DEFAULT_LOCALE = 'en';
@@ -42,23 +43,25 @@ function readJson(file) {
   }
 }
 
-const templateState =
-  readJson(path.join(process.env.BACKUP_DIR || '', 'template-app-store-screenshots.json')) ||
-  readJson(PROJECT_FILE) ||
-  {};
+const templateFile = readJson(path.join(process.env.BACKUP_DIR || '', 'template-app-store-screenshots.json'));
+const templateState = templateFile || readJson(PROJECT_FILE) || {};
 const existingState = readJson(PROJECT_FILE) || {};
-const hasExplicitConnectedCanvas = typeof existingState.connectedCanvas === 'boolean';
-const existingDecks =
+// The user's original file, if there was one. Without it, the current file began
+// as the template's, so its flag and untouched sample decks are not the user's.
+const preservedState = readJson(path.join(process.env.BACKUP_DIR || '', 'preserve', PROJECT_FILE));
+const currentDecks =
   existingState.slidesByDevice &&
   typeof existingState.slidesByDevice === 'object' &&
   !Array.isArray(existingState.slidesByDevice)
     ? existingState.slidesByDevice
     : {};
-const hasExistingDecks = Object.keys(existingDecks).length > 0;
+const hasCurrentDecks = Object.keys(currentDecks).length > 0;
+const hasExistingDecks =
+  hasCurrentDecks && (preservedState !== null || !isDeepStrictEqual(currentDecks, templateFile?.slidesByDevice));
 const state = {
   ...templateState,
   ...existingState,
-  slidesByDevice: hasExistingDecks ? existingDecks : templateState.slidesByDevice || {},
+  slidesByDevice: hasCurrentDecks ? currentDecks : templateState.slidesByDevice || {},
 };
 
 const legacySlides = Array.isArray(existingState.slides)
@@ -167,7 +170,7 @@ function migrateSlide(slide, used) {
 }
 
 state.schemaVersion = 2;
-state.connectedCanvas = hasExplicitConnectedCanvas ? existingState.connectedCanvas : false;
+state.connectedCanvas = preservedState?.connectedCanvas === true;
 // Unique codes like "en", "pt-BR", "zh_Hans"; anything else makes the editor refuse the file.
 const LOCALE_CODE = /^[a-zA-Z0-9]+(?:[-_][a-zA-Z0-9]+)*$/;
 state.locales = Array.isArray(state.locales)
