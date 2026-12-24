@@ -123,6 +123,81 @@ describe.skipIf(!existsSync(SKILL_FILE))("SKILL.md copy commands", () => {
     });
   });
 
+  describe("current project", () => {
+    const TEMPLATE_PACKAGE = fileURLToPath(new URL("../../package.json", import.meta.url));
+    const template = (added: Record<string, string>) => write(path.join(skillDir, "template"), added);
+    const checkVersion = () => runBlock("First check whether the installed skill has a newer editor").output;
+    const update = (env?: Record<string, string>) => runBlock("### Update Path", env);
+
+    it.each([
+      ["0.1.0", "0.2.0", "Editor update available: 0.1.0 -> 0.2.0"],
+      ["0.9.0", "0.10.0", "Editor update available: 0.9.0 -> 0.10.0"],
+      [undefined, "0.2.0", "Editor update available: 0 -> 0.2.0"],
+      ["0.2.0", "0.2.0", "Editor is up to date"],
+      ["0.10.0", "0.9.0", "Editor is up to date"],
+      ["1.0.0", "0.9.9", "Editor is up to date"],
+    ])("compares a project at %s with a skill at %s", (version, installed, expected) => {
+      write(project, { "package.json": JSON.stringify({ version }) });
+      template({ "package.json": JSON.stringify({ version: installed }) });
+      expect(checkVersion().trim()).toBe(expected);
+    });
+
+    it("offers this template to projects scaffolded before its version was ever raised", () => {
+      write(project, { "package.json": JSON.stringify({ version: "0.1.0" }) });
+      template({ "package.json": readFileSync(TEMPLATE_PACKAGE, "utf8") });
+      expect(checkVersion()).toContain("Editor update available");
+    });
+
+    it("replaces the editor but keeps the deck, assets and project files, and backs everything up", () => {
+      const kept = {
+        "README.md": "my readme",
+        ".gitignore": "my ignore",
+        ".github/workflows/app.yml": "my workflow",
+        "app-store-screenshots.json": "my deck",
+        "notes/release.md": "my notes",
+        "public/app-icon.png": "my icon",
+        "public/fonts/imported/font.woff2": "my font",
+        "public/frames/mac.png": "my frame",
+        "public/screenshots/uploaded/01.png": "my capture",
+      };
+      const replaced = { "package.json": "old package", "src/app/page.tsx": "old page" };
+      const unsaved = { ".git/HEAD": "ref", ".next/build": "build", "node_modules/next/index.js": "next" };
+      write(project, { ...kept, ...replaced, ...unsaved });
+      template({ "public/frames/mac.png": "template frame", "public/frames/tv.png": "new frame" });
+
+      const { output, backup } = update();
+      expect(output).toContain(`Backup: ${backup}`);
+      expect(files(project)).toEqual({
+        ...kept,
+        ...unsaved,
+        "package.json": "template package",
+        "src/app/page.tsx": "template page",
+        "public/frames/tv.png": "new frame",
+      });
+      expect(files(backup)).toEqual({ ...kept, ...replaced });
+    });
+
+    it("is up to date once package.json is merged, with the project's own dependencies kept", () => {
+      write(project, { "package.json": JSON.stringify({ version: "0.1.0", dependencies: { next: "15", mine: "1" } }) });
+      template({ "package.json": JSON.stringify({ version: "0.2.0", dependencies: { next: "16" } }) });
+      const { backup } = update();
+      runBlock("If `package.json` existed before the template copy", { BACKUP_DIR: backup });
+      expect(JSON.parse(readFileSync(path.join(project, "package.json"), "utf8")).dependencies).toEqual({ next: "16", mine: "1" });
+      expect(checkVersion()).toContain("up to date");
+    });
+
+    it("changes nothing when the backup fails", () => {
+      const existing = { "app-store-screenshots.json": "my deck", "public/app-icon.png": "my icon", "src/app/page.tsx": "old page" };
+      write(project, existing);
+      // Copies the files but reports a failure, as cp does when it can't read one of them.
+      const bin = path.join(root, "bin");
+      mkdirSync(bin);
+      writeFileSync(path.join(bin, "cp"), '#!/bin/sh\n/bin/cp "$@"\nexit 1\n', { mode: 0o755 });
+      expect(update({ PATH: `${bin}:${process.env.PATH}` }).output).toContain("Nothing updated");
+      expect(files(project)).toEqual(existing);
+    });
+  });
+
   describe.each([
     ["SKILL.md", (backup: string) => runBlock("Use a small JSON script like this", { BACKUP_DIR: backup })],
     [
