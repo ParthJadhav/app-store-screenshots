@@ -142,7 +142,7 @@ cp "$PRESERVE_DIR/app-icon.png" public/app-icon.png 2>/dev/null || true
 
 After copying, upgrade or create `app-store-screenshots.json`. If an existing project file exists, coerce it in place. If no project file exists but old slide data is embedded in `src/lib/defaults.ts` or `src/app/page.tsx`, extract it best-effort into the template's project JSON before falling back to starter slides. Prefer old arrays or objects named `slides`, `screens`, `features`, `defaultSlides`, `appName`, `tagline`, `theme`, and screenshot paths. If the old implementation only has image files, sort `public/screenshots/**` by path and seed slides from those files.
 
-Use a small JSON script like this for the final project-state coercion:
+Use a small JSON script like this for the final project-state coercion. It reads the original project file from `$BACKUP_DIR`, so set that to the same folder again if you are in a new shell:
 
 ```bash
 BACKUP_DIR="$BACKUP_DIR" node <<'NODE'
@@ -167,16 +167,19 @@ const templateState =
   readJson(PROJECT_FILE) ||
   {};
 const existingState = readJson(PROJECT_FILE) || {};
-const hasExplicitConnectedCanvas = typeof existingState.connectedCanvas === "boolean";
-const existingDecks =
+// The user's original file, if there was one. Without it, the current file is
+// the template's, so its flag and sample decks are not the user's choices.
+const preservedState = readJson(path.join(process.env.BACKUP_DIR || "", "preserve", PROJECT_FILE));
+const currentDecks =
   existingState.slidesByDevice && typeof existingState.slidesByDevice === "object" && !Array.isArray(existingState.slidesByDevice)
     ? existingState.slidesByDevice
     : {};
-const hasExistingDecks = Object.keys(existingDecks).length > 0;
+const hasCurrentDecks = Object.keys(currentDecks).length > 0;
+const hasExistingDecks = preservedState !== null && hasCurrentDecks;
 const state = {
   ...templateState,
   ...existingState,
-  slidesByDevice: hasExistingDecks ? existingDecks : templateState.slidesByDevice || {},
+  slidesByDevice: hasCurrentDecks ? currentDecks : templateState.slidesByDevice || {},
 };
 
 const legacySlides =
@@ -279,7 +282,7 @@ function migrateSlide(slide, used) {
 }
 
 state.schemaVersion = 2;
-state.connectedCanvas = hasExplicitConnectedCanvas ? existingState.connectedCanvas : false;
+state.connectedCanvas = preservedState?.connectedCanvas === true;
 // Unique codes like "en", "pt-BR", "zh_Hans"; anything else makes the editor refuse the file.
 const LOCALE_CODE = /^[a-zA-Z0-9]+(?:[-_][a-zA-Z0-9]+)*$/;
 state.locales = Array.isArray(state.locales)
