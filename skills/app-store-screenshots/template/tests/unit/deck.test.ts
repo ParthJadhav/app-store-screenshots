@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { copySlide, updateDeck, updateSlide, withElementTransform, withLocale, withoutElement, withoutLocale } from "../../src/lib/deck";
+import { copySlide, openDevice, updateDeck, updateSlide, withElementTransform, withLocale, withoutElement, withoutLocale } from "../../src/lib/deck";
 import { historyStep, sameGroup } from "../../src/lib/history";
 import { pickText } from "../../src/lib/locale";
 import { DEFAULT_PROJECT, newSlide, starterSlides } from "../../src/lib/defaults";
@@ -49,6 +49,62 @@ describe("explicit history targets", () => {
     const current = { ...state, savedLooks: [] };
     expect(historyStep({ state }, current, "undo").next.savedLooks).toBe(current.savedLooks);
     expect(historyStep({ state, diskLoad: true }, current, "undo").next.savedLooks).toBe(state.savedLooks);
+  });
+});
+
+describe("openDevice", () => {
+  const tablet = (orientation: ProjectState["orientation"]): ProjectState => ({ ...project([slide("a")]), device: "android-7", orientation });
+
+  it("returns to a tablet in the orientation chosen for it", () => {
+    const phone = openDevice(tablet("landscape"), "iphone");
+    expect(phone.device).toBe("iphone");
+    expect(phone.orientation).toBe("portrait");
+    // Both tablets share one orientation.
+    expect(openDevice(phone, "android-7").orientation).toBe("landscape");
+    expect(openDevice(phone, "android-10").orientation).toBe("landscape");
+    expect(openDevice(tablet("landscape"), "android-10").orientation).toBe("landscape");
+    // Any number of other devices in between makes no difference.
+    expect(openDevice(openDevice(phone, "mac"), "android-10").orientation).toBe("landscape");
+  });
+
+  it("does not turn a portrait tablet when a landscape Duo deck is opened", () => {
+    const duo = openDevice(tablet("portrait"), "duo-inner-landscape");
+    expect(duo.orientation).toBe("landscape");
+    expect(openDevice(duo, "android-7").orientation).toBe("portrait");
+    // A file from before the tablet orientation was stored opens its tablets in portrait.
+    const older: ProjectState = { ...project([slide("a")]), device: "duo-outer-landscape", orientation: "landscape" };
+    expect(openDevice(older, "android-10").orientation).toBe("portrait");
+  });
+
+  it("follows the latest choice made on a tablet", () => {
+    const back = openDevice(openDevice(tablet("landscape"), "iphone"), "android-7");
+    const turned: ProjectState = { ...back, orientation: "portrait" };
+    expect(openDevice(openDevice(turned, "iphone"), "android-7").orientation).toBe("portrait");
+  });
+
+  it("undoing and redoing an edit on another device keeps the tablet's orientation", () => {
+    const before = openDevice(tablet("portrait"), "iphone");
+    const edited = updateSlide(before, "a", () => ({ inverted: true }));
+    const turned: ProjectState = { ...openDevice(edited, "android-7"), orientation: "landscape" };
+    const back = historyStep({ state: before, screen: "a" }, turned, "undo");
+    expect([back.next.device, back.next.orientation]).toEqual(["iphone", "portrait"]);
+    expect(openDevice(back.next, "android-7").orientation).toBe("landscape");
+    const forward = historyStep(back.reverse, back.next, "redo");
+    expect([forward.next.device, forward.next.orientation]).toEqual(["iphone", "portrait"]);
+    expect(openDevice(forward.next, "android-7").orientation).toBe("landscape");
+  });
+
+  it("undoing a tablet edit returns to the orientation it was made in", () => {
+    const phone = openDevice({ ...tablet("landscape"), orientation: "portrait" }, "iphone");
+    const { next } = historyStep({ state: tablet("landscape"), screen: "a" }, phone, "undo");
+    expect([next.device, next.orientation]).toEqual(["android-7", "landscape"]);
+    expect(openDevice(openDevice(next, "iphone"), "android-7").orientation).toBe("landscape");
+  });
+
+  it("undoing a load from disk restores that project's tablet orientation", () => {
+    const loaded = openDevice(tablet("portrait"), "iphone");
+    const { next } = historyStep({ state: openDevice(tablet("landscape"), "iphone"), diskLoad: true }, loaded, "undo");
+    expect(openDevice(next, "android-7").orientation).toBe("landscape");
   });
 });
 

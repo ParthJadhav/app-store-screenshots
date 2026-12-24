@@ -1,6 +1,6 @@
 // What an export covers: which decks, which of their screens, at which sizes.
 import { DEFAULT_PROJECT } from "./defaults";
-import { ALL_DEVICES, getExportSizes, platformOf, validOrientation, type ExportSize } from "./devices";
+import { ALL_DEVICES, deckOrientation, getExportSizes, platformOf, type ExportSize } from "./devices";
 import type { Device, ProjectState, Slide } from "./types";
 import { sameJson, slugify } from "./utils";
 
@@ -42,15 +42,15 @@ export type DeckExport = {
 /**
  * The decks `scope` exports, in toolbar order. Empty when there is nothing to
  * export. "All" leaves out untouched starter decks, which would only fill the
- * bundle with demo screens. A device that can be turned exports in the
- * project's orientation.
+ * bundle with demo screens. Android tablets export in the orientation last
+ * chosen for them, whichever deck is open.
  */
 export function exportPlan(state: ProjectState, scope: ExportScope): DeckExport[] {
   const devices = scope.kind === "all" ? ALL_DEVICES.filter((device) => deckInUse(state, device)) : [state.device];
   const plan: DeckExport[] = [];
   for (const device of devices) {
     const slides = state.slidesByDevice[device] || [];
-    const orientation = validOrientation(device, state.orientation);
+    const orientation = deckOrientation(state, device);
     const sizes = getExportSizes(device, orientation);
     const indexes =
       scope.kind === "screen"

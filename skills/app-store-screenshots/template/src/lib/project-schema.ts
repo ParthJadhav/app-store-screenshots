@@ -109,6 +109,7 @@ const settings = z.looseObject({
   appIcon: z.optional(text("appIcon must be a string")),
   device: z.optional(z.custom<string>(isDevice, { error: "Unknown project device" })),
   orientation: z.optional(z.enum(["portrait", "landscape"], { error: "Unknown project orientation" })),
+  tabletOrientation: z.optional(z.enum(["portrait", "landscape"], { error: "Unknown tablet orientation" })),
   locales: z.optional(
     z
       .array(z.custom<string>(isLocaleCode, { error: LOCALES }), { error: LOCALES })
