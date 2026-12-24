@@ -164,6 +164,13 @@ describe.skipIf(!existsSync(SKILL_FILE))("SKILL.md copy commands", () => {
       expect(state.slidesByDevice).toEqual(slidesByDevice);
     });
 
+    it("keeps extracted device decks when a features list was carried over too", () => {
+      const slidesByDevice = { iphone: [slide("extracted")], ipad: [slide("extracted-ipad")] };
+      const state = migrateState(null, { slidesByDevice, features: ["Offline", "Sync"] });
+      expect(state.connectedCanvas).toBe(false);
+      expect(state.slidesByDevice).toEqual(slidesByDevice);
+    });
+
     it("keeps an original's connected canvas and its decks over a leftover slides list", () => {
       const slidesByDevice = { android: [slide("original")] };
       const state = migrateState({ connectedCanvas: true, slidesByDevice, slides: [slide("leftover")] });

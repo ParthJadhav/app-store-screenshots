@@ -148,6 +148,7 @@ Use a small JSON script like this for the final project-state coercion. It reads
 BACKUP_DIR="$BACKUP_DIR" node <<'NODE'
 const fs = require("fs");
 const path = require("path");
+const { isDeepStrictEqual } = require("util");
 
 const PROJECT_FILE = "app-store-screenshots.json";
 const DEFAULT_LOCALE = "en";
@@ -162,20 +163,19 @@ function readJson(file) {
   }
 }
 
-const templateState =
-  readJson(path.join(process.env.BACKUP_DIR || "", "template-app-store-screenshots.json")) ||
-  readJson(PROJECT_FILE) ||
-  {};
+const templateFile = readJson(path.join(process.env.BACKUP_DIR || "", "template-app-store-screenshots.json"));
+const templateState = templateFile || readJson(PROJECT_FILE) || {};
 const existingState = readJson(PROJECT_FILE) || {};
-// The user's original file, if there was one. Without it, the current file is
-// the template's, so its flag and sample decks are not the user's choices.
+// The user's original file, if there was one. Without it, the current file began
+// as the template's, so its flag and untouched sample decks are not the user's.
 const preservedState = readJson(path.join(process.env.BACKUP_DIR || "", "preserve", PROJECT_FILE));
 const currentDecks =
   existingState.slidesByDevice && typeof existingState.slidesByDevice === "object" && !Array.isArray(existingState.slidesByDevice)
     ? existingState.slidesByDevice
     : {};
 const hasCurrentDecks = Object.keys(currentDecks).length > 0;
-const hasExistingDecks = preservedState !== null && hasCurrentDecks;
+const hasExistingDecks =
+  hasCurrentDecks && (preservedState !== null || !isDeepStrictEqual(currentDecks, templateFile?.slidesByDevice));
 const state = {
   ...templateState,
   ...existingState,
