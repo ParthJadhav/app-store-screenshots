@@ -397,6 +397,101 @@ const fixture = (extra = {}) => ({
       assert.equal(downloads, 1);
       await page.close();
     });
+    // Three Watch screens, the second with a green capture, in two languages.
+    const backgroundDeck = () => {
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="240"><rect width="200" height="240" fill="lime"/></svg>';
+      const screenshot = 'data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64');
+      return fixture({
+        connectedCanvas: false,
+        locales: ['en', 'de'],
+        slidesByDevice: { watchos: [slide('first'), slide('capture', { layout: 'hero', screenshot }), slide('last')] },
+      });
+    };
+    // Playwright's pages always count as visible, so act like a background tab:
+    // hidden, and with no animation frames until showTab() brings it back.
+    const hideTab = (page) => page.evaluate(() => {
+      const frame = window.requestAnimationFrame;
+      const held = [];
+      let hidden = true;
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (hidden ? 'hidden' : 'visible') });
+      window.requestAnimationFrame = (callback) => {
+        if (!hidden) return frame.call(window, callback);
+        held.push(callback);
+        return 0;
+      };
+      window.showTab = () => {
+        hidden = false;
+        document.dispatchEvent(new Event('visibilitychange'));
+        for (const callback of held.splice(0)) frame.call(window, callback);
+      };
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    const checkBackgroundZip = async (page, download) => {
+      const zip = await require('jszip').loadAsync(await fs.readFile(await download.path()));
+      // Three screens, two languages, six Watch sizes.
+      assert.equal(zip.file(/\.png$/).length, 36);
+      for (const locale of ['en', 'de']) {
+        const png = await zip.file(`ios/watchos/422x514/${locale}/02-hero.png`).async('nodebuffer');
+        const pixels = await require('sharp')(png).removeAlpha().raw().toBuffer();
+        let green = 0;
+        for (let i = 0; i < pixels.length; i += 3) if (pixels[i] < 10 && pixels[i + 1] > 245 && pixels[i + 2] < 10) green++;
+        assert.ok(green > 1000, `${locale}: the screenshot is drawn (${green} pixels)`);
+      }
+      await page.getByRole('button', { name: 'Export bundle', exact: true }).waitFor();
+      assert.equal(await page.locator('[inert]').count(), 0);
+    };
+    await check('background tab: an export finishes while the page stays hidden', async () => {
+      const { page } = await open(backgroundDeck());
+      let downloads = 0;
+      page.on('download', () => downloads++);
+      const downloaded = page.waitForEvent('download');
+      await page.getByRole('button', { name: 'Export bundle', exact: true }).click();
+      await hideTab(page);
+      assert.equal(downloads, 0, 'the tab is hidden while the export is still running');
+      await checkBackgroundZip(page, await downloaded);
+      assert.equal(await page.evaluate(() => document.hidden), true);
+      await page.close();
+    });
+    await check('background tab: hidden time does not use up the drawing limit', async () => {
+      const { page } = await open(backgroundDeck());
+      // Keep the capture looking unpainted, so its screen is still being drawn
+      // when the tab is hidden and when it comes back.
+      await page.evaluate(() => {
+        const proto = CanvasRenderingContext2D.prototype;
+        const original = proto.getImageData;
+        window.reads = 0;
+        window.restoreReadback = () => { proto.getImageData = original; };
+        proto.getImageData = function (...args) {
+          const image = original.apply(this, args);
+          if (this.canvas.width === 12 && this.canvas.height === 12) {
+            window.reads++;
+            image.data.fill(255);
+          }
+          return image;
+        };
+      });
+      const outcome = Promise.race([
+        page.waitForEvent('download'),
+        page.getByText('Export failed', { exact: true }).waitFor().then(() => null),
+      ]);
+      await page.getByRole('button', { name: 'Export bundle', exact: true }).click();
+      // Well past the baseline reads, so the drawing limit is already counting.
+      await page.waitForFunction(() => window.reads > 40, null, { polling: 50 });
+      await hideTab(page);
+      await page.evaluate(() => {
+        const now = performance.now.bind(performance);
+        performance.now = () => now() + 9000;
+      });
+      await pause(300);
+      await page.evaluate(() => window.showTab());
+      await pause(300);
+      await page.evaluate(() => window.restoreReadback());
+      const download = await outcome;
+      assert.ok(download, 'time spent in the background must not fail the screen');
+      await checkBackgroundZip(page, download);
+      await page.close();
+    });
     await check('missing referenced image blocks export and recovers controls', async () => {
       const { page } = await open(
         fixture({
