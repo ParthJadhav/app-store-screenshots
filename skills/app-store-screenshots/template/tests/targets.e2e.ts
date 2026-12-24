@@ -153,6 +153,8 @@ test('a tablet keeps its orientation while other devices are open', { timeout: 2
   await eventually(async () => {
     await expect([store.state.device, store.state.orientation, store.state.tabletOrientation]).toEqual(['iphone', 'portrait', 'landscape']);
   });
+  // The first visit to iPhone saves the same values, so wait for this one too: reloading with it unsaved asks before leaving.
+  await expect(browser.locator('[title^="Project saved"]')).toBeVisible();
   await browser.reload();
   await expect(headline).toHaveValue('Phone copy');
 
