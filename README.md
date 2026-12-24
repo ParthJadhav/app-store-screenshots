@@ -77,9 +77,17 @@ This works with Claude Code, Cursor, Windsurf, OpenCode, Codex, and other agents
 
 ### Manual install
 
+If you followed the earlier instructions, which cloned straight into `~/.claude/skills/app-store-screenshots`, delete that folder first. Otherwise `ln -s` silently puts the link inside it.
+
 ```bash
-git clone https://github.com/ParthJadhav/app-store-screenshots ~/.claude/skills/app-store-screenshots
+git clone https://github.com/ParthJadhav/app-store-screenshots ~/app-store-screenshots
+mkdir -p ~/.claude/skills
+ln -s ~/app-store-screenshots/skills/app-store-screenshots ~/.claude/skills/app-store-screenshots
 ```
+
+Keep the clone, because the link points into it. To update, run `git -C ~/app-store-screenshots pull`.
+
+Where symlinks aren't available, copy `~/app-store-screenshots/skills/app-store-screenshots` to `~/.claude/skills/app-store-screenshots` instead, and copy it again after each update.
 
 ## Usage
 
