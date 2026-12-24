@@ -4,6 +4,18 @@ A skill for AI coding agents that scaffolds a production-ready Next.js editor fo
 
 See samples and install steps on the [App Store Screenshots page](https://www.parthjadhav.com/products/app-store-screenshots). Already have screenshots? [Check their sizes](https://www.parthjadhav.com/products/app-store-screenshots/sizes) against App Store Connect's requirements.
 
+This is a skill for Claude Code, Codex, Cursor and other coding agents. Install it:
+
+```bash
+npx skills add ParthJadhav/app-store-screenshots
+```
+
+Then paste this into your agent:
+
+```text
+Build App Store and Google Play screenshots for my app.
+```
+
 <p align="center">
   <a href="https://www.skills.sh/parthjadhav/app-store-screenshots/app-store-screenshots"><img src="assets/badges/skills-installs.svg" alt="14.1K installs on skills.sh" width="24%" /></a>
   <a href="https://trendshift.io/repositories/22880#achievements"><img src="assets/badges/github-trending.svg" alt="GitHub Trending #12 in TypeScript on June 16, 2026" width="24%" /></a>
