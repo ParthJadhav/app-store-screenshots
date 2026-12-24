@@ -125,7 +125,8 @@ test('duo orientations keep independent decks and placements', async ({ app, bro
 
 // Opening another device used to rewrite the orientation the tablets are drawn and exported in.
 test('a tablet keeps its orientation while other devices are open', { timeout: 240_000 }, async ({ app, browser, screen }) => {
-  const placed = { device: { x: 1000, y: 100, width: 800, height: 1000 } };
+  // The caption, not the device: a placed device without a capture stops the export.
+  const placed = { caption: { x: 1000, y: 100, width: 800, height: 400 } };
   const store = await mock(browser, project('android-7', {
     'android-7': [slide('Tablet copy', 'no-device', { transforms: placed })],
     iphone: [slide('Phone copy')],
