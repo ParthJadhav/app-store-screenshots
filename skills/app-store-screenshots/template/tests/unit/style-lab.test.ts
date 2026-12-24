@@ -3,8 +3,8 @@ import { DEFAULT_THEME_ID } from "@/lib/constants";
 import { DEFAULT_PROJECT } from "@/lib/defaults";
 import { normalizeProject } from "@/lib/project-schema";
 import { cleanLook } from "@/lib/scene";
-import { NO_LOCKS, currentLook, generateLook, sameLook, withLocks } from "@/lib/style-lab";
-import type { Look, Scene } from "@/lib/types";
+import { NO_LOCKS, applyLook, currentLook, generateLook, sameLook, withLocks } from "@/lib/style-lab";
+import type { Device, Look, ProjectState, Scene, Slide } from "@/lib/types";
 
 const look = generateLook("playful", 2);
 
@@ -50,5 +50,58 @@ describe("sameLook", () => {
     const reloaded = cleanLook(JSON.parse(JSON.stringify(locked)))!;
     expect([locked.themeId, reloaded.themeId]).toEqual(["my-brand", DEFAULT_THEME_ID]);
     expect(sameLook(locked, reloaded)).toBe(true);
+  });
+});
+
+/** The starter project open on `device`, with `patch` on every screen of that deck. */
+function deckOn(device: Device, patch: Partial<Slide> = {}): ProjectState {
+  const slides = DEFAULT_PROJECT.slidesByDevice[device]!.map((slide) => ({ ...slide, ...patch }));
+  return { ...DEFAULT_PROJECT, device, slidesByDevice: { ...DEFAULT_PROJECT.slidesByDevice, [device]: slides } };
+}
+const slidesOf = (state: ProjectState) => state.slidesByDevice[state.device]!;
+
+// The Play banner draws a missing `inverted` as the theme's alternate background; every other screen draws the theme background.
+describe("a look on the feature graphic", () => {
+  const plain: Look = { ...look, themeId: "dark-bold", inverted: [false] };
+  const inverted: Look = { ...plain, inverted: [true] };
+  const lockColors = { ...NO_LOCKS, palette: true };
+  const starts: [string, Partial<Slide>][] = [
+    ["missing", {}],
+    ["false", { inverted: false }],
+    ["true", { inverted: true }],
+  ];
+
+  it.each(starts)("stores the look's background when Colors is unlocked and the banner starts with %s", (_start, patch) => {
+    const deck = deckOn("feature-graphic", { ...patch, backgroundColor: "#123456" });
+    const applied = applyLook(deck, plain, NO_LOCKS);
+    expect(applied.themeId).toBe("dark-bold");
+    expect(slidesOf(applied)[0].inverted).toBe(false);
+    expect(slidesOf(applied)[0].backgroundColor).toBeUndefined();
+    expect(slidesOf(applyLook(deck, inverted, NO_LOCKS))[0].inverted).toBe(true);
+  });
+
+  it.each(starts)("keeps the banner's colours when Colors is locked and it starts with %s", (_start, patch) => {
+    const deck = deckOn("feature-graphic", { ...patch, backgroundColor: "#123456" });
+    for (const applied of [applyLook(deck, plain, lockColors), applyLook(deck, inverted, lockColors)]) {
+      expect(applied.themeId).toBe(deck.themeId);
+      expect(slidesOf(applied)[0].inverted).toBe(patch.inverted);
+      expect(slidesOf(applied)[0].backgroundColor).toBe("#123456");
+    }
+  });
+
+  it.each(starts)("reads the background the banner shows when it starts with %s", (_start, patch) => {
+    expect(currentLook(deckOn("feature-graphic", patch)).inverted).toEqual([patch.inverted ?? true]);
+  });
+
+  it("gives the banner the same background back from a look saved with Colors locked", () => {
+    const deck = deckOn("feature-graphic");
+    const saved = withLocks(plain, currentLook(deck), lockColors);
+    expect(slidesOf(applyLook(deck, saved, NO_LOCKS))[0].inverted).toBe(true);
+  });
+
+  it("still leaves the flag out on other decks", () => {
+    const deck = deckOn("iphone");
+    expect(slidesOf(applyLook(deck, plain, NO_LOCKS)).map((slide) => slide.inverted)).toEqual(slidesOf(deck).map(() => undefined));
+    expect(currentLook(deckOn("iphone", { inverted: undefined })).inverted).toEqual(slidesOf(deck).map(() => false));
   });
 });

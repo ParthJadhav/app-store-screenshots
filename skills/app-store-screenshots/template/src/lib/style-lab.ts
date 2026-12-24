@@ -4,7 +4,7 @@
 // the same four looks.
 import { SCREENSHOT_FONTS, THEMES, fontAvailable, themeById } from "./constants";
 import { DEVICES } from "./devices";
-import { layoutHasDevice, restylable } from "./layouts";
+import { isFeatureGraphic, layoutHasDevice, restylable } from "./layouts";
 import { DEFAULT_SCENE, sameScene, sceneOf } from "./scene";
 import type { Device, Look, ProjectState, Scene, ScreenshotFontId, Slide, SlideLayout } from "./types";
 import { sameJson } from "./utils";
@@ -261,7 +261,8 @@ export function currentLook(state: ProjectState): Look {
     fontId: state.fontId ?? "template-default",
     scene: sceneOf(state.scene),
     layouts: slides.length ? slides.map((s) => s.layout) : ["hero"],
-    inverted: slides.length ? slides.map((s) => !!s.inverted) : [false],
+    // The Play banner is drawn inverted unless its slide says otherwise.
+    inverted: slides.length ? slides.map((s) => s.inverted ?? isFeatureGraphic(s, state.device)) : [false],
   };
 }
 
@@ -292,10 +293,12 @@ export function canRearrange(device: Device, orientation: ProjectState["orientat
   return DEVICES[device].rearrangeable && orientation === "portrait";
 }
 
-function restyleSlide(slide: Slide, index: number, look: Look, locks: Locks, rearrange: boolean): Slide {
+function restyleSlide(slide: Slide, device: Device, index: number, look: Look, locks: Locks, rearrange: boolean): Slide {
   let next: Slide = { ...slide };
   if (!locks.palette) {
-    next.inverted = look.inverted[index % look.inverted.length] || undefined;
+    const inverted = look.inverted[index % look.inverted.length];
+    // A missing value means inverted on the Play banner, so it needs the explicit `false`.
+    next.inverted = isFeatureGraphic(slide, device) ? inverted : inverted || undefined;
     next.backgroundColor = undefined;
   }
   if (!locks.layout && rearrange && layoutHasDevice(slide.layout)) {
@@ -326,7 +329,7 @@ export function applyLook(state: ProjectState, look: Look, locks: Locks): Projec
     scene: sameScene(scene, DEFAULT_SCENE) ? undefined : scene,
     slidesByDevice: {
       ...state.slidesByDevice,
-      [state.device]: slides.map((slide, i) => restyleSlide(slide, i, merged, locks, rearrange)),
+      [state.device]: slides.map((slide, i) => restyleSlide(slide, state.device, i, merged, locks, rearrange)),
     },
   };
 }
