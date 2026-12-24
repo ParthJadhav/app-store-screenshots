@@ -1,3 +1,4 @@
+import { deckOrientation } from "./devices";
 import type { ProjectState } from "./types";
 
 // Omit screen for project-wide changes and reorders. A null ID represents an empty deck.
@@ -19,7 +20,10 @@ export function historyStep(entry: HistoryEntry, current: ProjectState, directio
   const { device, orientation, locale } = state;
   // Navigation between edits must not redirect the reverse step to another deck.
   const reverse = screen === undefined ? current : { ...current, device, orientation, locale };
-  // Only a file load owns the entire project. Deck edits never own the saved look library.
-  const next = entry.diskLoad ? state : { ...state, savedLooks: current.savedLooks };
+  // Only a file load owns the entire project. Deck edits never own the saved
+  // look library or how the tablets were turned since.
+  const next = entry.diskLoad
+    ? state
+    : { ...state, savedLooks: current.savedLooks, tabletOrientation: deckOrientation(current, "android-7") };
   return { id, next, reverse: { ...entry, state: reverse } };
 }

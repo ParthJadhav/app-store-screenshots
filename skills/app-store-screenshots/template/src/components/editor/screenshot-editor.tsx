@@ -3,7 +3,7 @@ import * as React from "react";
 import { Toaster, toast } from "sonner";
 import { useAppearance } from "@/lib/use-appearance";
 import { DEFAULT_SCREENSHOT_FONT_ID, IMPORTED_FONT_FAMILY, hasTheme, screenshotFontFamily, themeById } from "@/lib/constants";
-import { copySlide, updateDeck, updateSlide as updateSlideIn, withLocale, withoutElement, withoutLocale, withElementTransform } from "@/lib/deck";
+import { copySlide, openDevice, updateDeck, updateSlide as updateSlideIn, withLocale, withoutElement, withoutLocale, withElementTransform } from "@/lib/deck";
 import { newSlide } from "@/lib/defaults";
 import { DEVICES, canvasSize, deviceForOrientation, validOrientation } from "@/lib/devices";
 import { ELEMENT_CLIPBOARD_TYPE, copyElement, duplicateElement, isCopyable, parseElement, pasteElement, placementBounds, restack, serializeElement, type CopiedElement } from "@/lib/element-edits";
@@ -535,8 +535,7 @@ export function ScreenshotEditor() {
       setState((p) => withoutLocale(p, code), { coalesce: false });
       toast(`Removed ${localeName(code)}`, { description: "Its copy went with it. Undo brings both back." });
     },
-    setDevice: (device: Device) =>
-      setState((p) => ({ ...p, device, orientation: validOrientation(device, p.orientation) }), { history: false }),
+    setDevice: (device: Device) => setState((p) => openDevice(p, device), { history: false }),
     // A Duo orientation is its own deck: switching opens it rather than
     // re-laying out the current one, so both compositions survive.
     setOrientation: (orientation: Orientation) =>

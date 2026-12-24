@@ -56,6 +56,8 @@ describe("projectValidationError", () => {
     ["an app icon object", { slidesByDevice: {}, appIcon: {} }, "appIcon must be a string"],
     ["a null app name", { slidesByDevice: {}, appName: null }, "appName must be a string"],
     ["an unknown orientation", { slidesByDevice: {}, orientation: "diagonal" }, "Unknown project orientation"],
+    ["an unknown tablet orientation", { slidesByDevice: {}, tabletOrientation: "diagonal" }, "Unknown tablet orientation"],
+    ["a null tablet orientation", { slidesByDevice: {}, tabletOrientation: null }, "Unknown tablet orientation"],
     ["locales as text", { slidesByDevice: {}, locales: "en" }, "locales must be a list of unique locale codes"],
     ["a numeric locale code", { slidesByDevice: {}, locales: [1] }, "locales must be a list of unique locale codes"],
     ["scene as a list", { slidesByDevice: {}, scene: [] }, "scene must be an object"],
@@ -147,6 +149,13 @@ describe("normalizeProject", () => {
   it("falls back to a portrait deck when the saved orientation isn't available on the device", () => {
     const project = normalizeProject({ ...clone(DEFAULT_PROJECT), device: "iphone", orientation: "landscape" });
     expect(project.orientation).toBe("portrait");
+  });
+
+  it("keeps a saved tablet orientation and never adds one", () => {
+    const saved = { ...clone(DEFAULT_PROJECT), device: "iphone" as const, orientation: "portrait" as const };
+    expect(normalizeProject({ ...saved, tabletOrientation: "landscape" })).toMatchObject({ orientation: "portrait", tabletOrientation: "landscape" });
+    // Filling it in would rewrite an existing file just by opening it.
+    expect(normalizeProject(saved)).not.toHaveProperty("tabletOrientation");
   });
 
   it("drops broken elements but keeps the rest of the screen", () => {

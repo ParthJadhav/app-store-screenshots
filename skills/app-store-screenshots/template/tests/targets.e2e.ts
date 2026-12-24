@@ -123,6 +123,66 @@ test('duo orientations keep independent decks and placements', async ({ app, bro
   await expect(screen.getByRole('combobox', 'Orientation')).toContainText('Portrait');
 });
 
+// Opening another device used to rewrite the orientation the tablets are drawn and exported in.
+test('a tablet keeps its orientation while other devices are open', { timeout: 240_000 }, async ({ app, browser, screen }) => {
+  const placed = { device: { x: 1000, y: 100, width: 800, height: 1000 } };
+  const store = await mock(browser, project('android-7', {
+    'android-7': [slide('Tablet copy', 'no-device', { transforms: placed })],
+    iphone: [slide('Phone copy')],
+    'duo-outer-landscape': [slide('Duo copy')],
+  }));
+  const headline = screen.getByRole('textbox', 'Headline');
+  const orientation = screen.getByRole('combobox', 'Orientation');
+  const pick = async (menu: string, option: string) => {
+    await screen.getByRole('combobox', menu).tap();
+    await screen.getByRole('option', option, { exact: true }).tap();
+  };
+  await app.open('/');
+  await expect(headline).toHaveValue('Tablet copy');
+  await pick('Orientation', 'Landscape');
+
+  await screen.getByRole('tab', 'iOS', { exact: true }).tap();
+  await expect(headline).toHaveValue('Phone copy');
+  await screen.getByRole('tab', 'Android', { exact: true }).tap();
+  await expect(headline).toHaveValue('Tablet copy');
+  await expect(orientation).toContainText('Landscape');
+
+  // The choice is saved, so it also survives a reload with iPhone open.
+  await screen.getByRole('tab', 'iOS', { exact: true }).tap();
+  await expect(headline).toHaveValue('Phone copy');
+  await eventually(async () => {
+    await expect([store.state.device, store.state.orientation, store.state.tabletOrientation]).toEqual(['iphone', 'portrait', 'landscape']);
+  });
+  await browser.reload();
+  await expect(headline).toHaveValue('Phone copy');
+
+  await screen.getByRole('button', 'More export options', { exact: true }).tap();
+  const download = await browser.waitForDownload(() => screen.getByRole('menuitem', /^All devices/).tap(), { timeout: 200_000 });
+  const files = Object.values((await zipFrom(download)).files).filter(file => file.name.startsWith('android/android-7/') && file.name.endsWith('.png'));
+  await expect(files.map(file => file.name)).toEqual(['android/android-7/1920x1200/en/01-no-device.png']);
+  const { width, height } = await sharp(await files[0].async('nodebuffer')).metadata();
+  await expect([width, height]).toEqual([1920, 1200]);
+
+  await screen.getByRole('tab', 'Android', { exact: true }).tap();
+  await pick('Device', 'Android 7" Tablet');
+  await expect(headline).toHaveValue('Tablet copy');
+  await expect(orientation).toContainText('Landscape');
+
+  // The reverse: a landscape Duo deck does not turn a portrait tablet.
+  await pick('Orientation', 'Portrait');
+  await screen.getByRole('tab', 'iOS', { exact: true }).tap();
+  await pick('Device', 'iPhone Duo outer');
+  await pick('Orientation', 'Landscape');
+  await expect(headline).toHaveValue('Duo copy');
+  await screen.getByRole('tab', 'Android', { exact: true }).tap();
+  await expect(headline).toHaveValue('Tablet copy');
+  await expect(orientation).toContainText('Portrait');
+  await eventually(async () => {
+    await expect([store.state.device, store.state.orientation]).toEqual(['android-7', 'portrait']);
+    await expect(store.state.slidesByDevice['android-7'][0].transforms).toEqual(placed);
+  });
+});
+
 test('legacy v2 projects gain the new decks without changing existing ones', async ({ app, browser, screen }) => {
   const legacy: State = { ...project('iphone', { iphone: [slide('Legacy', 'hero', { transforms: { caption: { x: 10, y: 20, width: 900, height: 400 } } })] }), schemaVersion: 2 };
   const store = await mock(browser, legacy);

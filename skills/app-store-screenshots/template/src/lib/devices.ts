@@ -1,4 +1,4 @@
-import type { Device, Orientation, Platform, SlideLayout } from "./types";
+import type { Device, Orientation, Platform, ProjectState, SlideLayout } from "./types";
 
 export type Size = { w: number; h: number };
 export type ExportSize = { label: string; w: number; h: number };
@@ -244,6 +244,19 @@ export function staysStraight(device: Device): boolean {
 /** The orientation a deck can actually be shown in: portrait-only targets are always portrait. */
 export function validOrientation(device: Device, orientation: Orientation): Orientation {
   return supportsLandscape(device) ? orientationOf(device, orientation) : "portrait";
+}
+
+/**
+ * The orientation `device`'s deck has in this project, whether or not it is
+ * open. Only the Android tablets turn, and they share one orientation: the
+ * project's while a tablet is open, otherwise the one last chosen for them.
+ */
+export function deckOrientation(
+  state: Pick<ProjectState, "device" | "orientation" | "tabletOrientation">,
+  device: Device,
+): Orientation {
+  if (!DEVICES[device].landscape) return validOrientation(device, "portrait");
+  return DEVICES[state.device].landscape ? state.orientation : (state.tabletOrientation ?? "portrait");
 }
 
 export function supportsLandscape(device: Device): boolean {

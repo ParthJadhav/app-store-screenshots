@@ -21,7 +21,7 @@ bun run test:browsers
 
 `bun run lint` (ESLint, zero warnings allowed) and `bun run test:unit` (184 Vitest tests in `tests/unit/` for placement and snapping, deck operations, locales and language removal, device sizes, project validation, export plans and bundle names, element duplicate/copy/paste, the editor appearance, the phone sheet's stops, JSON comparison and the 24-bit PNG encoder) need no browser and finish in seconds.
 
-`bun run test:e2e` runs 60 tests: 57 tests that directly drive/inspect the product with Tester Army (31 in `tests/editor.e2e.ts`, 11 for Style Lab, Scene Playground and the magnifier in `tests/scene-style-lab.e2e.ts`, 15 for iPhone Duo, App Store creatives and the issue 41 export regression in `tests/targets.e2e.ts`), plus three tests that run the browser/export, UI and API regression groups. Nested loops cover every advertised device size, layout, orientation, theme and built-in font. Counts refer to test/group definitions, not every loop iteration.
+`bun run test:e2e` runs 61 tests: 58 tests that directly drive/inspect the product with Tester Army (31 in `tests/editor.e2e.ts`, 11 for Style Lab, Scene Playground and the magnifier in `tests/scene-style-lab.e2e.ts`, 16 for iPhone Duo, tablet orientation, App Store creatives and the issue 41 export regression in `tests/targets.e2e.ts`), plus three tests that run the browser/export, UI and API regression groups. Nested loops cover every advertised device size, layout, orientation, theme and built-in font. Counts refer to test/group definitions, not every loop iteration.
 
 For one direct regression:
 
@@ -65,6 +65,7 @@ ZIP-content checks read each download from the `absolutePath` the runner returns
 | iOS, Mac, Android tabs and last selected device | Direct tab round-trip verifies device and preserved copy; UI harness verifies all combinations. |
 | iPhone, iPad, iPhone Duo (4 decks), Apple TV, Watch, CarPlay, Mac, Android phone, 7-inch/10-inch tablets, feature graphic, App Store creatives (3 decks) | Seventeen direct deck tests edit/create/undo on each device; browser harness exports every device at every advertised size and checks screenshot pixels. |
 | iPhone Duo orientations and displays | Direct test switches outer portrait → landscape → inner landscape → inner portrait → outer, edits copy, checks each deck keeps its own copy and a hand-placed rotated transform, the saved device/orientation, and reload. UI harness iterates every layout on both Duo displays in both orientations. |
+| Tablet orientation beside other devices | Direct test turns a tablet to landscape, opens iPhone and returns, reloads, exports all devices with iPhone open and checks the tablet PNG is 1920×1200, then checks an open Duo landscape deck leaves a portrait tablet portrait. |
 | iPhone Duo and creative export sizes | Seven direct ZIP tests check exact 1398×2034, 2034×1398, 2007×2853, 2853×2007, 5244×2950, 3840×1646, 3840×2560 and 1920×1280 PNGs, file paths, PNG color type 2 and no alpha. |
 | Legacy project upgrade | Direct v2 project with a hand-placed caption saves as v3 with the existing deck unchanged and every new deck present. |
 | Creative guides | Direct test finds the safe-area guide and both placement previews on the editable canvas only, never in the export canvas. |

@@ -231,7 +231,10 @@ export type ProjectState = {
   locales: string[];
   locale: string;
   device: Device;
+  /** How the open deck is shown. */
   orientation: Orientation;
+  /** Orientation both Android tablets return to once another device has been open. Absent = portrait. */
+  tabletOrientation?: Orientation;
   // Per-device slide decks so platform switching preserves work
   slidesByDevice: Record<Device, Slide[]>;
   appIcon?: string;    // path under /public (e.g. /app-icon.png)

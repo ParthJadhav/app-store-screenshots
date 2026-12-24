@@ -55,7 +55,7 @@ The toolbar dropdown lists every Apple/Google-required size for the current devi
 The arrow beside **Export bundle** has two more choices:
 
 - **This screen only** exports the selected screen at every size and language. The zip is named `…-screen-NN-…`; a screen with one size and one language downloads as a single PNG.
-- **All devices** puts every device you've worked on into one zip, each in its usual `platform/device/WxH/locale/` folder. A device still showing its untouched starter screens is left out, unless it is the one open. Android tablets export in the orientation the project is in.
+- **All devices** puts every device you've worked on into one zip, each in its usual `platform/device/WxH/locale/` folder. A device still showing its untouched starter screens is left out, unless it is the one open. Android tablets export in the orientation you last chose for them.
 
 On phones narrower than 361 px the two choices are in the **More** menu instead.
 

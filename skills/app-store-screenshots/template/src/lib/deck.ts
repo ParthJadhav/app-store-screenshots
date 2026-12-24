@@ -1,11 +1,21 @@
 // Edits to a deck, as pure project → project functions. The editor
 // passes them to useProject's setState, which records undo history.
-import { isDuoDevice } from "./devices";
+import { deckOrientation, isDuoDevice } from "./devices";
 import { elementRects, getElementTransform } from "./layouts";
 import { nid } from "./defaults";
 import { imageElementKey, isBuiltInElementId, isImageElementId, isTextElementId, textElementKey } from "./elements";
 import { pickText } from "./locale";
 import type { Device, ElementId, ElementTransform, ImageElement, LocalizedText, Orientation, ProjectState, Slide } from "./types";
+
+/** The project opened on `device`, remembering how the tablets were turned. */
+export function openDevice(state: ProjectState, device: Device): ProjectState {
+  return {
+    ...state,
+    device,
+    orientation: deckOrientation(state, device),
+    tabletOrientation: deckOrientation(state, "android-7"),
+  };
+}
 
 /** Replace one deck's screens. */
 export function updateDeck(state: ProjectState, device: Device, update: (slides: Slide[]) => Slide[]): ProjectState {

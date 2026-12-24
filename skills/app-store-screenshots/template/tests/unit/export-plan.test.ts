@@ -95,6 +95,30 @@ describe("exportPlan", () => {
     expect(upright.find((deck) => deck.project.device === "duo-outer-landscape")!.project.orientation).toBe("landscape");
   });
 
+  it("all devices exports tablets in the orientation chosen for them, whichever deck is open", () => {
+    const tablets = (extra: Partial<ProjectState>) => {
+      const state = project(extra);
+      state.slidesByDevice = { ...state.slidesByDevice, "android-7": [slide("s")] };
+      return exportPlan(state, { kind: "all" })
+        .filter((deck) => deck.project.device === "android-7" || deck.project.device === "android-10")
+        .map((deck) => [deck.project.device, deck.project.orientation, deck.sizes]);
+    };
+    const landscape = [
+      ["android-7", "landscape", getExportSizes("android-7", "landscape")],
+      ["android-10", "landscape", getExportSizes("android-10", "landscape")],
+    ];
+    const portrait = [
+      ["android-7", "portrait", getExportSizes("android-7", "portrait")],
+      ["android-10", "portrait", getExportSizes("android-10", "portrait")],
+    ];
+    expect(tablets({ device: "iphone", orientation: "portrait", tabletOrientation: "landscape" })).toEqual(landscape);
+    expect(tablets({ device: "duo-outer-landscape", orientation: "landscape", tabletOrientation: "portrait" })).toEqual(portrait);
+    // Never chosen: portrait, even beside an open landscape deck.
+    expect(tablets({ device: "duo-outer-landscape", orientation: "landscape" })).toEqual(portrait);
+    // While a tablet is open, what it shows is what exports.
+    expect(tablets({ device: "android-7", orientation: "landscape", tabletOrientation: "portrait" })).toEqual(landscape);
+  });
+
   it("an empty deck has nothing to export", () => {
     expect(exportPlan(project({ device: "mac" }), { kind: "deck" })).toEqual([]);
     expect(exportPlan(project({ slidesByDevice: empty }), { kind: "all" })).toEqual([]);
