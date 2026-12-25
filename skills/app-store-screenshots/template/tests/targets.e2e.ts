@@ -44,6 +44,9 @@ const EXACT: Record<string, [number, number][]> = {
   'duo-outer-landscape': [[2034, 1398]],
   'duo-inner': [[2007, 2853]],
   'duo-inner-landscape': [[2853, 2007]],
+  'fold-outer': [[1600, 2560]],
+  'fold-inner': [[2880, 2160]],
+  'fold-square': [[2160, 2160]],
   'creative-universal': [[5244, 2950]],
   'creative-header': [[3840, 1646]],
   'creative-search': [[3840, 2560], [1920, 1280]],
@@ -62,7 +65,7 @@ for (const [device, sizes] of Object.entries(EXACT)) {
     const pngs = Object.values(zip.files).filter(file => file.name.endsWith('.png'));
     await expect(pngs).toHaveLength(sizes.length * 2);
     for (const file of pngs) {
-      const match = file.name.match(new RegExp(`^ios/${device}/(\\d+)x(\\d+)/en/0[12]-(hero|no-device)\\.png$`))!;
+      const match = file.name.match(new RegExp(`^${device.startsWith('fold-') ? 'android' : 'ios'}/${device}/(\\d+)x(\\d+)/en/0[12]-(hero|no-device)\\.png$`))!;
       await expect(match).toBeTruthy();
       const bytes = await file.async('nodebuffer');
       const [w, h] = [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];

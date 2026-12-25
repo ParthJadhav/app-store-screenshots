@@ -38,6 +38,7 @@ Supported devices out of the box:
 - **Android Phone** (portrait) — Google Play
 - **Android Tablet 7"** (portrait + landscape) — Google Play
 - **Android Tablet 10"** (portrait + landscape) — Google Play
+- **Android Foldable** (outer, 4:3 inner, 1:1 inner) — Google Play
 - **Feature Graphic** (1024×500 banner) — Google Play store listing header
 
 ## Core Principle
@@ -225,7 +226,7 @@ const { isDeepStrictEqual } = require("util");
 
 const PROJECT_FILE = "app-store-screenshots.json";
 const DEFAULT_LOCALE = "en";
-const DEVICE_KEYS = ["iphone", "ipad", "duo-outer", "duo-outer-landscape", "duo-inner", "duo-inner-landscape", "tvos", "visionos", "watchos", "carplay", "mac", "android", "android-7", "android-10", "feature-graphic", "creative-universal", "creative-header", "creative-search"];
+const DEVICE_KEYS = ["iphone", "ipad", "duo-outer", "duo-outer-landscape", "duo-inner", "duo-inner-landscape", "tvos", "visionos", "watchos", "carplay", "mac", "android", "android-7", "android-10", "fold-outer", "fold-inner", "fold-square", "feature-graphic", "creative-universal", "creative-header", "creative-search"];
 const LAYOUTS = ["hero", "device-bottom", "device-top", "two-devices", "no-device", "split-landscape", "feature-graphic"];
 
 function readJson(file) {
