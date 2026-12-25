@@ -63,7 +63,10 @@ Run lightweight probes:
 ```bash
 test -f package.json && sed -n '1,220p' package.json
 test -f app-store-screenshots.json && sed -n '1,120p' app-store-screenshots.json
-rg -n "app-store-screenshots|html-to-image|toPng|ScreenshotEditor|DeckCanvas|connectedCanvas|EXPORT_SIZES|mockup.png|PHONE_SCREEN" package.json src app public 2>/dev/null
+# Files that mention the tool, then the canvas markers in the editor, then any older generator's lines.
+grep -rlIE --exclude-dir={node_modules,.git,.next,out,build,dist,coverage} "app-store-screenshots|html-to-image|toPng|ScreenshotEditor|DeckCanvas|connectedCanvas|EXPORT_SIZES|mockup.png|PHONE_SCREEN" package.json src app public 2>/dev/null
+grep -roE "DeckCanvas|connectedCanvas" src/components/editor 2>/dev/null | sort -u
+grep -HnE "html-to-image|toPng|EXPORT_SIZES|PHONE_SCREEN" src/app/page.tsx app/page.tsx 2>/dev/null
 find public -maxdepth 4 \( -path "*/screenshots*" -o -name "mockup.png" -o -name "app-icon.png" \) -print 2>/dev/null
 ```
 
