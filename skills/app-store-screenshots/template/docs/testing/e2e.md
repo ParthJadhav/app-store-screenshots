@@ -56,7 +56,7 @@ The default `.e2e/` output contains:
 - `logs/app.log`, `logs/{api-bug-bash,ui-bug-bash,bug-bash}.log`: application and individual regression group output.
 - `evidence/red/report.json`: the initial failing native run proving the undo regression. Only its report and summary were retained; its original screenshots/traces were superseded by later runs.
 
-ZIP-content checks read each download from the `absolutePath` the runner returns and check its name through `suggestedFilename`; the runner stores every download in its own test's artifact folder. CI runs three jobs side by side: `types, lint, unit`; `chrome` once against a dev server and once against a production build; and `webkit, firefox`. The Chrome jobs upload the output directory on success and failure. A newer push to the same branch cancels the run in progress. Dependencies install with the frozen Bun lockfile.
+ZIP-content checks read each download from the `absolutePath` the runner returns and check its name through `suggestedFilename`; the runner stores every download in its own test's artifact folder. CI runs three jobs side by side: `types, lint, unit`; `chrome` once against a dev server and once against a production build; and `webkit, firefox`. The shipped workflow skips changes that only touch the deck, its screenshots, app icon, imported fonts, `README.md` or `docs/`. The Chrome jobs upload the output directory on success and failure. A newer push to the same branch cancels the run in progress. Dependencies install with the frozen Bun lockfile.
 
 ## Flow matrix
 

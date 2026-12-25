@@ -1,8 +1,24 @@
 name: Editor verification
+# These tests check the editor, not your deck, so a change to only these files skips them.
+# public/mockup.png and public/frames/ still run them: they change how devices are drawn.
 on:
   pull_request:
+    paths-ignore:
+      - app-store-screenshots.json
+      - public/screenshots/**
+      - public/app-icon.png
+      - public/fonts/imported/**
+      - README.md
+      - docs/**
   push:
     branches: [main]
+    paths-ignore:
+      - app-store-screenshots.json
+      - public/screenshots/**
+      - public/app-icon.png
+      - public/fonts/imported/**
+      - README.md
+      - docs/**
 permissions:
   contents: read
 # A newer push to the same branch replaces the run in progress.
