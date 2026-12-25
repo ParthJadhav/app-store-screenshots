@@ -928,78 +928,14 @@ For explicit in-place upgrades, copy the current template's `src/components/edit
 
 ## Template Reference
 
-The template structure (after copy):
+To change the editor itself, print the "Customizing" table instead of reading the whole 35 KB README, then list `src/lib/` (state, geometry, export logic) and `src/components/editor/` (the UI):
 
+```bash
+sed -n '/^## Customizing/,/^## Notes/p' "<SKILL_DIR>/template/README.md"
 ```
-project/
-├── package.json
-├── tsconfig.json
-├── next.config.mjs
-├── postcss.config.mjs           # Tailwind 4 through @tailwindcss/postcss
-├── eslint.config.mjs
-├── vitest.config.mts
-├── components.json              # ShadCN config (for future `shadcn add`)
-├── public/
-│   ├── mockup.png               # iPhone bezel (do NOT replace without re-measuring PHONE_SCREEN)
-│   ├── app-icon.png             # → user supplies
-│   ├── fonts/imported/          # Fonts imported from the toolbar (gitignored; uploaded screenshots are tracked in generated projects)
-│   └── screenshots/...
-└── src/
-    ├── app/
-    │   ├── layout.tsx           # Font + root layout; sets the editor's light or dark appearance before first paint
-    │   ├── error.tsx            # Recovery screen when drawing the editor fails (global-error.tsx covers the layout)
-    │   ├── page.tsx             # Renders <ScreenshotEditor />
-    │   ├── icon.svg             # Browser tab icon
-    │   └── globals.css          # Tailwind 4 theme (@theme), ShadCN tokens, canvas handle styles
-    ├── components/
-    │   ├── editor/
-    │   │   ├── screenshot-editor.tsx   # Top-level editor (state, selection, keyboard shortcuts)
-    │   │   ├── use-deck-export.tsx     # Export: hidden full-size canvas → PNGs → zip, for a deck, a screen or every device
-    │   │   ├── toolbar.tsx             # Platform tabs, device select, theme, font, locale, undo/redo, More menu, export
-    │   │   ├── locale-manager.tsx      # Toolbar language menu and the Languages dialog
-    │   │   ├── appearance-menu.tsx     # Light / dark / system rows in the More menu
-    │   │   ├── error-screen.tsx        # Recovery screen shown by app/error.tsx and app/global-error.tsx
-    │   │   ├── sidebar.tsx             # Screen list with @dnd-kit reordering; long decks draw only nearby thumbnails
-    │   │   ├── slide-thumb.tsx         # Draggable screen card
-    │   │   ├── preview-stage.tsx       # ResizeObserver-scaled connected canvas, wheel/pinch zoom
-    │   │   ├── inspector.tsx           # Right-pane controls for active slide
-    │   │   ├── element-panel.tsx       # Controls for the selected text or image element
-    │   │   ├── element-controls.tsx    # Add, pick, layer and duplicate elements
-    │   │   ├── typography-controls.tsx # Per-screen headline and label sizes
-    │   │   ├── inspector-panel.tsx     # Inspector container: side panel, or a bottom sheet on phones
-    │   │   ├── screenshot-picker.tsx   # File drop + picker
-    │   │   ├── background-controls.tsx # Per-slide theme / alternate / custom background
-    │   │   ├── font-importer.tsx       # Hidden input behind the toolbar's "Import font…"
-    │   │   ├── image-element-canvas.tsx # Image overlay content (+ create-image-mask.ts edge fade)
-    │   │   ├── slide-canvas.tsx        # Data-driven screen/deck renderer (all layouts)
-    │   │   ├── slide-elements.tsx      # A screen's caption, devices, overlays and magnifier
-    │   │   ├── feature-graphic.tsx     # Play Store feature graphic canvas
-    │   │   ├── movable.tsx             # Drag / resize / rotate wrapper: alignment guides, touch handles
-    │   │   ├── editable-text.tsx       # Inline canvas copy editing
-    │   │   ├── canvas-guides.tsx       # Screen outlines and creative safe-area guides (never exported)
-    │   │   └── device-frames.tsx       # Phone, IPad, AppleTV, AppleWatch, CarPlayScreen, MacWindow, Android
-    │   └── ui/                         # Minimal ShadCN primitives (button, select, etc.)
-    └── lib/
-        ├── constants.ts                # Themes and screenshot fonts
-        ├── devices.ts                  # Every target: canvas size, export sizes, platform, orientations
-        ├── frame-assets.ts             # Frame aspects and sizes, Apple bezel measurement
-        ├── layouts.ts                  # Layout names and default element placements
-        ├── defaults.ts                 # Initial slide decks per device
-        ├── types.ts                    # Slide / ProjectState / Theme types
-        ├── storage.ts                  # useProject() — autosave, undo/redo history, live reload from disk
-        ├── project-file.ts             # Server side: project file path, read and revision
-        ├── placement.ts                # Pure geometry: clamping, alignment guides, nudging, rotation steps
-        ├── sheet.ts                    # Pure geometry: the phone inspector sheet's stops and where a drag settles
-        ├── element-edits.ts            # Duplicate, copy and paste of text and image elements
-        ├── export-plan.ts              # What an export covers: decks, screens, sizes, file and bundle names
-        ├── locale.ts                   # Locale codes, per-locale copy, {locale} screenshot paths
-        ├── appearance.ts               # Light / dark / system editor appearance
-        ├── project-schema.ts           # Project JSON validation and migration on load
-        ├── image-cache.ts              # preloadImages + img() helper + useImageCache()
-        ├── contrast.ts                 # Readable caption colours on custom backgrounds
-        ├── export-render.ts            # Slide → PNG; waits for every screenshot to paint
-        └── utils.ts                    # cn() helper
-```
+
+- Do NOT replace `public/mockup.png` (the iPhone bezel) without re-measuring `PHONE_SCREEN` in `src/lib/frame-assets.ts`.
+- Draw canvas images through `img()` from `src/lib/image-cache.ts`, so exports use the preloaded copy.
 
 ## Hand-off Behavior
 
