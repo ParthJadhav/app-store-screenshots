@@ -925,7 +925,11 @@ For explicit in-place upgrades, copy the current template's `src/components/edit
 
 ## Template Reference
 
-To change the editor itself, start from the "Customizing" table in `<SKILL_DIR>/template/README.md`, then list `src/lib/` (state, geometry, export logic) and `src/components/editor/` (the UI).
+To change the editor itself, print the "Customizing" table instead of reading the whole 35 KB README, then list `src/lib/` (state, geometry, export logic) and `src/components/editor/` (the UI):
+
+```bash
+sed -n '/^## Customizing/,/^## Notes/p' "<SKILL_DIR>/template/README.md"
+```
 
 - Do NOT replace `public/mockup.png` (the iPhone bezel) without re-measuring `PHONE_SCREEN` in `src/lib/frame-assets.ts`.
 - Draw canvas images through `img()` from `src/lib/image-cache.ts`, so exports use the preloaded copy.
