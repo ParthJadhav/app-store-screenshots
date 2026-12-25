@@ -9,6 +9,8 @@ const cache = new Map<string, string>();
 // Natural pixel size of each cached image, so frames can check a capture's aspect.
 const sizes = new Map<string, { w: number; h: number }>();
 const failed = new Set<string>();
+// Captures on other canvases may have changed while the editor was in the background.
+const stale = new Set<string>();
 // The newest read of each path still under way, resolving to whether the file could be read.
 const pending = new Map<string, Promise<boolean>>();
 
@@ -71,6 +73,7 @@ export function readAsDataUrl(blob: Blob): Promise<string> {
 }
 
 function load(path: string, cacheMode?: RequestCache): Promise<boolean> {
+  stale.delete(path);
   const task: Promise<boolean> = fetchAsDataUrl(path, cacheMode).then((loaded) => {
     // A newer read or upload has taken over, so this result may be out of date.
     if (pending.get(path) !== task) return pending.get(path) ?? !failed.has(path);
@@ -97,8 +100,8 @@ export async function preloadImages(
   await Promise.all(
     paths
       .filter(Boolean)
-      .filter((p) => !cache.has(p) && (options.retryFailed || !failed.has(p)))
-      .map((p) => pending.get(p) ?? load(p)),
+      .filter((p) => stale.has(p) || (!cache.has(p) && (options.retryFailed || !failed.has(p))))
+      .map((p) => stale.has(p) ? load(p, "no-cache") : pending.get(p) ?? load(p)),
   );
 }
 
@@ -108,6 +111,14 @@ function canChange(path: string): boolean {
   const uploads = assetUrl("image", "");
   return !path.startsWith("data:") && !path.startsWith("/frames/") &&
     !(path.startsWith(uploads) && ASSET_FILENAME.test(path.slice(uploads.length)));
+}
+
+/** Recheck visible captures now and the others when their canvas next opens. */
+export async function refreshCanvasImages(paths: string[]) {
+  for (const path of [...cache.keys(), ...failed, ...pending.keys()]) {
+    if (canChange(path)) stale.add(path);
+  }
+  await preloadImages(paths, { retryFailed: true });
 }
 
 /**
@@ -133,6 +144,7 @@ export function setImage(path: string, dataUrl: string, size?: { w: number; h: n
   if (size) sizes.set(path, size);
   failed.delete(path);
   pending.delete(path);
+  stale.delete(path);
   changed();
 }
 

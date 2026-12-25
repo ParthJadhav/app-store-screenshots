@@ -72,6 +72,31 @@ const fixture = (extra = {}) => ({
     }
   }
   try {
+    await check('only the visible language preloads, and export still reads unopened languages', async () => {
+      const hero = (id) => slide(id, { layout: 'hero', screenshot: `/mockup.png?capture=${id}-{locale}` });
+      const { page } = await open(fixture({
+        locales: ['en', 'de', 'fr'],
+        slidesByDevice: { watchos: [hero('watch')], android: [hero('phone')] },
+      }));
+      const reads = () => page.evaluate(() => performance.getEntriesByType('resource')
+        .filter((entry) => entry.initiatorType === 'fetch' && entry.name.includes('?capture='))
+        .map((entry) => new URL(entry.name).searchParams.get('capture')));
+      assert.deepEqual(await reads(), ['watch-en']);
+      await page.getByRole('combobox', { name: 'Locale', exact: true }).click();
+      const switched = page.waitForResponse((r) => r.url().endsWith('?capture=watch-de') && r.request().resourceType() === 'fetch');
+      await page.getByRole('option', { name: /^DE\b/ }).click();
+      await (await switched).finished();
+      const focused = page.waitForResponse('**/mockup.png?capture=watch-de');
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+      await (await focused).finished();
+      assert.deepEqual(await reads(), ['watch-en', 'watch-de', 'watch-de']);
+      const download = page.waitForEvent('download');
+      await page.getByRole('button', { name: 'Export bundle', exact: true }).click();
+      await download;
+      assert.ok((await reads()).includes('watch-fr'));
+      assert.ok(!(await reads()).some((id) => id.startsWith('phone-')));
+      await page.close();
+    });
     await check('Android keeps a tall iPhone capture intact and clear of two-line copy', async () => {
       const image = await require('sharp')({
         create: { width: 1206, height: 2622, channels: 3, background: '#2678ed' },

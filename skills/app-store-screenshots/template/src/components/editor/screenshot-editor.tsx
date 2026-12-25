@@ -9,7 +9,7 @@ import { DEVICES, canvasSize, deviceForOrientation, validOrientation } from "@/l
 import { ELEMENT_CLIPBOARD_TYPE, copyElement, duplicateElement, isCopyable, parseElement, pasteElement, placementBounds, restack, serializeElement, type CopiedElement } from "@/lib/element-edits";
 import { preloadPaths } from "@/lib/export-assets";
 import { setFrameAssets, type FrameFile, type MeasuredFrame } from "@/lib/frame-assets";
-import { preloadImages, refreshImages, useImageCache } from "@/lib/image-cache";
+import { preloadImages, refreshCanvasImages, useImageCache } from "@/lib/image-cache";
 import { getElementTransform, isFeatureGraphic } from "@/lib/layouts";
 import { localeName, pickText, writeLocalized } from "@/lib/locale";
 import { alignedToScreen, canLeaveScreen, nudgeStep, nudged, type PlacementBounds, type ScreenAlignment } from "@/lib/placement";
@@ -102,15 +102,13 @@ export function ScreenshotEditor() {
     }
   }, [hydrated, state.themeId]);
 
-  // Every deck's images, walked only when a deck or its settings change rather
-  // than on each keystroke. `framesLoaded` is a dependency because the open
-  // deck's bezels are only known once the frames have been measured.
+  // The open deck's bezels are known only once the frames have been measured.
   const { assetPaths, assetSig } = React.useMemo(() => {
     const paths = framesLoaded ? preloadPaths(state) : [];
     // Inline captures can be megabytes long; a length and tail stand in for them.
     return { assetPaths: paths, assetSig: paths.map((p) => (p.startsWith("data:") ? `data:${p.length}:${p.slice(-48)}` : p)).join("|") };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only these fields decide which images a project draws
-  }, [framesLoaded, state.slidesByDevice, state.locales, state.device, state.orientation, state.appIcon]);
+  }, [framesLoaded, state.slidesByDevice, state.locale, state.device, state.orientation, state.appIcon]);
 
   React.useEffect(() => {
     // Wait for the bezel measurements, so the first paint already has the
@@ -134,13 +132,15 @@ export function ScreenshotEditor() {
     const refresh = async () => {
       if (refreshing || document.hidden || exportRunningRef.current) return;
       refreshing = true;
-      await refreshImages(assetPaths);
+      await refreshCanvasImages(assetPaths);
       refreshing = false;
     };
     window.addEventListener("focus", refresh);
+    window.addEventListener("online", refresh);
     document.addEventListener("visibilitychange", refresh);
     return () => {
       window.removeEventListener("focus", refresh);
+      window.removeEventListener("online", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- assetSig stands in for assetPaths, as above

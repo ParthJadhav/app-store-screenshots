@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PROJECT } from "@/lib/defaults";
-import { deckAssetPaths } from "@/lib/export-assets";
+import { deckAssetPaths, preloadPaths } from "@/lib/export-assets";
 import type { ProjectState, Slide } from "@/lib/types";
 
 const slide = (id: string, extra: Partial<Slide> = {}): Slide => ({ id, layout: "no-device", label: {}, headline: { en: id }, screenshot: "", ...extra });
@@ -15,6 +15,18 @@ const project = (connectedCanvas: boolean): ProjectState => ({
     ...DEFAULT_PROJECT.slidesByDevice,
     android: [slide("plain"), slide("framed", { layout: "hero", screenshot: "/shots/{locale}/two.png" }), slide("badge", { imageElements: [logo] })],
   },
+});
+
+describe("preloadPaths", () => {
+  it("loads just the open deck and locale, while export still includes every locale", () => {
+    const state = project(true);
+    state.locale = "de";
+    state.slidesByDevice.iphone = [slide("another", { layout: "hero", screenshot: "/other.png" })];
+    expect(preloadPaths(state)).toEqual(["/logo.png", "/shots/de/two.png"]);
+    expect(deckAssetPaths(state, "android")).toContain("/shots/en/two.png");
+    expect(preloadPaths({ ...state, locale: "en" })).toEqual(["/logo.png", "/shots/en/two.png"]);
+    expect(preloadPaths({ ...state, device: "iphone" })).toContain("/other.png");
+  });
 });
 
 describe("deckAssetPaths", () => {

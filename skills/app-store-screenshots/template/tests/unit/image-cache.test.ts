@@ -47,6 +47,27 @@ const repaints = () => Number(renderToStaticMarkup(createElement(() => String(ca
 
 const SHOT = "/screenshots/apple/iphone/en/01.png";
 
+describe("refreshCanvasImages", () => {
+  it("defers rechecking hidden captures, including failed reads, until they are needed", async () => {
+    const other = "/other.png";
+    const missing = "/missing.png";
+    files.set(SHOT, "100x200:open");
+    files.set(other, "100x200:old");
+    await cache.preloadImages([SHOT, other, missing]);
+    files.set(other, "100x200:new");
+    files.set(missing, "100x200:found");
+    requests.length = 0;
+    await cache.refreshCanvasImages([SHOT]);
+    expect(requests).toEqual([{ path: SHOT, cache: "no-cache" }]);
+    expect(cache.img(other)).toBe("data:100x200:old");
+    await cache.preloadImages([other, missing]);
+    expect(cache.img(other)).toBe("data:100x200:new");
+    expect(cache.img(missing)).toBe("data:100x200:found");
+    await cache.preloadImages([other, missing]);
+    expect(requests).toHaveLength(3);
+  });
+});
+
 describe("refreshImages", () => {
   it("replaces a capture that was overwritten under the same name, with its size", async () => {
     files.set(SHOT, "100x200:old");
