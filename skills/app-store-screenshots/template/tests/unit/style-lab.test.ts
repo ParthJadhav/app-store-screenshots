@@ -4,7 +4,7 @@ import { DEFAULT_PROJECT } from "@/lib/defaults";
 import { normalizeProject } from "@/lib/project-schema";
 import { cleanLook } from "@/lib/scene";
 import { NO_LOCKS, applyLook, currentLook, generateLook, sameLook, withLocks } from "@/lib/style-lab";
-import type { Device, Look, ProjectState, Scene, Slide } from "@/lib/types";
+import type { Device, Look, ProjectState, Slide } from "@/lib/types";
 
 const look = generateLook("playful", 2);
 
@@ -14,9 +14,10 @@ describe("sameLook", () => {
   });
 
   it("ignores the order of the scene's keys", () => {
-    const scene = Object.fromEntries(Object.entries(look.scene).reverse()) as Scene;
-    expect(Object.keys(scene)).not.toEqual(Object.keys(look.scene));
-    expect(sameLook(look, { ...look, scene })).toBe(true);
+    const { tilt, glow, ...rest } = look.scene;
+    const a = { ...look, scene: { tilt, glow, ...rest } };
+    const b = { ...look, scene: { glow, tilt, ...rest } };
+    expect(sameLook(a, b)).toBe(true);
   });
 
   const changes: [string, Partial<Look>][] = [

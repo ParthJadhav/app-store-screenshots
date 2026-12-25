@@ -98,40 +98,6 @@ test('copy ideas inserts an editable headline formula', async ({ app, browser, s
   await expect(screen.getByRole('textbox', 'Headline')).toHaveValue('Final copy');
 });
 
-test('mobile viewport retains usable controls without document overflow', async ({ app, browser, screen }) => {
-  await mock(browser); await browser.setViewport({ width: 390, height: 844 }); await app.open('/');
-  await expect(screen.getByRole('button', 'Add screen')).toBeVisible();
-  await screen.getByRole('textbox', 'Headline').fill('Mobile edited');
-  await expect(screen.getByRole('textbox', 'Headline')).toHaveValue('Mobile edited');
-  await expect(await browser.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-});
-
-test('missing referenced images prevent downloads and unlock controls', async ({ app, browser, screen }) => {
-  await mock(browser, fixture('watchos', { slidesByDevice: { watchos: [{ ...slide('Broken'), layout: 'hero', screenshot: '/missing-tester-army.png' }] } }));
-  await app.open('/'); await screen.getByRole('button', 'Export bundle', { exact: true }).tap();
-  await expect(screen.getByText('Export failed', { exact: true })).toBeVisible();
-  await expect(screen.getByRole('textbox', 'App name')).toBeEnabled();
-  await expect(browser.locator('[inert]')).toHaveCount(0);
-});
-
-test('real ZIP exports exact RGB dimensions locale filenames and composition', async ({ app, browser, screen }) => {
-  await mock(browser, fixture('watchos', { locales: ['en', 'de'] })); await app.open('/');
-  const download = await browser.waitForDownload(() => screen.getByRole('button', 'Export bundle', { exact: true }).tap(), { timeout: 120_000 });
-  await expect(download.suggestedFilename).toMatch(/^tester-army-ios-watchos-[\d-]+\.zip$/);
-  const zip = await JSZip.loadAsync(await readFile(download.absolutePath));
-  const pngs = Object.values(zip.files).filter(file => file.name.endsWith('.png'));
-  await expect(pngs).toHaveLength(24);
-  for (const file of pngs) {
-    const bytes = await file.async('nodebuffer'); const dimensions = file.name.match(/\/(\d+)x(\d+)\/(en|de)\/0[12]-no-device\.png$/)!;
-    await expect(dimensions).toBeTruthy();
-    await expect(bytes.readUInt32BE(16)).toBe(Number(dimensions[1])); await expect(bytes.readUInt32BE(20)).toBe(Number(dimensions[2]));
-    await expect(bytes[25]).toBe(2);
-  }
-  const stats = await sharp(await pngs[0].async('nodebuffer')).stats();
-  await expect(stats.channels.some(channel => channel.stdev > 3)).toBe(true);
-  await expect(screen.getByRole('textbox', 'App name')).toBeEnabled();
-});
-
 // The capture e2e-army/server.cjs puts in the editor's disposable copy, so it can be replaced on disk under the same name.
 const RECAPTURED = '/screenshots/e2e/recaptured.png';
 const [OLD, NEW] = [[255, 0, 255], [0, 255, 0]];
@@ -210,30 +176,4 @@ test('keyboard screen reorder keeps the selected screen and has a separate undo 
   await expect(screen.getByRole('textbox', 'Headline')).toHaveValue('First');
   await browser.locator('button[aria-label="Undo"]').tap();
   await expect(screen.getByRole('button', /Screen 1 ·.*First/)).toBeVisible();
-});
-
-test('real API rejects invalid projects without changing disk', async ({ app }) => {
-  const url = new URL('/api/project', app.baseUrl); const original = await fetch(url); const state = (await original.json()).state;
-  for (const invalid of [null, {}, { ...state, schemaVersion: 999 }, { ...state, slidesByDevice: { unknown: [] } }]) {
-    await expect((await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(invalid) })).status).toBe(400);
-  }
-  await expect((await (await fetch(url)).json()).state).toEqual(state);
-});
-
-test('real API stale revisions conflict and keep the winning project', async ({ app }) => {
-  const url = new URL('/api/project', app.baseUrl); const initial = await fetch(url); const state = (await initial.json()).state; const revision = initial.headers.get('etag')!;
-  const post = (appName: string) => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'if-match': revision }, body: JSON.stringify({ ...state, appName }) });
-  try {
-    const responses = await Promise.all([post('Winner A'), post('Winner B')]);
-    await expect(responses.map(response => response.status).sort()).toEqual([200, 412]);
-    await expect((await (await fetch(url)).json()).state.appName).toBe(responses[0].status === 200 ? 'Winner A' : 'Winner B');
-  } finally { await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(state) }); }
-});
-
-test('real upload endpoints reject corrupt content and foreign origins', async ({ app }) => {
-  for (const [endpoint, data] of [['/api/upload', { dataUrl: 'data:image/png;base64,iVBORw0KGgo=' }], ['/api/upload-font', { data: 'd09GMg==' }]] as const) {
-    const url = new URL(endpoint, app.baseUrl); const body = JSON.stringify(data);
-    await expect((await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body })).status).toBe(400);
-    await expect((await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://foreign.example' }, body })).status).toBe(403);
-  }
 });

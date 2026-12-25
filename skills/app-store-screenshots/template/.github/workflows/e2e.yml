@@ -9,7 +9,7 @@ permissions:
 concurrency:
   group: editor-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
-# Three independent jobs, so the wait is the slowest one rather than their sum.
+# Each Chrome job owns its server and project. The two long harnesses run alongside the editor tests.
 jobs:
   checks:
     name: types, lint, unit
@@ -27,12 +27,16 @@ jobs:
       - run: bun run lint
       - run: bun run test:unit
   chrome:
-    name: chrome (${{ matrix.mode }})
+    name: chrome (${{ matrix.mode }}, ${{ matrix.suite.name }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         mode: [dev, production]
+        suite:
+          - { name: editor, args: '--exclude-tag ui-bug-bash,bug-bash' }
+          - { name: ui, args: '--tag ui-bug-bash' }
+          - { name: export, args: '--tag bug-bash' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -45,13 +49,13 @@ jobs:
       - run: npx playwright install chrome --with-deps
       - if: matrix.mode == 'production'
         run: bun run build
-      - run: bun run test:e2e
+      - run: bun run test:e2e ${{ matrix.suite.args }}
         env:
           SCREENSHOTS_E2E_PRODUCTION: ${{ matrix.mode == 'production' && '1' || '0' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: editor-e2e-${{ matrix.mode }}
+          name: editor-e2e-${{ matrix.mode }}-${{ matrix.suite.name }}
           # A passing job leaves out the exported ZIPs, about 95% of the upload.
           path: |
             .e2e/

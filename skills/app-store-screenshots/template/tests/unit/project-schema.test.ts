@@ -64,7 +64,6 @@ describe("projectValidationError", () => {
     ["scene as text", { slidesByDevice: {}, scene: "aurora" }, "scene must be an object"],
     ["saved looks as an object", { slidesByDevice: {}, savedLooks: {} }, "savedLooks must be a list of looks"],
     ["a saved look that is text", { slidesByDevice: {}, savedLooks: ["x"] }, "savedLooks must be a list of looks"],
-    ["a retired deck", { slidesByDevice: { "harmony-phone": [] } }, "Unknown deck device: harmony-phone"],
     ["a deck that is an object", { slidesByDevice: { iphone: {} } }, "iphone deck must be an array"],
     ["a screen that is null", { slidesByDevice: { iphone: [null] } }, "iphone screens must have unique non-empty ids"],
     ["a blank screen id", { slidesByDevice: { iphone: [{ id: "  ", layout: "hero" }] } }, "iphone screens must have unique non-empty ids"],

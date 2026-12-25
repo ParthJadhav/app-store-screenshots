@@ -268,10 +268,10 @@ npx playwright install webkit firefox   # once
 bun run test:browsers
 ```
 
-`bun run lint` is ESLint with Next's rules and fails on any warning. `bun run test:unit` runs the Vitest suite in `tests/unit/` over the pure library code (placement and snapping, deck operations, locales, device sizes, project validation, export plans, element copy and paste, the phone sheet's stops, the 24-bit PNG encoder) in well under a second, with no browser.
+`bun run lint` is ESLint with Next's rules and fails on any warning. `bun run test:unit` runs the Vitest suite in `tests/unit/` over the pure library code (placement and snapping, deck operations, locales, device sizes, project validation, export plans, element copy and paste, the phone sheet's stops, the 24-bit PNG encoder) without a browser.
 
 `bun run test:browsers` starts its own disposable server on port 4313 and checks typing and export in Playwright's WebKit and Firefox. An engine that isn't installed is reported as skipped; set `REQUIRE_BROWSERS=1` to make that a failure.
 
 The browser runner creates a disposable template copy on port 4312 and removes it after shutdown. Project saves, uploads and fonts go into that copy. It refuses an occupied port; set `SCREENSHOTS_E2E_PORT` to choose another. It never reuses your active editor server. Dev verification uses Next's webpack mode because Turbopack cannot resolve the temporary copy's dependency symlink. Production verification uses the template's existing `.next` build.
 
-Reports, ZIP downloads, failure screenshots and traces are under `.e2e/`; harness logs are in `.e2e/logs/`. `bun run test:e2e:list` lists every selected test. The shipped GitHub workflow runs three jobs side by side: types, lint and unit tests; the Chrome suite against dev and production servers; and the WebKit and Firefox check. See [the flow matrix](docs/testing/e2e.md) for coverage and limits.
+Reports, ZIP downloads, failure screenshots and traces are under `.e2e/`; harness logs are in `.e2e/logs/`. `bun run test:e2e:list` lists every selected test. The GitHub workflow runs types, lint and unit tests alongside Chrome, WebKit and Firefox. Chrome runs the editor and API tests, UI harness and export harness in parallel on separate dev and production servers. See [the flow matrix](docs/testing/e2e.md) for coverage and limits.
