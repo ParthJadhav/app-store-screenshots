@@ -231,12 +231,12 @@ async function check(name, run) {
       assert.doesNotMatch(response.headers.get('content-type') || '', /^image\//);
     });
     await check('documented migration handles null overlays and duplicate element IDs', async () => {
-      const skill = await fs.readFile(path.join(__dirname, '../../../SKILL.md'), 'utf8').catch((error) => {
+      const recipe = await fs.readFile(path.join(__dirname, '../../../migration.md'), 'utf8').catch((error) => {
         if (error.code !== 'ENOENT') throw error;
         return null;
       });
-      const source = skill
-        ? skill.match(/BACKUP_DIR="\$BACKUP_DIR" node <<'NODE'\n([\s\S]*?)\nNODE/)[1]
+      const source = recipe
+        ? recipe.match(/BACKUP_DIR="\$BACKUP_DIR" node <<'NODE'\n([\s\S]*?)\nNODE/)[1]
         : await fs.readFile(path.join(__dirname, 'migration-fixture.cjs'), 'utf8');
       const temporary = await fs.mkdtemp(path.join(os.tmpdir(), 'screenshot-migration-'));
       const transform = { x: 10, y: 20, width: 0, height: 40 };

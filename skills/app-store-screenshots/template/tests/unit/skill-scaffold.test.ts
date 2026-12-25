@@ -5,9 +5,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-// Runs the copy commands agents take from SKILL.md. Scaffolded projects ship
-// this test without the skill, so there is nothing to check there.
+// Runs the copy commands agents take from SKILL.md and migration.md. Scaffolded
+// projects ship this test without the skill, so there is nothing to check there.
 const SKILL_FILE = fileURLToPath(new URL("../../../SKILL.md", import.meta.url));
+const MIGRATION_FILE = fileURLToPath(new URL("../../../migration.md", import.meta.url));
 const FIXTURE_FILE = fileURLToPath(new URL("../harness/migration-fixture.cjs", import.meta.url));
 
 const TEMPLATE = {
@@ -40,10 +41,10 @@ function files(dir: string) {
   );
 }
 
-/** Runs the first bash block after `anchor` in the project folder. */
-function runBlock(anchor: string, env: Record<string, string> = {}) {
-  const block = readFileSync(SKILL_FILE, "utf8").split(anchor)[1]?.match(/```bash\n([\s\S]*?)\n```/)?.[1];
-  if (!block) throw new Error(`SKILL.md has no bash block after "${anchor}"`);
+/** Runs the first bash block after `anchor` in `file` in the project folder. */
+function runBlock(file: string, anchor: string, env: Record<string, string> = {}) {
+  const block = readFileSync(file, "utf8").split(anchor)[1]?.match(/```bash\n([\s\S]*?)\n```/)?.[1];
+  if (!block) throw new Error(`${path.basename(file)} has no bash block after "${anchor}"`);
   const script = block.replaceAll("/tmp/", `${root}/backups/`).replaceAll("<SKILL_DIR>", skillDir);
   const result = spawnSync("bash", ["-c", `${script}\nprintf '\\n%s\\n%s' "$PWD" "$BACKUP_DIR"`], { cwd: project, env: { ...process.env, ...env }, encoding: "utf8" });
   expect(result.stderr).toBe("");
@@ -52,7 +53,7 @@ function runBlock(anchor: string, env: Record<string, string> = {}) {
   return { output: lines.join("\n"), cwd, backup };
 }
 
-describe.skipIf(!existsSync(SKILL_FILE))("SKILL.md copy commands", () => {
+describe.skipIf(!existsSync(SKILL_FILE))("skill copy commands", () => {
   beforeEach(() => {
     root = realpathSync(mkdtempSync(path.join(tmpdir(), "skill scaffold-")));
     skillDir = path.join(root, "skill");
@@ -63,7 +64,7 @@ describe.skipIf(!existsSync(SKILL_FILE))("SKILL.md copy commands", () => {
   afterEach(() => rmSync(root, { recursive: true, force: true }));
 
   describe("new scaffold", () => {
-    const scaffold = () => runBlock("### Copy the Template");
+    const scaffold = () => runBlock(SKILL_FILE, "### Copy the Template");
 
     it("fills an empty folder with the whole template", () => {
       expect(scaffold().cwd).toBe(project);
@@ -98,7 +99,13 @@ describe.skipIf(!existsSync(SKILL_FILE))("SKILL.md copy commands", () => {
   });
 
   describe("in-place migration", () => {
-    const migrate = () => runBlock("Recommended migration sequence:");
+    it("is described in the file SKILL.md tells agents to read first", () => {
+      const section = readFileSync(SKILL_FILE, "utf8").split("### Migration Path")[1]?.split(/^#{1,3} /m)[0];
+      expect(section).toContain(`\`${path.basename(MIGRATION_FILE)}\``);
+      expect(existsSync(MIGRATION_FILE)).toBe(true);
+    });
+
+    const migrate = () => runBlock(MIGRATION_FILE, "Recommended migration sequence:");
 
     it("updates the editor but keeps the project's README, .gitignore and workflows", () => {
       const kept = {
@@ -126,8 +133,8 @@ describe.skipIf(!existsSync(SKILL_FILE))("SKILL.md copy commands", () => {
   describe("current project", () => {
     const TEMPLATE_PACKAGE = fileURLToPath(new URL("../../package.json", import.meta.url));
     const template = (added: Record<string, string>) => write(path.join(skillDir, "template"), added);
-    const checkVersion = () => runBlock("First check whether the installed skill has a newer editor").output;
-    const update = (env?: Record<string, string>) => runBlock("### Update Path", env);
+    const checkVersion = () => runBlock(SKILL_FILE, "First check whether the installed skill has a newer editor").output;
+    const update = (env?: Record<string, string>) => runBlock(SKILL_FILE, "### Update Path", env);
 
     it.each([
       ["0.1.0", "0.2.0", "Editor update available: 0.1.0 -> 0.2.0"],
@@ -181,7 +188,7 @@ describe.skipIf(!existsSync(SKILL_FILE))("SKILL.md copy commands", () => {
       write(project, { "package.json": JSON.stringify({ version: "0.1.0", dependencies: { next: "15", mine: "1" } }) });
       template({ "package.json": JSON.stringify({ version: "0.2.0", dependencies: { next: "16" } }) });
       const { backup } = update();
-      runBlock("If `package.json` existed before the template copy", { BACKUP_DIR: backup });
+      runBlock(SKILL_FILE, "If `package.json` existed before the template copy", { BACKUP_DIR: backup });
       expect(JSON.parse(readFileSync(path.join(project, "package.json"), "utf8")).dependencies).toEqual({ next: "16", mine: "1" });
       expect(checkVersion()).toContain("up to date");
     });
@@ -199,7 +206,7 @@ describe.skipIf(!existsSync(SKILL_FILE))("SKILL.md copy commands", () => {
   });
 
   describe.each([
-    ["SKILL.md", (backup: string) => runBlock("Use a small JSON script like this", { BACKUP_DIR: backup })],
+    ["migration.md", (backup: string) => runBlock(MIGRATION_FILE, "Use a small JSON script like this", { BACKUP_DIR: backup })],
     [
       "migration-fixture.cjs",
       (backup: string) =>
@@ -216,7 +223,7 @@ describe.skipIf(!existsSync(SKILL_FILE))("SKILL.md copy commands", () => {
       write(path.join(skillDir, "template"), { "app-store-screenshots.json": JSON.stringify(template) });
       write(project, { "src/app/page.tsx": "old page" });
       if (original) write(project, { "app-store-screenshots.json": JSON.stringify(original) });
-      const { backup } = runBlock("Recommended migration sequence:");
+      const { backup } = runBlock(MIGRATION_FILE, "Recommended migration sequence:");
       write(project, { "app-store-screenshots.json": JSON.stringify({ ...readState(), ...extracted }) });
       coerce(backup);
       return readState();
