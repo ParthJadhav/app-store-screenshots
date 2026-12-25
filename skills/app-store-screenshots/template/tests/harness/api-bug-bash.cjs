@@ -37,7 +37,8 @@ async function check(name, run) {
         { ...original, schemaVersion: 999 },
         { ...original, connectedCanvas: 'false' },
         { ...original, slidesByDevice: { typo: [] } },
-        { ...original, slidesByDevice: { 'harmony-phone': [] } },
+        { ...original, device: 'bad' },
+        { ...original, slidesByDevice: { watchos: [null] } },
         { ...original, locales: ['en', 'en'] },
         ...[
           { headline: { en: [] } },
@@ -52,6 +53,8 @@ async function check(name, run) {
         ].map((patch) => ({ ...original, slidesByDevice: { watchos: [{ ...slide, ...patch }] } })),
       ];
       for (const state of invalid) assert.equal((await post('/api/project', state)).status, 400);
+      assert.deepEqual((await (await fetch(projectURL)).json()).state, original);
+      assert.equal((await post('/api/project', original)).status, 200);
       assert.deepEqual((await (await fetch(projectURL)).json()).state, original);
     });
     await check('every write route requires exact JSON content type and same origin', async () => {

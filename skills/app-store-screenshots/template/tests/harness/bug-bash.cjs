@@ -2,9 +2,15 @@
 // PLAYWRIGHT_MODULE=/path/to/playwright node scripts/bug-bash.cjs http://localhost:3098
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
+const { afterSave } = require('./project-save.cjs');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const baseURL = (process.argv[2] || 'http://localhost:3098').replace(/\/$/, '');
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+async function solidPng(width, height, background) {
+  const bytes = await require('sharp')({ create: { width, height, channels: 3, background } }).png().toBuffer();
+  return 'data:image/png;base64,' + bytes.toString('base64');
+}
+
 const slide = (id, extra = {}) => ({
   id,
   layout: 'no-device',
@@ -96,24 +102,30 @@ const fixture = (extra = {}) => ({
       assert.equal(await scroller.evaluate((el) => el.scrollLeft), before);
       await page.close();
     });
-    await check('slow autosaves never overlap or overwrite newer state', async () => {
-      let active = 0,
-        maxActive = 0;
+    await check('slow autosaves never overlap and pass the new revision to the queued edit', async () => {
+      const { page } = await open();
+      await page.getByTitle(/^Project saved/).waitFor();
+      const writes = [];
       const completed = [];
-      const { page, latest } = await open(fixture(), async (data) => {
-        maxActive = Math.max(maxActive, ++active);
-        await pause(data.appName === 'older' ? 1800 : 50);
-        completed.push(data.appName);
-        active--;
+      await page.route('**/api/project', async route => {
+        const request = route.request();
+        if (request.method() !== 'POST') return route.fallback();
+        const { appName } = request.postDataJSON();
+        const etag = `"revision-${writes.length + 1}"`;
+        writes.push([appName, request.headers()['if-match']]);
+        // Keep the first write in flight past the next edit's debounce.
+        if (appName === 'older') await pause(1600);
+        completed.push(appName);
+        await route.fulfill({ headers: { etag }, json: { ok: true } });
       });
-      await pause(800);
-      await page.getByRole('textbox', { name: 'App name', exact: true }).fill('older');
-      await pause(800);
-      await page.getByRole('textbox', { name: 'App name', exact: true }).fill('newer');
-      await pause(2600);
-      assert.equal(maxActive, 1);
-      assert.equal(latest().appName, 'newer');
-      assert.equal(completed.at(-1), 'newer');
+      const name = page.getByRole('textbox', { name: 'App name', exact: true });
+      const pending = page.waitForRequest(r => r.url().endsWith('/api/project') &&
+        r.method() === 'POST' && r.postDataJSON().appName === 'older');
+      await name.fill('older');
+      await pending;
+      await afterSave(page, p => p.appName === 'newer', () => name.fill('newer'));
+      assert.deepEqual(writes, [['older', undefined], ['newer', '"revision-1"']]);
+      assert.deepEqual(completed, ['older', 'newer']);
       await page.close();
     });
     await check('export locks immediately and through completion, PNG dimensions/locales are correct', async () => {
@@ -125,6 +137,7 @@ const fixture = (extra = {}) => ({
       assert.equal(await page.locator('main').evaluate((el) => !!el.closest('[inert]')), true);
       assert.equal(await page.getByRole('textbox', { name: 'App name', exact: true }).isDisabled(), true);
       const download = await downloaded;
+      assert.match(download.suggestedFilename(), /^bug-bash-ios-watchos-[\d-]+\.zip$/);
       const file = await download.path();
       const JSZip = require('jszip');
       const zip = await JSZip.loadAsync(await fs.readFile(file));
@@ -132,13 +145,18 @@ const fixture = (extra = {}) => ({
       assert.equal(pngs.length, 24);
       for (const png of pngs) {
         const bytes = await png.async('nodebuffer');
-        const [, w, h] = png.name.match(/\/(\d+)x(\d+)\//);
+        const [, w, h] = png.name.match(/\/(\d+)x(\d+)\/(?:en|de)\/0[12]-no-device\.png$/);
+        if (png === pngs[0]) {
+          const stats = await require('sharp')(bytes).stats();
+          assert.ok(stats.channels.some(channel => channel.stdev > 3), 'the exported screen is blank');
+        }
         assert.equal(bytes.readUInt32BE(16), Number(w));
         assert.equal(bytes.readUInt32BE(20), Number(h));
         assert.equal(bytes[25], 2, 'stores need opaque 24-bit RGB PNGs, not RGBA');
       }
       await page.getByRole('button', { name: 'Export bundle', exact: true }).waitFor();
       assert.equal(await page.locator('[inert]').count(), 0);
+      assert.ok(await page.getByRole('textbox', { name: 'App name', exact: true }).isEnabled());
       assert.equal(downloadCount, 1);
       await page.close();
     });
@@ -503,6 +521,7 @@ const fixture = (extra = {}) => ({
       await page.getByRole('button', { name: 'Export bundle', exact: true }).click();
       await page.getByText('Export failed', { exact: true }).waitFor();
       assert.match(await page.locator('body').innerText(), /Images could not be loaded/);
+      assert.ok(await page.getByRole('textbox', { name: 'App name', exact: true }).isEnabled());
       assert.equal(downloads, 0);
       assert.equal(await page.locator('[inert]').count(), 0);
       await page.close();
@@ -582,18 +601,8 @@ const fixture = (extra = {}) => ({
     });
     await check('connected overlays split across PNG crops; isolated mode clips them', async () => {
       const JSZip = require('jszip');
+      const src = await solidPng(10, 10, '#ff0000');
       for (const connectedCanvas of [true, false]) {
-        const { page } = await open(fixture({ connectedCanvas }));
-        const src = await page.evaluate(() => {
-          const c = document.createElement('canvas');
-          c.width = 10;
-          c.height = 10;
-          const ctx = c.getContext('2d');
-          ctx.fillStyle = '#ff0000';
-          ctx.fillRect(0, 0, 10, 10);
-          return c.toDataURL();
-        });
-        await page.close();
         const probe = await open(
           fixture({
             connectedCanvas,
@@ -633,38 +642,14 @@ const fixture = (extra = {}) => ({
     });
     await check('every device exports real images at its advertised sizes', async () => {
       const JSZip = require('jszip');
-      const devices = [
-        'iphone',
-        'ipad',
-        'duo-outer',
-        'duo-outer-landscape',
-        'duo-inner',
-        'duo-inner-landscape',
-        'tvos',
-        'visionos',
-        'watchos',
-        'carplay',
-        'mac',
-        'android',
-        'android-7',
-        'android-10',
-        'feature-graphic',
-        'creative-universal',
-        'creative-header',
-        'creative-search',
-      ];
-      for (const device of devices) {
-        const bootstrap = await open();
-        const src = await bootstrap.page.evaluate(() => {
-          const c = document.createElement('canvas');
-          c.width = 200;
-          c.height = 400;
-          const x = c.getContext('2d');
-          x.fillStyle = '#ff00ff';
-          x.fillRect(0, 0, 200, 400);
-          return c.toDataURL();
-        });
-        await bootstrap.page.close();
+      const src = await solidPng(200, 400, '#ff00ff');
+      const expected = {
+        iphone: 4, ipad: 2, tvos: 2, visionos: 1, watchos: 6, carplay: 4, mac: 4,
+        'duo-outer': 1, 'duo-outer-landscape': 1, 'duo-inner': 1, 'duo-inner-landscape': 1,
+        android: 1, 'android-7': 1, 'android-10': 1, 'feature-graphic': 1,
+        'creative-universal': 1, 'creative-header': 1, 'creative-search': 2,
+      };
+      for (const [device, count] of Object.entries(expected)) {
         const { page } = await open(
           fixture({
             device,
@@ -681,27 +666,7 @@ const fixture = (extra = {}) => ({
         const file = await (await downloaded).path();
         const zip = await JSZip.loadAsync(await fs.readFile(file));
         const pngs = Object.values(zip.files).filter((f) => f.name.endsWith('.png'));
-        const expected = {
-          iphone: 4,
-          ipad: 2,
-          'duo-outer': 1,
-          'duo-outer-landscape': 1,
-          'duo-inner': 1,
-          'duo-inner-landscape': 1,
-          tvos: 2,
-          visionos: 1,
-          watchos: 6,
-          carplay: 4,
-          mac: 4,
-          android: 1,
-          'android-7': 1,
-          'android-10': 1,
-          'feature-graphic': 1,
-          'creative-universal': 1,
-          'creative-header': 1,
-          'creative-search': 2,
-        };
-        assert.equal(pngs.length, expected[device], device);
+        assert.equal(pngs.length, count, device);
         assert.ok(
           Object.values(zip.files).every((file) => file.dir || file.name.endsWith('.png')),
           device,
@@ -743,27 +708,6 @@ const fixture = (extra = {}) => ({
       assert.equal(writes, 0);
       await page.close();
     });
-    await check('project API rejects invalid data without overwriting valid state', async () => {
-      const context = await browser.newContext();
-      const request = context.request;
-      const original = await request.get(baseURL + '/api/project');
-      const payload = await original.json();
-      assert.equal(original.status(), 200);
-      for (const body of [null, [], {}, fixture({ device: 'bad' }), fixture({ slidesByDevice: { watchos: [null] } })]) {
-        const response = await request.post(baseURL + '/api/project', {
-          data: JSON.stringify(body),
-          headers: { 'content-type': 'application/json' },
-        });
-        assert.equal(response.status(), 400);
-      }
-      const after = await request.get(baseURL + '/api/project');
-      assert.deepEqual((await after.json()).state, payload.state);
-      const saved = await request.post(baseURL + '/api/project', { data: payload.state });
-      assert.equal(saved.status(), 200);
-      const roundTrip = await request.get(baseURL + '/api/project');
-      assert.deepEqual((await roundTrip.json()).state, payload.state);
-      await context.close();
-    });
     await check('out-of-bounds elements export where the editor shows them', async () => {
       const { page } = await open(
         fixture({
@@ -802,9 +746,10 @@ const fixture = (extra = {}) => ({
       const headline = page.locator('main [contenteditable=plaintext-only]').nth(1);
       await headline.click();
       await page.keyboard.press('ControlOrMeta+A');
-      await page.keyboard.press('Backspace');
-      await page.locator('textarea').first().click();
-      await pause(900);
+      await afterSave(page, p => p.slidesByDevice.watchos[0].headline.de === undefined, async () => {
+        await page.keyboard.press('Backspace');
+        await page.locator('textarea').first().click();
+      });
       assert.equal(latest().slidesByDevice.watchos[0].headline.de, undefined);
       assert.equal(await headline.textContent(), 'English');
       await page.close();
@@ -829,8 +774,7 @@ const fixture = (extra = {}) => ({
       const text = page.getByRole('textbox', { name: 'Overlay text', exact: true });
       assert.equal(await text.inputValue(), '');
       assert.equal(await text.getAttribute('placeholder'), 'Hello');
-      await text.fill('Hallo');
-      await pause(900);
+      await afterSave(page, p => p.slidesByDevice.watchos[0].textElements[0].text.de === 'Hallo', () => text.fill('Hallo'));
       assert.deepEqual(latest().slidesByDevice.watchos[0].textElements[0].text, { en: 'Hello', de: 'Hallo' });
       await page.close();
     });
@@ -892,12 +836,9 @@ const fixture = (extra = {}) => ({
         return c.toDataURL().split(',')[1];
       });
       await page.route('**/api/upload', (route) => route.fulfill({ json: { ok: true, path: '/bugbash-icon.png' } }));
-      await page
-        .locator('aside')
-        .last()
-        .locator('input[type=file]')
-        .setInputFiles({ name: 'icon.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
-      await pause(900);
+      const icon = page.locator('aside').last().locator('input[type=file]');
+      await afterSave(page, p => p.appIcon === '/bugbash-icon.png', () =>
+        icon.setInputFiles({ name: 'icon.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') }));
       assert.equal(latest().appIcon, '/bugbash-icon.png');
       const downloaded = page.waitForEvent('download');
       await page.route('**/bugbash-icon.png', (route) =>
@@ -937,8 +878,8 @@ const fixture = (extra = {}) => ({
       );
       await page.getByRole('button', { name: 'More', exact: true }).click();
       await page.getByRole('menuitem', { name: 'Reset screens…', exact: true }).click();
-      await page.getByRole('button', { name: 'Reset all devices', exact: true }).click();
-      await pause(900);
+      await afterSave(page, p => p.slidesByDevice.watchos[0].id !== 'first', () =>
+        page.getByRole('button', { name: 'Reset all devices', exact: true }).click());
       const state = latest();
       assert.equal(state.appName, 'Keep me');
       assert.equal(state.themeId, 'dark-bold');
@@ -972,8 +913,8 @@ const fixture = (extra = {}) => ({
       const headline = page.locator('main [contenteditable=plaintext-only]').nth(1);
       await headline.click();
       await page.keyboard.press('ControlOrMeta+A');
-      await page.keyboard.press('ControlOrMeta+V');
-      await pause(900);
+      await afterSave(page, p => p.slidesByDevice.watchos[0].headline.en === 'Pasted', () =>
+        page.keyboard.press('ControlOrMeta+V'));
       assert.equal(await headline.evaluate((el) => el.children.length), 0);
       assert.equal(await headline.textContent(), 'Pasted');
       assert.equal(latest.slidesByDevice.watchos[0].headline.en, 'Pasted');
@@ -1070,7 +1011,7 @@ const fixture = (extra = {}) => ({
     });
     await check('failed saves can be retried without another edit; dirty edits warn before leaving', async () => {
       const { page } = await open();
-      await pause(800);
+      await page.getByTitle(/^Project saved/).waitFor();
       let failing = true,
         writes = 0,
         latest;
@@ -1095,29 +1036,10 @@ const fixture = (extra = {}) => ({
       assert.equal(await dirty(), true);
       failing = false;
       await page.getByRole('button', { name: 'Retry save', exact: true }).click();
-      await pause(900);
+      await page.getByTitle(/^Project saved/).waitFor();
       assert.equal(writes, 2);
       assert.equal(latest.appName, 'Unsaved work');
       assert.equal(await dirty(), false);
-      await page.close();
-    });
-    await check('older in-flight save advances the revision for newer queued edits', async () => {
-      const { page } = await open();
-      await pause(800);
-      const headers = [];
-      let count = 0;
-      await page.route('**/api/project', async (route) => {
-        if (route.request().method() !== 'POST') return route.fulfill({ json: { ok: true, state: null } });
-        const n = ++count;
-        headers.push(route.request().headers()['if-match']);
-        if (n === 1) await pause(1600);
-        await route.fulfill({ headers: { etag: `"revision-${n}"` }, json: { ok: true } });
-      });
-      await page.getByRole('textbox', { name: 'App name', exact: true }).fill('older');
-      await pause(800);
-      await page.getByRole('textbox', { name: 'App name', exact: true }).fill('newer');
-      await pause(2200);
-      assert.deepEqual(headers, [undefined, '"revision-1"']);
       await page.close();
     });
     await check(
@@ -1151,8 +1073,7 @@ const fixture = (extra = {}) => ({
             await pause(800);
           }
           const [first, second] = pages;
-          await name(first).fill('Winner');
-          await pause(900);
+          await afterSave(first, p => p.appName === 'Winner', () => name(first).fill('Winner'));
           await name(second).fill('Keep my edits');
           await second.getByText(/Project changed in another tab or on disk/).waitFor();
           assert.equal(await onDisk(), 'Winner');
@@ -1569,8 +1490,9 @@ const fixture = (extra = {}) => ({
         const body = sheet.locator('.overflow-y-auto').first();
         assert.equal(await body.evaluate((el) => el.scrollHeight > el.clientHeight), true);
         const headline = page.getByRole('textbox', { name: 'Headline', exact: true });
-        await headline.fill('Mobile edit');
-        await pause(900);
+        assert.ok(await page.getByRole('button', { name: 'Add screen', exact: true }).isVisible());
+        await afterSave(page, p => p.slidesByDevice.watchos[0].headline.en === 'Mobile edit', () =>
+          headline.fill('Mobile edit'));
         assert.equal(latest().slidesByDevice.watchos[0].headline.en, 'Mobile edit');
         // A tap on the handle puts it away: the canvas takes the room, the controls leave the tab order.
         await handle.click();
@@ -1753,8 +1675,9 @@ const fixture = (extra = {}) => ({
       });
       await page.goto(baseURL);
       await page.getByRole('button', { name: 'Export bundle', exact: true }).waitFor();
-      await page.getByRole('textbox', { name: 'App name', exact: true }).fill('Quota');
-      await pause(1400);
+      await afterSave(page, p => p.appName === 'Quota', () =>
+        page.getByRole('textbox', { name: 'App name', exact: true }).fill('Quota'));
+      await page.getByTitle(/^Project saved/).waitFor();
       assert.equal(latest.appName, 'Quota');
       assert.equal(await page.getByRole('button', { name: 'Retry save', exact: true }).count(), 0);
       assert.equal(await page.getByText("Couldn't load or save project file").count(), 0);

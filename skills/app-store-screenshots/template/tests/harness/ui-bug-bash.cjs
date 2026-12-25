@@ -311,7 +311,7 @@ const fixture = (extra = {}) => ({
       await page.getByRole('button', { name: 'Undo', exact: true }).first().click();
       assert.equal(await page.locator('textarea').first().inputValue(), 'Only');
       await page.getByRole('button', { name: 'Delete screen 1', exact: true }).click();
-      await pause(600);
+      await page.getByText('No screens yet', { exact: true }).waitFor();
       await watchSave(page, deck => deck.length === 1 && deck[0].id !== 'Only', () => page.getByRole('button', { name: 'Add screen', exact: true }).click());
       assert.equal(latest().slidesByDevice.watchos.length, 1);
       assert.notEqual(latest().slidesByDevice.watchos[0].id, 'Only');
@@ -910,8 +910,6 @@ const fixture = (extra = {}) => ({
               (await page.locator('main').innerText()).includes(`${device} ${orientation} ${layout}`),
               'canvas shows the typed copy',
             );
-            await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
-            await page.getByRole('button', { name: 'Fit active screen', exact: true }).click();
           }
         }
         const duo = device.startsWith('duo-');
@@ -1072,8 +1070,7 @@ const fixture = (extra = {}) => ({
       await scroller.evaluate((el) => el.scrollTo({ left: 400, behavior: 'instant' }));
       assert.ok((await scroller.evaluate((el) => el.scrollLeft)) > 100);
       await page.getByRole('button', { name: 'Fit active screen', exact: true }).click();
-      await pause(600);
-      assert.ok((await scroller.evaluate((el) => el.scrollLeft)) < 5);
+      await page.waitForFunction(() => document.querySelector('main .overflow-auto').scrollLeft < 5);
       await page.close();
     });
     await check('keyboard focus on an image exposes its inspector controls', async () => {
@@ -1410,8 +1407,11 @@ const fixture = (extra = {}) => ({
       await page.getByRole('button', { name: /Style Lab/ }).tap();
       const looks = page.getByTestId('style-lab-looks');
       await looks.waitFor();
-      await page.waitForFunction(() => document.querySelectorAll('[data-testid=style-lab-looks] .overflow-x-auto').length >= 3);
-      await pause(1500);
+      await page.waitForFunction(() => {
+        const strips = [...document.querySelectorAll('[data-testid=style-lab-looks] .overflow-x-auto')];
+        return strips.length >= 3 && strips.every(strip => strip.clientWidth > 0 &&
+          (strip.dataset.more === 'true') === (strip.scrollWidth > strip.clientWidth + 1));
+      });
       const rows = await looks.locator('.overflow-x-auto').evaluateAll((strips) =>
         strips.slice(0, 4).map((strip) => {
           const more = strip.dataset.more === 'true';

@@ -48,7 +48,6 @@ describe.skipIf(!existsSync(SKILL) || !existsSync(README))("README manual instal
     expect(run.status, run.stderr).toBe(0);
 
     const installed = join(home, ".claude/skills/app-store-screenshots/SKILL.md");
-    expect(existsSync(installed), `${installed} is missing`).toBe(true);
     expect(readFileSync(installed, "utf8")).toBe(readFileSync(SKILL, "utf8"));
   });
 });

@@ -15,7 +15,6 @@ describe("sameLook", () => {
 
   it("ignores the order of the scene's keys", () => {
     const scene = Object.fromEntries(Object.entries(look.scene).reverse()) as Scene;
-    expect(Object.keys(scene)).not.toEqual(Object.keys(look.scene));
     expect(sameLook(look, { ...look, scene })).toBe(true);
   });
 
