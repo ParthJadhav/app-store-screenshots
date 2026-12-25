@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { PROJECT_SCHEMA_VERSION } from "../../src/lib/constants";
 import { DEFAULT_PROJECT } from "../../src/lib/defaults";
-import { archiveRetiredDecks, normalizeProject, projectValidationError } from "../../src/lib/project-schema";
-import type { ProjectState } from "../../src/lib/types";
+import { withLocale, withoutLocale } from "../../src/lib/deck";
+import { archiveRetiredDecks, normalizeProject, openProject, projectValidationError, withoutStarterDecks } from "../../src/lib/project-schema";
+import type { Device, ProjectState, Slide } from "../../src/lib/types";
 
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
@@ -195,5 +196,87 @@ describe("archiveRetiredDecks", () => {
   it("returns projects without retired decks untouched", () => {
     const project = { slidesByDevice: { iphone: [] } };
     expect(archiveRetiredDecks(project)).toBe(project);
+  });
+});
+
+describe("openProject", () => {
+  const full = clone(DEFAULT_PROJECT);
+  const only = (...devices: Device[]) => ({ ...full, slidesByDevice: Object.fromEntries(devices.map((device) => [device, full.slidesByDevice[device]])) as ProjectState["slidesByDevice"] });
+
+  it.each([
+    ["one deck", only("iphone")],
+    ["some untouched starter decks", only("iphone", "mac", "ipad")],
+    ["every starter deck", full],
+    ["no deck for the open device", only("mac")],
+  ])("has nothing to write back for a current file with %s", (_name, file) => {
+    const { state, upgrade } = openProject(clone(file));
+    expect(upgrade).toBeNull();
+    expect(Object.keys(state.slidesByDevice)).toHaveLength(18);
+  });
+
+  it("upgrades an older file with the decks it had, no more and no fewer", () => {
+    const { upgrade } = openProject({ ...only("iphone", "mac"), schemaVersion: 2 });
+    expect(clone(upgrade)).toEqual(only("iphone", "mac"));
+  });
+});
+
+describe("withoutStarterDecks", () => {
+  const save = (state: ProjectState) => clone(withoutStarterDecks(state));
+  const decks = (state: ProjectState) => Object.keys(state.slidesByDevice);
+  const withDeck = (device: Device, slides: Slide[], state = DEFAULT_PROJECT): ProjectState => ({ ...state, slidesByDevice: { ...state.slidesByDevice, [device]: slides } });
+
+  it("saves only the open deck of an untouched project, and changes nothing in memory", () => {
+    const state = clone(DEFAULT_PROJECT);
+    expect(decks(save(state))).toEqual(["iphone"]);
+    expect(decks(save({ ...state, device: "mac" }))).toEqual(["mac"]);
+    expect(state).toEqual(clone(DEFAULT_PROJECT));
+  });
+
+  it("leaves out a starter deck saved under an earlier session's screen ids", () => {
+    const mac = DEFAULT_PROJECT.slidesByDevice.mac.map((slide, index) => ({ ...slide, id: `earlier-${index}` }));
+    expect(decks(save(withDeck("mac", mac)))).toEqual(["iphone"]);
+  });
+
+  const [first, ...rest] = DEFAULT_PROJECT.slidesByDevice.mac;
+  const box = { x: 1, y: 2, width: 3, height: 4 };
+  it.each<[string, Slide[]]>([
+    ["emptied on purpose", []],
+    ["with a screen removed", rest],
+    ["in another order", [...rest, first]],
+    ["with new copy", [{ ...first, headline: { en: "Ours" } }, ...rest]],
+    ["with cleared copy", [{ ...first, headline: {} }, ...rest]],
+    ["with a translation", [{ ...first, headline: { ...first.headline, id: "Milik kami" } }, ...rest]],
+    ["with its copy filed under another language", [{ ...first, headline: { de: first.headline.en } }, ...rest]],
+    ["with another layout", [{ ...first, layout: "device-top" }, ...rest]],
+    ["with a screenshot", [{ ...first, screenshot: "/a.png" }, ...rest]],
+    ["with a colour", [{ ...first, backgroundColor: "#112233" }, ...rest]],
+    ["with a moved element", [{ ...first, transforms: { device: box } }, ...rest]],
+    ["with a text element", [{ ...first, textElements: [{ id: "t", text: { en: "New" }, transform: box }] }, ...rest]],
+    ["with an image element", [{ ...first, imageElements: [{ id: "i", src: "/a.png", transform: box }] }, ...rest]],
+    ["with a setting this editor doesn't know", [{ ...first, later: 1 } as Slide, ...rest]],
+  ])("a deck %s survives a save and reload", (_name, mac) => {
+    const saved = save(withDeck("mac", mac));
+    expect(decks(saved)).toEqual(["iphone", "mac"]);
+    expect(clone(openProject(saved).state.slidesByDevice.mac)).toEqual(clone(mac));
+  });
+
+  it("keeps unknown decks and archived ones", () => {
+    const state = { ...withDeck("fridge" as Device, []), archivedDecks: { "harmony-phone": [{ id: "h" }] } };
+    expect(save(state)).toMatchObject({ slidesByDevice: { fridge: [] }, archivedDecks: state.archivedDecks });
+  });
+
+  it("never changes the language of a project's placeholder copy", () => {
+    const reload = (state: ProjectState) => {
+      const back = openProject(save(state)).state;
+      const copy = ({ slidesByDevice }: ProjectState) => Object.fromEntries(Object.entries(slidesByDevice).map(([device, slides]) => [device, slides.map((slide) => [slide.label, slide.headline])]));
+      expect(copy(back)).toEqual(copy(state));
+      return decks(save(state));
+    };
+    // English swapped for German: loading writes starter copy in German, so those decks can go.
+    const german = withoutLocale(withLocale(DEFAULT_PROJECT, "de"), "en");
+    expect(reload(german)).toEqual(["iphone"]);
+    // Loading would write it in another language than these projects have it in, so those decks stay.
+    expect(reload({ ...DEFAULT_PROJECT, locales: ["de"], locale: "de" })).toHaveLength(18);
+    expect(reload(withLocale(german, "en"))).toHaveLength(18);
   });
 });

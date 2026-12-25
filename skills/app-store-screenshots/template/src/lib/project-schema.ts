@@ -14,8 +14,8 @@ import { coerceLocalized, isLocaleCode } from "./locale";
 import { cleanCallout, cleanLook, cleanScene } from "./scene";
 import { cleanTypography } from "./typography";
 import { cleanImportedFont } from "./uploaded-assets";
-import type { ElementTransform, ImageElement, ImportedFont, Look, ProjectState, ScreenshotFontId, Slide, TextElement } from "./types";
-import { isRecord as record } from "./utils";
+import type { Device, ElementTransform, ImageElement, ImportedFont, Look, ProjectState, ScreenshotFontId, Slide, TextElement } from "./types";
+import { isRecord as record, sameJson } from "./utils";
 
 // --- Validation -------------------------------------------------------------
 // Each schema carries the exact sentence the API answers with (and the editor
@@ -329,4 +329,36 @@ export function normalizeProject(input: Partial<ProjectState>): ProjectState {
     merged.locale = merged.locales[0];
   }
   return merged;
+}
+
+function withDecks(state: ProjectState, keep: (device: string) => boolean): ProjectState {
+  const decks = Object.entries(state.slidesByDevice).filter(([device]) => keep(device));
+  return { ...state, slidesByDevice: Object.fromEntries(decks) as ProjectState["slidesByDevice"] };
+}
+
+/**
+ * A project file as the editor opens it. `upgrade` is what to write back when
+ * reading changed something (an older format, a repaired value), or null when
+ * the file is current. A deck the file leaves out is not a change, and the
+ * decks it holds stay in it: nobody has edited anything yet.
+ */
+export function openProject(file: Partial<ProjectState>): { state: ProjectState; upgrade: ProjectState | null } {
+  const state = normalizeProject(file);
+  const held = withDecks(state, (device) => Object.hasOwn(file.slidesByDevice!, device));
+  return { state, upgrade: sameJson(held, file) ? null : held };
+}
+
+/**
+ * The project as it is saved: without the starter decks nobody has touched,
+ * except the open one. Only a deck that loading would bring back exactly as it
+ * is, language included, is left out. Its screen ids don't count: starter
+ * screens get new ones every session.
+ */
+export function withoutStarterDecks(state: ProjectState): ProjectState {
+  const starters = starterDecks(state.locales);
+  const content = (slides?: Slide[]) => slides?.map((slide) => ({ ...slide, id: undefined }));
+  return withDecks(
+    state,
+    (device) => device === state.device || !sameJson(content(state.slidesByDevice[device as Device]), content(starters[device as Device])),
+  );
 }

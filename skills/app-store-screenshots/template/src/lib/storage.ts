@@ -3,9 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { STORAGE_KEY } from "./constants";
 import { historyStep, sameGroup, type HistoryEntry, type ScreenTarget } from "./history";
 import { DEFAULT_PROJECT, starterDecks, starterSlides } from "./defaults";
-import { normalizeProject } from "./project-schema";
+import { normalizeProject, openProject, withoutStarterDecks } from "./project-schema";
 import type { Device, ProjectState } from "./types";
-import { sameJson } from "./utils";
 
 const HISTORY_LIMIT = 50;
 // Coalesce rapid edits (typing, slider drags) into a single undo step.
@@ -27,12 +26,9 @@ function loadFromLocalStorage(): ProjectState | null {
   }
 }
 
-/**
- * `current` is false when the file is missing or reading it changed something
- * (an older format, a retired deck, a repaired value), so it should be written back.
- */
+/** `upgrade` is what to write back if the file isn't current: see openProject(). */
 async function loadFromFile(): Promise<
-  { ok: true; state: ProjectState | null; revision: string | null; current: boolean } | { ok: false; error: string }
+  { ok: true; state: ProjectState | null; revision: string | null; upgrade: ProjectState | null } | { ok: false; error: string }
 > {
   if (typeof window === "undefined") return { ok: false, error: "Window is not available" };
   try {
@@ -40,9 +36,8 @@ async function loadFromFile(): Promise<
     const json = (await resp.json()) as { ok: boolean; state: Partial<ProjectState> | null; error?: string };
     if (!resp.ok || !json.ok) return { ok: false, error: json.error || `HTTP ${resp.status}` };
     const revision = resp.headers.get("etag");
-    if (!json.state) return { ok: true, state: null, revision, current: false };
-    const state = normalizeProject(json.state);
-    return { ok: true, state, revision, current: sameJson(state, json.state) };
+    if (!json.state) return { ok: true, state: null, revision, upgrade: null };
+    return { ok: true, revision, ...openProject(json.state) };
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : "Project file could not be loaded" };
   }
@@ -111,6 +106,8 @@ export function useProject(revealScreen: (device: Device, id: string | null) => 
   const pendingSave = useRef(false);
   // A state that came straight from disk: it is already saved.
   const fromDisk = useRef<ProjectState | null>(null);
+  // The opened project and what its file becomes when only its format is old.
+  const opened = useRef<{ state: ProjectState; upgrade: ProjectState } | null>(null);
   const [conflict, setConflict] = useState(false);
   const [diskLoads, setDiskLoads] = useState(0);
 
@@ -152,7 +149,8 @@ export function useProject(revealScreen: (device: Device, id: string | null) => 
         if (fromFile.state) {
           // Nothing to write when the file already holds exactly this: opening
           // the editor then leaves the file, and its git status, untouched.
-          if (fromFile.current) fromDisk.current = fromFile.state;
+          if (fromFile.upgrade) opened.current = { state: fromFile.state, upgrade: fromFile.upgrade };
+          else fromDisk.current = fromFile.state;
           commit(fromFile.state);
         } else {
           commit(DEFAULT_PROJECT);
@@ -229,7 +227,8 @@ export function useProject(revealScreen: (device: Device, id: string | null) => 
       // Serialize requests so a slow older write cannot overwrite a newer edit.
       saveQueue.current = saveQueue.current.then(async () => {
         if (revision !== saveRevision.current) return;
-        const fileResult = await saveToFile(state, fileRevision.current);
+        const contents = state === opened.current?.state ? opened.current.upgrade : withoutStarterDecks(state);
+        const fileResult = await saveToFile(contents, fileRevision.current);
         // Advance even if another edit arrived while this request was in flight.
         if (fileResult.ok) fileRevision.current = fileResult.revision;
         if (revision !== saveRevision.current) return;
