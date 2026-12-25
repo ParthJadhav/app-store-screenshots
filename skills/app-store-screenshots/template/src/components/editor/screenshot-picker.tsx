@@ -1,9 +1,11 @@
 "use client";
 import * as React from "react";
 import { Image as ImageIcon, Upload, X } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { didFail, img, readAsDataUrl, setImage } from "@/lib/image-cache";
 import { resolveScreenshot } from "@/lib/locale";
+import { uploadImage } from "@/lib/upload-image";
 import { UPLOADED_ASSETS, UPLOAD_ERRORS } from "@/lib/uploaded-assets";
 
 type Props = {
@@ -14,28 +16,6 @@ type Props = {
 };
 
 const { types, maxBytes, maxPixels } = UPLOADED_ASSETS.image;
-class UploadRejectedError extends Error {}
-
-async function uploadDataUrl(dataUrl: string): Promise<string | null> {
-  try {
-    const resp = await fetch("/api/upload", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ dataUrl }),
-      signal: AbortSignal.timeout(15000),
-    });
-    if (resp.status >= 400 && resp.status < 500 && resp.status !== 404) {
-      const error = await resp.json().catch(() => ({}));
-      throw new UploadRejectedError(error.error || "Image upload was rejected");
-    }
-    if (!resp.ok) return null;
-    const json = (await resp.json()) as { ok: boolean; path?: string };
-    return json.ok && json.path ? json.path : null;
-  } catch (error) {
-    if (error instanceof UploadRejectedError) throw error;
-    return null;
-  }
-}
 
 // Clipboard and picker imports use the same limits, validation and disk fallback.
 export async function importImage(file: File, current: () => boolean, onSaving?: () => void) {
@@ -50,9 +30,10 @@ export async function importImage(file: File, current: () => boolean, onSaving?:
   if (!w || !h || w * h > maxPixels) throw new Error(UPLOAD_ERRORS.imageCorrupt);
   if (!current()) return;
   onSaving?.();
-  // Static exports have no upload endpoint. Keep the image inline in that case.
-  const src = await uploadDataUrl(dataUrl) ?? dataUrl;
-  if (!current()) return;
+  const src = await uploadImage(dataUrl, current, () => {
+    toast("Can't reach the editor's server", { id: "upload-retry", description: "Still trying to save the image. You can keep working." });
+  });
+  if (!src || !current()) return;
   setImage(src, dataUrl, { w, h });
   return { src, w, h };
 }

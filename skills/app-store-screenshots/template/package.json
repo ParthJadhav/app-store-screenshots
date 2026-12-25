@@ -1,6 +1,6 @@
 {
   "name": "app-store-screenshots",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "engines": {
     "node": ">=20.9.0"
