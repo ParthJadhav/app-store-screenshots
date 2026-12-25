@@ -60,7 +60,9 @@ const fixture = (extra = {}) => ({
     await page.getByRole('button', { name: 'Export bundle', exact: true }).waitFor();
     return { page, latest: () => latest };
   }
+  const selected = require('./check-shard.cjs')(process.env.BUG_BASH_SHARD);
   async function check(name, run) {
+    if (!selected()) return;
     if (process.env.BUG_BASH_FILTER && !name.includes(process.env.BUG_BASH_FILTER)) return;
     try {
       await run();
@@ -857,25 +859,25 @@ const fixture = (extra = {}) => ({
       assert.ok(box.height <= 24, JSON.stringify(box));
       await desktop.page.close();
     });
-    await check('all devices and layouts render and remain editable in both tablet orientations', async () => {
-      const devices = [
-        'iphone',
-        'ipad',
-        'duo-outer',
-        'duo-inner',
-        'tvos',
-        'visionos',
-        'watchos',
-        'carplay',
-        'mac',
-        'android',
-        'android-7',
-        'android-10',
-        'feature-graphic',
-        'creative-universal',
-      ];
-      const layouts = ['Hero', 'Device bottom', 'Device top', 'Two devices', 'No device', 'Split (landscape)'];
-      for (const device of devices) {
+    const devices = [
+      'iphone',
+      'ipad',
+      'duo-outer',
+      'duo-inner',
+      'tvos',
+      'visionos',
+      'watchos',
+      'carplay',
+      'mac',
+      'android',
+      'android-7',
+      'android-10',
+      'feature-graphic',
+      'creative-universal',
+    ];
+    const layouts = ['Hero', 'Device bottom', 'Device top', 'Two devices', 'No device', 'Split (landscape)'];
+    for (const device of devices) {
+      await check(`all devices and layouts render and remain editable in both tablet orientations: ${device}`, async () => {
         const { page, latest } = await open(
           fixture({
             device,
@@ -920,8 +922,8 @@ const fixture = (extra = {}) => ({
         assert.ok(latest().slidesByDevice[saved][0].headline.en.includes(device));
         if (duo) assert.ok(latest().slidesByDevice[device][0].headline.en.includes(`${device} portrait`));
         await page.close();
-      }
-    });
+      });
+    }
     await check('hand pan moves only the viewport and leaves Space available to controls', async () => {
       const { page, latest } = await open();
       const scroller = page.locator('main .overflow-auto');

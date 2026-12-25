@@ -6,7 +6,8 @@ import path from 'node:path';
 import { writeFile, mkdir } from 'node:fs/promises';
 const run = promisify(execFile);
 for (const script of ['api-bug-bash', 'ui-bug-bash', 'bug-bash']) {
-  test(`shipped ${script} regression groups`, { timeout: 900_000 }, async ({ app }) => {
+  const tags = script === 'api-bug-bash' ? [] : ['browser-harness'];
+  test(`shipped ${script} regression groups`, { tags, timeout: 900_000 }, async ({ app }) => {
     const log = path.resolve('.e2e/logs', `${script}.log`);
     await mkdir(path.dirname(log), { recursive: true });
     const artifacts = path.resolve('.e2e/artifacts', script);
