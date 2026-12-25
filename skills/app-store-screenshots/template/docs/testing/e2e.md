@@ -66,7 +66,7 @@ bun run test:e2e --tag ui-bug-bash
 bun run test:e2e --tag bug-bash
 ```
 
-Each Chrome job uploads its own report and artifacts on success or failure. A newer push to the same branch cancels the run in progress. Dependencies install with the frozen Bun lockfile.
+Each Chrome job uploads its own report and artifacts on success or failure. In scaffolded projects, passing jobs omit exported downloads (`results/**/downloads/`). The skill repository uploads them on every run. A newer push to the same branch cancels the run in progress. Dependencies install with the frozen Bun lockfile.
 
 ## Flow matrix
 

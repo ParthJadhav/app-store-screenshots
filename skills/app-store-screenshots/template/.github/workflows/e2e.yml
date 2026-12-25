@@ -56,7 +56,10 @@ jobs:
         if: always()
         with:
           name: editor-e2e-${{ matrix.mode }}-${{ matrix.suite.name }}
-          path: .e2e/
+          # A passing job leaves out the exported ZIPs, about 95% of the upload.
+          path: |
+            .e2e/
+            ${{ job.status == 'success' && '!.e2e/results/**/downloads/**' || '' }}
           include-hidden-files: true
           retention-days: 7
   browsers:

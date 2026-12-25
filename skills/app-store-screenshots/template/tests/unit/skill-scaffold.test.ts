@@ -123,6 +123,30 @@ describe.skipIf(!existsSync(SKILL_FILE))("SKILL.md copy commands", () => {
     });
   });
 
+  describe("probe for an existing project", () => {
+    const probe = () => {
+      const block = readFileSync(SKILL_FILE, "utf8").match(/Run lightweight probes:\s+```bash\n([\s\S]*?)\n```/)?.[1] ?? "";
+      return spawnSync("bash", ["-c", block], { cwd: project, encoding: "utf8" }).stdout;
+    };
+
+    it("names the canvas markers of a current project", () => {
+      write(project, { "src/components/editor/slide-canvas.tsx": "export function DeckCanvas() {}\nuse(DeckCanvas);" });
+      expect(probe().match(/^.*:DeckCanvas$/gm)).toEqual(["src/components/editor/slide-canvas.tsx:DeckCanvas"]);
+    });
+
+    it("shows an older generator's lines and no canvas markers", () => {
+      write(project, {
+        "src/app/page.tsx": 'import { toPng } from "html-to-image";\nconst PHONE_SCREEN = {};',
+        "src/components/editor/screenshot-editor.tsx": 'import { toPng } from "html-to-image";',
+        "app/node_modules/html-to-image/index.js": "toPng",
+      });
+      const output = probe();
+      expect(output).toContain('src/app/page.tsx:1:import { toPng } from "html-to-image";\nsrc/app/page.tsx:2:const PHONE_SCREEN = {};');
+      expect(output).toContain("src/components/editor/screenshot-editor.tsx\n");
+      expect(output).not.toMatch(/DeckCanvas|connectedCanvas|node_modules/);
+    });
+  });
+
   describe("current project", () => {
     const TEMPLATE_PACKAGE = fileURLToPath(new URL("../../package.json", import.meta.url));
     const template = (added: Record<string, string>) => write(path.join(skillDir, "template"), added);
