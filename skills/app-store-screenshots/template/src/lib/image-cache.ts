@@ -17,7 +17,19 @@ const pending = new Map<string, Promise<boolean>>();
 let version = 0;
 const listeners = new Set<() => void>();
 
+// A retake can replace hundreds of captures at once. Publish the latest
+// results together, at most two 60 Hz frames apart while reads are pending.
+// The last read and direct edits always publish immediately.
+let repaint: ReturnType<typeof setTimeout> | undefined;
+
+function imageLoaded() {
+  if (!pending.size) changed();
+  else repaint ??= setTimeout(changed, 32);
+}
+
 function changed() {
+  clearTimeout(repaint);
+  repaint = undefined;
   version += 1;
   for (const listener of listeners) listener();
 }
@@ -79,11 +91,13 @@ function load(path: string, cacheMode?: RequestCache): Promise<boolean> {
       cache.set(path, loaded.data);
       sizes.set(path, { w: loaded.w, h: loaded.h });
       failed.delete(path);
-      changed();
+      imageLoaded();
     } else if (!loaded && !cache.has(path) && !failed.has(path)) {
       failed.add(path);
-      changed();
+      imageLoaded();
     }
+    // Even an unchanged last response can finish a batch of replacements.
+    if (!pending.size && repaint !== undefined) changed();
     return !!loaded;
   });
   pending.set(path, task);
