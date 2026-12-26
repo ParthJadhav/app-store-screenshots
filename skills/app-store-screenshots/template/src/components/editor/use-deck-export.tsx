@@ -6,6 +6,7 @@ import { screenshotFontFamily, themeById } from "@/lib/constants";
 import { DEVICES, canvasSize } from "@/lib/devices";
 import { deckAssetPaths, screenshotIssues } from "@/lib/export-assets";
 import { bundleName, exportCount, exportFolder, exportPlan, screenFileName, type DeckExport, type ExportScope } from "@/lib/export-plan";
+import { bundleZip } from "@/lib/export-zip";
 import { didFail, preloadImages, refreshImages } from "@/lib/image-cache";
 import type { ProjectState } from "@/lib/types";
 import { downloadBlob } from "@/lib/utils";
@@ -274,12 +275,7 @@ async function bundle(
       downloadBlob(new Blob([written[0].data as BlobPart], { type: "image/png" }), `${name}.png`);
     } else {
       ui.setProgress({ label: "Bundling PNGs…" });
-      // Stop reading further chunks if cancelled, even if the stream
-      // only starts after the user has already returned to the editor.
-      const stream = zip.generateInternalStream({ type: "blob" });
-      const blob = await wait(stream.accumulate(() => {
-        if (signal.aborted) stream.pause();
-      }));
+      const blob = await wait(bundleZip(zip, signal));
       downloadBlob(blob, `${name}.zip`);
     }
   } catch (e) {
