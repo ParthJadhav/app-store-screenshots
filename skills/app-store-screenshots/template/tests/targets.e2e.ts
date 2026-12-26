@@ -186,7 +186,18 @@ test('a tablet keeps its orientation while other devices are open', { timeout: 2
   });
 });
 
-test('legacy v2 projects gain the new decks without changing existing ones', async ({ app, browser, screen }) => {
+const NEW_DECKS: Record<string, [string, string]> = {
+  'visionos': ['Apple Vision Pro', 'A wider\nperspective.'],
+  'duo-outer': ['iPhone Duo outer', 'Everything,\none hand.'],
+  'duo-outer-landscape': ['iPhone Duo outer', 'Made for the wide view.'],
+  'duo-inner': ['iPhone Duo inner', 'Room for\nthe whole view.'],
+  'duo-inner-landscape': ['iPhone Duo inner', 'Lead with the two-pane view.'],
+  'creative-universal': ['Creative: universal', 'Your app,\nat a glance.'],
+  'creative-header': ['Creative: header', 'Your app,\nat a glance.'],
+  'creative-search': ['Creative: search', 'Your app,\nat a glance.'],
+};
+
+test('legacy v2 projects show the new decks and save only the ones in use', async ({ app, browser, screen }) => {
   const legacy: State = { ...project('iphone', { iphone: [slide('Legacy', 'hero', { transforms: { caption: { x: 10, y: 20, width: 900, height: 400 } } })] }), schemaVersion: 2 };
   const store = await mock(browser, legacy);
   await app.open('/');
@@ -196,7 +207,31 @@ test('legacy v2 projects gain the new decks without changing existing ones', asy
     await expect(store.state.schemaVersion).toBe(3);
     const [kept] = store.state.slidesByDevice.iphone;
     await expect([kept.id, kept.layout, kept.headline, kept.transforms]).toEqual(['Legacy', 'hero', { en: 'Legacy' }, legacy.slidesByDevice.iphone[0].transforms]);
-    for (const device of Object.keys(EXACT)) await expect(store.state.slidesByDevice[device].length).toBeGreaterThan(0);
+    await expect(Object.keys(store.state.slidesByDevice)).toEqual(['iphone']);
+  });
+  // Every new deck opens with its starter screens; the file holds the one that is open, then lets it go again.
+  const headline = screen.getByRole('textbox', 'Headline');
+  for (const [device, [name, copy]] of Object.entries(NEW_DECKS)) {
+    await screen.getByRole('combobox', 'Device', { exact: true }).tap();
+    await screen.getByRole('option', name, { exact: true }).tap();
+    if (device.startsWith('duo-')) {
+      await screen.getByRole('combobox', 'Orientation', { exact: true }).tap();
+      await screen.getByRole('option', device.endsWith('-landscape') ? 'Landscape' : 'Portrait', { exact: true }).tap();
+    }
+    await expect(headline).toHaveValue(copy);
+    await eventually(async () => {
+      await expect(Object.keys(store.state.slidesByDevice).sort()).toEqual([device, 'iphone'].sort());
+    });
+  }
+  // An edited one stays.
+  await headline.fill('Ours');
+  await screen.getByRole('combobox', 'Device', { exact: true }).tap();
+  await screen.getByRole('option', 'iPhone', { exact: true }).tap();
+  await expect(headline).toHaveValue('Legacy');
+  await eventually(async () => {
+    await expect(store.state.device).toBe('iphone');
+    await expect(Object.keys(store.state.slidesByDevice).sort()).toEqual(['creative-search', 'iphone']);
+    await expect(store.state.slidesByDevice['creative-search'][0].headline).toEqual({ en: 'Ours' });
   });
 });
 

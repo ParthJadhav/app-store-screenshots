@@ -566,7 +566,7 @@ If the user provided headlines, edit `app-store-screenshots.json` to set:
 - `themeId` (one of `"clean-light" | "dark-bold" | "warm-editorial" | "ocean-fresh" | "bloom-roast"`, a named style slug such as `"swiss-grid-bold"` when the user picked that style, or add a matching entry to `THEMES` in `src/lib/constants.ts`). Themes may set `accentAlt` for the label color on inverted slides.
 - `appIcon` — public path of the app icon (e.g. `"/app-icon.png"` after copying it to `public/app-icon.png`). The Play Store feature graphic shows it; blank uses the app's initial. The icon can also be picked in the feature-graphic inspector.
 - `connectedCanvas` (`true` for new connected decks; migrated legacy decks should stay `false` until the user opts in)
-- Starter slides per device with the user's `label` + `headline` + screenshot paths
+- `slidesByDevice`: starter slides per device with the user's `label` + `headline` + screenshot paths. Its keys are `iphone`, `ipad`, `duo-outer`, `duo-outer-landscape`, `duo-inner`, `duo-inner-landscape`, `tvos`, `visionos`, `watchos`, `carplay`, `mac`, `android`, `android-7`, `android-10`, `feature-graphic`, `creative-universal`, `creative-header` and `creative-search`. The editor shows its own starter deck for a key the file lacks, and saves that deck only once it is edited or open.
 - Optional `scene` for the whole project: `{ backdrop: "gradient"|"solid"|"aurora"|"spotlight"|"grid"|"dots"|"lines", span: boolean, decoration: "blobs"|"rings"|"sparkles"|"none", shadow: 0–100, glow: 0–100, tilt: -30–30, headlineWeight: 300–900, headlineCase: "as-typed"|"upper", captionAlign: "auto"|"left"|"center" }`. Omit it for the classic gradient + blobs look. Pick values that match the chosen style (e.g. `spotlight` + glow for dark pro styles, `lines` + left-aligned serif for editorial); the user can refine it in the editor's **Scene** popover or compare whole looks in **Style Lab**.
 - Built-in layers that still follow the layout may have a per-slide `layoutZ` map from `caption`, `device`, `deviceSecondary` or `callout` to a numeric stacking order. A saved transform's `zIndex` takes precedence.
 - Optional per-slide `callout: { focusX: 0–1, focusY: 0–1, zoom: 1.5–5, shape: "circle"|"rounded" }` to magnify one detail of the primary screenshot. It sits over the device's upper right unless `transforms.callout` places it.
@@ -913,7 +913,7 @@ The current editor saves `schemaVersion: 3` (v3 adds the iPhone Duo and creative
 
 1. Converts legacy string copy to localized `{ "en": "..." }` objects.
 2. Sanitizes existing element transforms.
-3. Preserves every existing slide/screen and device deck.
+3. Preserves every existing slide/screen and device deck. Decks the file lacks, such as those new in v3, are added in the editor only; the file gets one once it is edited or open.
 4. Keeps pre-v2 decks in isolated-screen mode by setting `connectedCanvas: false`, so already-clipped phones or captions do not suddenly appear in neighboring exports.
 5. Lets the user opt into connected crops with the toolbar's Connected/Isolated control when they are ready to use cross-screen placement.
 6. Saves the upgraded state back to `app-store-screenshots.json` and `localStorage` only after the file endpoint has loaded successfully, so stale browser cache cannot overwrite the canonical project file during dev-server restarts.
