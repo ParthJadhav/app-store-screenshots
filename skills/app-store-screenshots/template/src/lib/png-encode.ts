@@ -7,7 +7,7 @@ import { encodeRgbPixels } from "./png-rgb";
 
 type Job = {
   worker: Worker;
-  pixels: Uint8ClampedArray;
+  ctx: CanvasRenderingContext2D;
   width: number;
   height: number;
   resolve: (png: Uint8Array) => void;
@@ -22,7 +22,14 @@ let nextId = 0;
 const jobs = new Map<number, Job>();
 
 function encodeInline(job: Job) {
-  encodeRgbPixels(job.pixels, job.width, job.height).then(job.resolve, job.reject);
+  // Export canvases are private and never redrawn once encoding starts.
+  // Only read a second time if the worker failed after taking the buffer.
+  try {
+    const pixels = job.ctx.getImageData(0, 0, job.width, job.height).data;
+    encodeRgbPixels(pixels, job.width, job.height).then(job.resolve, job.reject);
+  } catch (error) {
+    job.reject(error);
+  }
 }
 
 function retireWorker(worker: Worker) {
@@ -75,7 +82,7 @@ export function encodeCanvasPng(canvas: HTMLCanvasElement, signal?: AbortSignal)
   const worker = available[nextWorker++ % available.length];
   return new Promise((resolve, reject) => {
     const timeout = setTimeout(() => retireWorker(worker), 15000);
-    // On cancellation drop the full-resolution fallback buffer immediately.
+    // On cancellation release the fallback canvas immediately.
     // A late response is ignored, and a silent worker won't retry this job inline.
     const release = () => {
       clearTimeout(timeout);
@@ -86,10 +93,9 @@ export function encodeCanvasPng(canvas: HTMLCanvasElement, signal?: AbortSignal)
       release();
       reject(signal?.reason);
     };
-    jobs.set(id, { worker, pixels, width, height, resolve, reject, release });
+    jobs.set(id, { worker, ctx, width, height, resolve, reject, release });
     signal?.addEventListener("abort", onAbort, { once: true });
-    // Copied, not transferred: the pixels stay here for the inline fallback.
-    try { worker.postMessage({ id, pixels, width, height }); }
+    try { worker.postMessage({ id, pixels, width, height }, [pixels.buffer]); }
     catch { retireWorker(worker); }
   });
 }
