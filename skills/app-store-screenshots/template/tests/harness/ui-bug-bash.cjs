@@ -1673,6 +1673,118 @@ const fixture = (extra = {}) => ({
       assert.ok(await page.getByRole('button', { name: 'Import screenshots', exact: true }).isEnabled());
       await page.close();
     });
+    // A capture written inline is sent again with every later save, so a failed upload must never become one.
+    const capture = async (name = 'capture.png') => ({
+      name, mimeType: 'image/png',
+      buffer: await require('sharp')({ create: { width: 90, height: 120, channels: 3, background: 'red' } }).png().toBuffer(),
+    });
+    const heroes = () => fixture({ slidesByDevice: { watchos: [slide('First', { layout: 'hero', screenshot: '/mockup.png' }), slide('Second'), slide('Third')] } });
+    const watchWrites = (page) => {
+      const writes = [];
+      page.on('request', (request) => {
+        if (request.method() === 'POST' && request.url().endsWith('/api/project')) writes.push(request.postData());
+      });
+      return writes;
+    };
+    await check('a capture that cannot be stored keeps the last one and says why; only a missing endpoint inlines', async () => {
+      const { page, latest } = await open(heroes(), undefined, {
+        // Every time limit passes 10 times faster.
+        init: () => {
+          const timeout = AbortSignal.timeout.bind(AbortSignal);
+          AbortSignal.timeout = (ms) => timeout(ms / 10);
+        },
+      });
+      const writes = watchWrites(page);
+      const input = page.locator('aside').last().locator('input[type=file]').first();
+      const replies = [
+        [(route) => route.fulfill({ status: 500, json: { ok: false, error: 'ENOSPC' } }), "The server couldn't save the image (ENOSPC)"],
+        [(route) => route.fulfill({ status: 400, json: { ok: false, error: 'Unsupported data URL' } }), 'Unsupported data URL'],
+        [() => {}, "The upload took too long, so the image wasn't saved. Check your connection and try again."],
+      ];
+      for (const [reply, message] of replies) {
+        await page.route('**/api/upload', reply);
+        await input.setInputFiles(await capture());
+        await page.getByText(message, { exact: true }).waitFor();
+        await page.unroute('**/api/upload');
+      }
+      await watchSave(page, deck => deck[0].headline.en === 'Edited', () => page.getByRole('textbox', { name: 'Headline', exact: true }).fill('Edited'));
+      assert.equal(latest().slidesByDevice.watchos[0].screenshot, '/mockup.png');
+      assert.ok(writes.every((write) => !write.includes('data:image')));
+      await page.route('**/api/upload', (route) => route.fulfill({ status: 404, body: 'Not found' }));
+      await watchSave(page, deck => deck[0].screenshot.startsWith('data:image/png;base64,'), async () => input.setInputFiles(await capture()));
+      await page.close();
+    });
+    await check('a capture picked offline is stored once the connection is back, without holding up edits', async () => {
+      const { page, latest } = await open(heroes());
+      const writes = watchWrites(page);
+      await page.context().setOffline(true);
+      await page.locator('aside').last().locator('input[type=file]').first().setInputFiles(await capture());
+      await page.getByText("Can't reach the editor's server", { exact: true }).waitFor();
+      await page.getByRole('textbox', { name: 'Headline', exact: true }).fill('Typed offline');
+      await watchSave(page, deck => deck[0].screenshot.startsWith('/screenshots/uploaded/'), () => page.context().setOffline(false));
+      assert.equal(latest().slidesByDevice.watchos[0].headline.en, 'Typed offline');
+      assert.ok(writes.every((write) => !write.includes('data:image')));
+      await page.close();
+    });
+    await check('import screens keeps what was stored when the connection never returns', async () => {
+      const { page, latest } = await open(undefined, undefined, { clock: true });
+      let uploads = 0;
+      await page.route('**/api/upload', (route) => ++uploads === 1 ? route.continue() : route.abort('internetdisconnected'));
+      const files = await Promise.all(['a.png', 'b.png', 'c.png'].map(capture));
+      await page.locator('input[type=file][multiple]').setInputFiles(files);
+      await page.getByText("Can't reach the editor's server", { exact: true }).waitFor();
+      const summary = page.getByText('Added 1 screen · skipped 2', { exact: true });
+      await watchSave(page, deck => deck.length === 4, async () => {
+        // Each retry fails in real time, so the clock moves one wait at a time.
+        for (let i = 0; i < 20 && !(await summary.isVisible()); i++) {
+          await page.clock.runFor(15_000);
+          await pause(100);
+        }
+      });
+      await page.getByText(/^b\.png — The editor's server can't be reached.* · c\.png$/).waitFor();
+      assert.ok(uploads > 2 && uploads <= 9, 'the first file, then one file and at most seven retries');
+      assert.ok(latest().slidesByDevice.watchos[3].screenshot.startsWith('/screenshots/uploaded/'));
+      await page.close();
+    });
+    await check('cancelling an import or leaving the screen ends an upload that is retrying', async () => {
+      const { page, latest } = await open(undefined, undefined, { clock: true });
+      let online = false;
+      let uploads = 0;
+      await page.route('**/api/upload', (route) => (uploads++, online ? route.continue() : route.abort('internetdisconnected')));
+      const lost = page.getByText("Can't reach the editor's server", { exact: true });
+      const importer = page.locator('input[type=file][multiple]');
+      const files = await Promise.all(['a.png', 'b.png'].map(capture));
+      await importer.setInputFiles(files);
+      await lost.waitFor();
+      await page.getByRole('button', { name: 'Cancel import', exact: true }).click();
+      online = true;
+      uploads = 0;
+      await page.clock.runFor(62_000);
+      await pause(200);
+      assert.equal(uploads, 0, 'a cancelled import sends nothing more');
+      assert.equal(latest().slidesByDevice.watchos.length, 3);
+      await watchSave(page, deck => deck.length === 5, () => importer.setInputFiles(files));
+      await page.locator('[data-slide-id]').first().getByRole('button', { name: /^Screen 1 ·/ }).click();
+      await page.clock.runFor(10_000);
+
+      online = false;
+      await page.evaluate(async () => {
+        document.activeElement.blur();
+        const blob = await new Promise((resolve) => document.createElement('canvas').toBlob(resolve));
+        const clipboardData = new DataTransfer();
+        clipboardData.items.add(new File([blob], 'capture.png', { type: 'image/png' }));
+        document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+      });
+      await lost.waitFor();
+      await page.locator('[data-slide-id]').nth(1).getByRole('button', { name: /^Screen 2 ·/ }).click();
+      online = true;
+      uploads = 0;
+      await page.clock.runFor(62_000);
+      await pause(200);
+      assert.equal(uploads, 0, 'an image for a screen that was left is not sent');
+      assert.ok(latest().slidesByDevice.watchos.every((s) => !s.imageElements?.length));
+      await page.close();
+    });
     await check('file drops stay in the editor and place an image on the pointed screen', async () => {
       const { page, latest } = await open();
       const initialURL = page.url();

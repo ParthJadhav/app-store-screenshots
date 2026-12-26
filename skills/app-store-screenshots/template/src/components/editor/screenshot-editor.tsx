@@ -14,6 +14,7 @@ import { getElementTransform, isFeatureGraphic } from "@/lib/layouts";
 import { localeName, pickText, writeLocalized } from "@/lib/locale";
 import { alignedToScreen, canLeaveScreen, nudgeStep, nudged, type PlacementBounds, type ScreenAlignment } from "@/lib/placement";
 import { useProject } from "@/lib/storage";
+import { UploadUnreachableError } from "@/lib/upload-image";
 import { usePhoneLayout } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
 import type { Device, ElementId, ElementTransform, ImportedFont, Orientation, Scene, ScreenshotFontId, SelectedElement, Slide } from "@/lib/types";
@@ -349,15 +350,20 @@ export function ScreenshotEditor() {
     const skipped: string[] = [];
     try {
       // Decode one capture at a time, then record the whole batch as one edit.
+      let unreachable = false;
       for (const [index, file] of files.entries()) {
         setProgress(`${index + 1}/${files.length}`);
         try {
           const image = await importImage(file, current);
           if (image) added.push({ ...newSlide(DEVICES[state.device].newSlideLayout, state.locales), screenshot: image.src });
         } catch (error) {
-          skipped.push(`${file.name} — ${error instanceof Error ? error.message : "Image import failed"}`);
+          // Without the server, every other file would wait just as long to fail.
+          unreachable = error instanceof UploadUnreachableError;
+          const message = error instanceof Error ? error.message : "Image import failed";
+          skipped.push(`${file.name} — ${message}`, ...(unreachable ? files.slice(index + 1).map(({ name }) => name) : []));
         }
         if (!current()) return;
+        if (unreachable) break;
       }
       if (added.length) appendScreens(added);
       const summary = `Added ${added.length} screen${added.length === 1 ? "" : "s"}`;
