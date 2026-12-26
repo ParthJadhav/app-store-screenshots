@@ -36,7 +36,7 @@ export function useImageCache(): number {
   return useSyncExternalStore(subscribe, getVersion, getVersion);
 }
 
-async function fetchAsDataUrl(path: string, cacheMode?: RequestCache): Promise<{ data: string; w: number; h: number; etag?: string | null } | null> {
+async function fetchAsDataUrl(path: string, cacheMode?: RequestCache): Promise<{ data: string; w: number; h: number; etag?: string } | null> {
   try {
     // A capture saved inline in the project is already a data URI: just decode
     // it, so its size is known (frames and warnings check a capture's aspect).
@@ -59,7 +59,9 @@ async function fetchAsDataUrl(path: string, cacheMode?: RequestCache): Promise<{
     if (resp.status === 304 && validator && cached && size) return { data: cached, ...size, etag: validator };
     if (!resp.ok) return null;
     // Avoid custom request headers on cross-origin URLs (CORS preflight).
-    const etag = /^\/(?!\/)/.test(path) && !resp.redirected ? resp.headers.get("etag") : null;
+    const header = /^\/(?!\/)/.test(path) && !resp.redirected ? resp.headers.get("etag") : null;
+    // Only reuse a single quoted validator. A wildcard would match even a replaced file.
+    const etag = header && /^(?:W\/)?"[\x21\x23-\x7e\x80-\xff]*"$/.test(header) ? header : undefined;
     const data = await readAsDataUrl(await resp.blob());
     // Already decoded when it was cached.
     if (size && cached === data) return { data, ...size, etag };
@@ -68,7 +70,8 @@ async function fetchAsDataUrl(path: string, cacheMode?: RequestCache): Promise<{
     const image = new Image();
     image.src = data;
     await image.decode();
-    return { data, etag, w: image.naturalWidth, h: image.naturalHeight };
+    if (etag) return { data, etag, w: image.naturalWidth, h: image.naturalHeight };
+    return { data, w: image.naturalWidth, h: image.naturalHeight };
   } catch {
     return null;
   }

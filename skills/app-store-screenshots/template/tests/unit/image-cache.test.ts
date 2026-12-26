@@ -88,6 +88,16 @@ describe("refreshImages", () => {
     expect(cache.img(SHOT)).toBe("data:100x200:local");
   });
 
+  it.each(["*", "unquoted", '"contains space"', '"one", "two"'])("ignores an invalid entity tag %s", async (header) => {
+    files.set(SHOT, "100x200:old");
+    etag = header;
+    await cache.preloadImages([SHOT]);
+    files.set(SHOT, "300x400:new");
+    await cache.refreshImages([SHOT]);
+    expect(validators).toEqual([null, null]);
+    expect(cache.img(SHOT)).toBe("data:300x400:new");
+  });
+
   it("forgets a tag when a successful response stops providing it", async () => {
     files.set(SHOT, "100x200:old");
     etag = '"one"';
