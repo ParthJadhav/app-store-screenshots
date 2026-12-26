@@ -147,6 +147,19 @@ async function check(name, run) {
         assert.equal((await post('/api/upload-font', data)).status, 400);
       }
     });
+    await check('image validation reads through the final rows of PNG and JPEG uploads', async () => {
+      const width = 512, height = 512;
+      for (const format of ['png', 'jpeg']) {
+        const bytes = await sharp(randomBytes(width * height * 3), { raw: { width, height, channels: 3 } })
+          [format]().toBuffer();
+        // The dimensions are readable. Only the end of the pixel data is missing.
+        const cut = bytes.subarray(0, bytes.length - 1024);
+        assert.equal((await sharp(cut).metadata()).height, height);
+        const response = await post('/api/upload', { dataUrl: `data:image/${format};base64,${cut.toString('base64')}` });
+        assert.equal(response.status, 400);
+        assert.match((await response.json()).error, /corrupt/);
+      }
+    });
     await check('real PNG/JPEG uploads round-trip; identical concurrent uploads stay intact', async () => {
       for (const format of ['png', 'jpeg']) {
         // Always a new hash, so restarting next start cannot mask missing

@@ -58,8 +58,12 @@ export async function POST(req: Request) {
   }
 
   try {
-    // Decode pixels too: valid headers alone still accept truncated images.
-    await sharp(parsed.bytes, { limitInputPixels: maxPixels, failOn: "warning" }).stats();
+    // Decode every row so truncated images still fail. A single channel at
+    // full resolution exercises the decoder without computing image statistics.
+    await sharp(parsed.bytes, { limitInputPixels: maxPixels, failOn: "warning" })
+      .extractChannel(0)
+      .raw()
+      .toBuffer();
   } catch {
     return NextResponse.json({ ok: false, error: UPLOAD_ERRORS.imageCorrupt }, { status: 400 });
   }
