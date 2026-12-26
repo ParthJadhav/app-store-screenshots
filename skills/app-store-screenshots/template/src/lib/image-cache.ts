@@ -8,6 +8,8 @@ import { ASSET_FILENAME, assetUrl } from "./uploaded-assets";
 const cache = new Map<string, string>();
 // Natural pixel size of each cached image, so frames can check a capture's aspect.
 const sizes = new Map<string, { w: number; h: number }>();
+// Only a successfully decoded response can validate the copy in cache.
+const etags = new Map<string, string>();
 const failed = new Set<string>();
 // The newest read of each path still under way, resolving to whether the file could be read.
 const pending = new Map<string, Promise<boolean>>();
@@ -34,7 +36,7 @@ export function useImageCache(): number {
   return useSyncExternalStore(subscribe, getVersion, getVersion);
 }
 
-async function fetchAsDataUrl(path: string, cacheMode?: RequestCache): Promise<{ data: string; w: number; h: number } | null> {
+async function fetchAsDataUrl(path: string, cacheMode?: RequestCache): Promise<{ data: string; w: number; h: number; etag?: string } | null> {
   try {
     // A capture saved inline in the project is already a data URI: just decode
     // it, so its size is known (frames and warnings check a capture's aspect).
@@ -44,17 +46,31 @@ async function fetchAsDataUrl(path: string, cacheMode?: RequestCache): Promise<{
       await image.decode();
       return { data: path, w: image.naturalWidth, h: image.naturalHeight };
     }
-    const resp = await fetch(path, { cache: cacheMode, signal: AbortSignal.timeout(10000) });
+    // A browser cache hit still gives fetch the entire file to read and
+    // encode. Ask explicitly so a 304 can reuse our decoded copy instead.
+    const validator = cacheMode === "no-cache" ? etags.get(path) : undefined;
+    const resp = await fetch(path, {
+      cache: cacheMode,
+      signal: AbortSignal.timeout(10000),
+      headers: validator ? { "If-None-Match": validator } : undefined,
+    });
+    const size = sizes.get(path);
+    const cached = cache.get(path);
+    if (resp.status === 304 && validator && cached && size) return { data: cached, ...size, etag: validator };
     if (!resp.ok) return null;
+    // Avoid custom request headers on cross-origin URLs (CORS preflight).
+    const header = /^\/(?!\/)/.test(path) && !resp.redirected ? resp.headers.get("etag") : null;
+    // Only reuse a single quoted validator. A wildcard would match even a replaced file.
+    const etag = header && /^(?:W\/)?"[\x21\x23-\x7e\x80-\xff]*"$/.test(header) ? header : undefined;
     const data = await readAsDataUrl(await resp.blob());
     // Already decoded when it was cached.
-    const size = sizes.get(path);
-    if (size && cache.get(path) === data) return { data, ...size };
+    if (size && cached === data) return { data, ...size, etag };
     // A successful HTTP response may still be an HTML error page or corrupt
     // image. Catch that before export silently substitutes an empty device.
     const image = new Image();
     image.src = data;
     await image.decode();
+    if (etag) return { data, etag, w: image.naturalWidth, h: image.naturalHeight };
     return { data, w: image.naturalWidth, h: image.naturalHeight };
   } catch {
     return null;
@@ -75,6 +91,8 @@ function load(path: string, cacheMode?: RequestCache): Promise<boolean> {
     // A newer read or upload has taken over, so this result may be out of date.
     if (pending.get(path) !== task) return pending.get(path) ?? !failed.has(path);
     pending.delete(path);
+    if (loaded?.etag) etags.set(path, loaded.etag);
+    else if (loaded) etags.delete(path);
     if (loaded && cache.get(path) !== loaded.data) {
       cache.set(path, loaded.data);
       sizes.set(path, { w: loaded.w, h: loaded.h });
@@ -130,6 +148,7 @@ export function img(path: string | undefined): string {
 
 export function setImage(path: string, dataUrl: string, size?: { w: number; h: number }) {
   cache.set(path, dataUrl);
+  etags.delete(path);
   if (size) sizes.set(path, size);
   failed.delete(path);
   pending.delete(path);
