@@ -989,7 +989,11 @@ const fixture = (extra = {}) => ({
             super();
             setTimeout(() => this.onerror?.(new ErrorEvent('error', { message: 'blocked' })), 200);
           }
-          postMessage() {}
+          postMessage(message, transfer) {
+            // Transfer ownership just like a real worker, then fail to load.
+            structuredClone(message, { transfer });
+            if (message.pixels.byteLength === 0) window.transferred = true;
+          }
           terminate() {}
         };
       });
@@ -1006,7 +1010,10 @@ const fixture = (extra = {}) => ({
       await page.getByRole('button', { name: 'Export bundle', exact: true }).click();
       const zip = await JSZip.loadAsync(await fs.readFile(await (await downloaded).path()));
       const pngs = Object.values(zip.files).filter((f) => f.name.endsWith('.png'));
+      assert.ok(await page.evaluate(() => window.transferred), 'the fallback must work after detachment');
       assert.equal(pngs.length, 12);
+      const stats = await require('sharp')(await pngs[0].async('nodebuffer')).stats();
+      assert.ok(stats.channels.some((channel) => channel.min < channel.max), 'fallback PNG is not blank');
       for (const png of pngs) assert.equal((await png.async('nodebuffer'))[25], 2);
       await context.close();
     });
