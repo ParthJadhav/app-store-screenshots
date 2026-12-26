@@ -181,24 +181,26 @@ async function bundle(
   const zip = new JSZip();
   const written: { path: string; data: Uint8Array }[] = [];
   const totalUnits = exportCount(plan, locales.length);
-  const totalRenders = plan.reduce((total, deck) => total + deck.indexes.length, 0) * locales.length;
+  const totalRenders = plan.reduce((total, deck) => total + deck.indexes.length * deck.groups.length, 0);
   let render = 0;
   let okCount = 0;
   let failed = 0;
   const errors: string[] = [];
 
-  // Render each slide once per locale at canvas resolution, then scale that
+  // Render each slide once per distinct translation at canvas resolution, then scale that
   // one render to every export size. The sizes are all scalings of the same
   // design, so re-rendering the DOM per size only added time. PNG encoding
   // runs in workers, so a screen encodes while the next one renders; waiting
   // for the previous screen first keeps at most one screen's pixels queued.
   let encoding: Promise<void> = Promise.resolve();
-  for (const { project, indexes, sizes } of plan) {
+  for (const { project, indexes, sizes, groups } of plan) {
     const slides = project.slidesByDevice[project.device] || [];
     const { cW, cH } = canvasSize(project.device, project.orientation);
     // Several decks: say which one a count or a failure belongs to.
     const deck = plan.length > 1 ? `${DEVICES[project.device].label} ` : "";
-    for (const locale of locales) {
+    for (const group of groups) {
+      const locale = group[0];
+      const units = sizes.length * group.length;
       // Let the new deck's or locale's copy and captures lay out before the first capture.
       ui.show(project, locale, indexes[0]);
       await wait(waitForPaint());
@@ -217,7 +219,7 @@ async function bundle(
         const label = `${deck}${locale} screen ${i + 1}`;
         if (!el) {
           await wait(encoding);
-          failed += sizes.length;
+          failed += units;
           errors.push(`${label}: render target missing`);
           continue;
         }
@@ -236,7 +238,7 @@ async function bundle(
           signal.throwIfAborted();
           fail(e);
           await wait(encoding);
-          failed += sizes.length;
+          failed += units;
           continue;
         }
         // Attach rejection handling now: this screen can fail while the
@@ -244,16 +246,18 @@ async function bundle(
         const nextEncoding = pngs.then(
           (files) => {
             if (signal.aborted) return;
-            sizes.forEach((size, index) => {
-              const path = `${exportFolder(project, size, locale)}/${filename}`;
-              zip.file(path, files[index]);
-              written.push({ path, data: files[index] });
-            });
-            okCount += sizes.length;
+            for (const language of group) {
+              sizes.forEach((size, index) => {
+                const path = `${exportFolder(project, size, language)}/${filename}`;
+                zip.file(path, files[index]);
+                written.push({ path, data: files[index] });
+              });
+            }
+            okCount += units;
           },
           (e) => {
             fail(e);
-            failed += sizes.length;
+            failed += units;
           },
         );
         await wait(encoding);
