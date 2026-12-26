@@ -79,7 +79,13 @@ export function readAsDataUrl(blob: Blob): Promise<string> {
 // Never start a second network request or consult another origin here.
 async function cachedPreview(path: string) {
   try {
-    const response = await fetch(path, { cache: "only-if-cached", mode: "same-origin" });
+    // Even a cache-only fetch can stall. Keep this last attempt bounded
+    // after the network read has already used its ten-second deadline.
+    const response = await fetch(path, {
+      cache: "only-if-cached",
+      mode: "same-origin",
+      signal: AbortSignal.timeout(1000),
+    });
     if (!response.ok) return null;
     return await fetchAsDataUrl(await readAsDataUrl(await response.blob()));
   } catch {
