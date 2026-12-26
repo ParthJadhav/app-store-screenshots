@@ -1,6 +1,7 @@
 // What an export covers: which decks, which of their screens, at which sizes.
 import { DEFAULT_PROJECT } from "./defaults";
 import { ALL_DEVICES, deckOrientation, getExportSizes, platformOf, type ExportSize } from "./devices";
+import { pickText } from "./locale";
 import type { Device, ProjectState, Slide } from "./types";
 import { sameJson, slugify } from "./utils";
 
@@ -59,6 +60,32 @@ export function exportPlan(state: ProjectState, scope: ExportScope): DeckExport[
     if (indexes.length && sizes.length) plan.push({ project: { ...state, device, orientation }, indexes, sizes });
   }
   return plan;
+}
+
+/**
+ * Locales that draw the same deck can share one render per screen. Compare
+ * all screens, even for a single crop: connected layers can cross its edges.
+ * A localized capture path always gets a separate render. For fixed paths
+ * only the resolved copy varies, including text overlays and fallback text.
+ */
+export function renderGroups(project: ProjectState): string[][] {
+  const { locales, device, slidesByDevice } = project;
+  const slides = slidesByDevice[device] || [];
+  if (locales.length < 2 || slides.some((slide) =>
+    slide.screenshot.includes("{locale}") || slide.screenshotSecondary?.includes("{locale}")
+  )) return locales.map((locale) => [locale]);
+
+  const fields = slides.flatMap((slide) => [
+    slide.label, slide.headline, ...(slide.textElements || []).map((element) => element.text),
+  ]);
+  const groups = new Map<string, string[]>();
+  for (const locale of locales) {
+    const key = JSON.stringify(fields.map((field) => pickText(field, locale)));
+    const group = groups.get(key);
+    if (group) group.push(locale);
+    else groups.set(key, [locale]);
+  }
+  return [...groups.values()];
 }
 
 /** Number of PNGs a plan produces. */

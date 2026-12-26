@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_PROJECT, starterDecks } from "@/lib/defaults";
 import { withLocale, withoutLocale } from "@/lib/deck";
 import { getExportSizes } from "@/lib/devices";
-import { bundleName, exportCount, exportFolder, exportPlan, screenFileName } from "@/lib/export-plan";
+import { bundleName, exportCount, exportFolder, exportPlan, renderGroups, screenFileName } from "@/lib/export-plan";
 import { normalizeProject } from "@/lib/project-schema";
 import type { Device, ProjectState, Slide } from "@/lib/types";
 
@@ -144,5 +144,31 @@ describe("export names", () => {
     const one = { kind: "screen", slideId: "b" } as const;
     expect(bundleName(state, one, exportPlan(state, one), stamp)).toBe("my-app-ios-iphone-screen-02-20261213-2300");
     expect(bundleName(state, { kind: "all" }, exportPlan(state, { kind: "all" }), stamp)).toBe("my-app-all-devices-20261213-2300");
+  });
+});
+
+describe("renderGroups", () => {
+  it("matches explicit and fallback copy, even for nonadjacent languages", () => {
+    const state = project({ locales: ["en", "de", "fr", "es"] });
+    state.slidesByDevice.iphone[0].headline = { en: "First", de: "Erste", fr: "First" };
+    expect(renderGroups(state)).toEqual([["en", "fr", "es"], ["de"]]);
+  });
+
+  it("checks labels and overlays on connected neighbors as well as headlines", () => {
+    const state = project({ locales: ["en", "fr", "de"] });
+    const neighbor = state.slidesByDevice.iphone[2];
+    neighbor.label = { en: "One", fr: "Un" };
+    neighbor.textElements = [{
+      id: "note", text: { en: "Two", de: "Zwei" },
+      transform: { x: 0, y: 0, width: 100, height: 40 },
+    }];
+    expect(renderGroups(state)).toEqual([["en"], ["fr"], ["de"]]);
+  });
+
+  it.each(["screenshot", "screenshotSecondary"] as const)("keeps a localized %s separate", (key) => {
+    const state = project({ locales: ["en", "de"] });
+    state.slidesByDevice.iphone[1][key] = "/screenshots/{locale}/02.png";
+    expect(renderGroups(state)).toEqual([["en"], ["de"]]);
+    expect(renderGroups({ ...state, device: "watchos" })).toEqual([["en", "de"]]);
   });
 });

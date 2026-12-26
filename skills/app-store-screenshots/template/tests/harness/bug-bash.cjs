@@ -142,6 +142,29 @@ const fixture = (extra = {}) => ({
       assert.equal(downloadCount, 1);
       await page.close();
     });
+    await check('shared copy reuses PNGs while translations get their own pixels and folders', async () => {
+      const { page } = await open(fixture({
+        locales: ['en', 'de', 'fr'],
+        slidesByDevice: { watchos: [slide('one', { headline: { en: 'Morning', de: 'Abend' } })] },
+      }));
+      await page.evaluate(() => {
+        const post = Worker.prototype.postMessage;
+        window.encodes = 0;
+        Worker.prototype.postMessage = function (data, ...args) {
+          if (data?.pixels) window.encodes++;
+          return post.call(this, data, ...args);
+        };
+      });
+      const downloaded = page.waitForEvent('download');
+      await page.getByRole('button', { name: 'Export bundle', exact: true }).click();
+      const zip = await require('jszip').loadAsync(await fs.readFile(await (await downloaded).path()), { checkCRC32: true });
+      assert.equal(zip.file(/\.png$/).length, 18);
+      assert.equal(await page.evaluate(() => window.encodes), 12);
+      const read = (locale) => zip.file(`ios/watchos/422x514/${locale}/01-no-device.png`).async('nodebuffer');
+      assert.deepEqual(await read('fr'), await read('en'));
+      assert.notDeepEqual(await read('de'), await read('en'));
+      await page.close();
+    });
     await check('cancel export during encoding, then retry without a stale download', async () => {
       const { page } = await open(fixture({ locales: ['en', 'de'] }));
       const start = page.getByRole('button', { name: 'Export bundle', exact: true });
@@ -166,7 +189,7 @@ const fixture = (extra = {}) => ({
       await start.click();
       const status = page.getByRole('status').filter({ hasText: 'Apple Watch · EN · Screen 2' });
       await status.waitFor();
-      assert.match(await status.innerText(), /2 \/ 4/);
+      assert.match(await status.innerText(), /2 \/ 2/); // Same copy and captures in both languages.
       await page.setViewportSize({ width: 320, height: 720 });
       await cancel.click();
       await page.getByText('Export cancelled', { exact: true }).waitFor();
