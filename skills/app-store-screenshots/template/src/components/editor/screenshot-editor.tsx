@@ -127,13 +127,18 @@ export function ScreenshotEditor() {
 
   // Captures are often retaken under the same name while another app is in front.
   React.useEffect(() => {
-    if (!ready) return;
-    let refreshing = false;
-    const refresh = async () => {
-      if (refreshing || document.hidden || exportRunningRef.current) return;
-      refreshing = true;
-      await refreshCanvasImages(assetPaths);
-      refreshing = false;
+    if (!hydrated || !framesLoaded) return;
+    let refreshing: Promise<void> | undefined;
+    const refresh = (event: Event) => {
+      if (document.hidden || exportRunningRef.current) return;
+      // Reconnect can happen before startup finishes, or during a stalled
+      // focus refresh. Supersede those reads even if they haven't failed yet.
+      if (event.type !== "online" && (!ready || refreshing)) return;
+      const read = refreshCanvasImages(assetPaths);
+      refreshing = read;
+      void read.finally(() => {
+        if (refreshing === read) refreshing = undefined;
+      });
     };
     window.addEventListener("focus", refresh);
     window.addEventListener("online", refresh);
@@ -144,7 +149,7 @@ export function ScreenshotEditor() {
       document.removeEventListener("visibilitychange", refresh);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- assetSig stands in for assetPaths, as above
-  }, [ready, assetSig, exportRunningRef]);
+  }, [hydrated, framesLoaded, ready, assetSig, exportRunningRef]);
 
   React.useEffect(() => {
     if (saveError) {

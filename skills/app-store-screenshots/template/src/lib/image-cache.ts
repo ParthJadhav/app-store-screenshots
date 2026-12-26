@@ -115,7 +115,10 @@ function canChange(path: string): boolean {
 
 /** Recheck visible captures now and the others when their canvas next opens. */
 export async function refreshCanvasImages(paths: string[]) {
-  for (const path of [...cache.keys(), ...failed, ...pending.keys()]) {
+  // Even an immutable upload or bezel must be retried if it never arrived.
+  for (const path of failed) stale.add(path);
+  for (const path of pending.keys()) stale.add(path);
+  for (const path of cache.keys()) {
     if (canChange(path)) stale.add(path);
   }
   await preloadImages(paths, { retryFailed: true });

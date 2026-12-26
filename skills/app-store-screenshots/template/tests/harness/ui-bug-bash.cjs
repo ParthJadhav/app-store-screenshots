@@ -72,6 +72,28 @@ const fixture = (extra = {}) => ({
     }
   }
   try {
+    await check('a reconnect during startup retries the stalled capture', async () => {
+      const hero = slide('First', { layout: 'hero', screenshot: '/mockup.png?reconnect' });
+      const { page } = await open(fixture({ slidesByDevice: { watchos: [hero] } }), undefined, {
+        init: () => {
+          const fetch = window.fetch;
+          window.reads = 0;
+          window.fetch = (path, options) => {
+            if (path === '/mockup.png?reconnect' && ++window.reads === 1) {
+              return new Promise((_, reject) => setTimeout(() => {
+                window.dispatchEvent(new Event('online'));
+                reject(new TypeError('dropped'));
+              }, 50));
+            }
+            return fetch(path, options);
+          };
+        },
+      });
+      assert.equal(await page.evaluate(() => window.reads), 2);
+      await page.waitForFunction(() => [...document.querySelectorAll('main img')].some((img) =>
+        img.src.startsWith('data:image/png') && img.naturalWidth === 1022));
+      await page.close();
+    });
     await check('only the visible language preloads, and export still reads unopened languages', async () => {
       const hero = (id) => slide(id, { layout: 'hero', screenshot: `/mockup.png?capture=${id}-{locale}` });
       const { page } = await open(fixture({

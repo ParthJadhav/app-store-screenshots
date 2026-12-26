@@ -48,6 +48,34 @@ const repaints = () => Number(renderToStaticMarkup(createElement(() => String(ca
 const SHOT = "/screenshots/apple/iphone/en/01.png";
 
 describe("refreshCanvasImages", () => {
+  it("retries a hidden upload after reconnect without refetching good immutable files", async () => {
+    const missing = "/screenshots/uploaded/0123456789abcdef.png";
+    const frame = "/frames/watch.png?v=1";
+    files.set(frame, "100x200:frame");
+    await cache.preloadImages([missing, frame]);
+    files.set(missing, "100x200:upload");
+    requests.length = 0;
+    await cache.refreshCanvasImages([frame]);
+    expect(requests).toEqual([]);
+    await cache.preloadImages([missing, frame]);
+    expect(cache.img(missing)).toBe("data:100x200:upload");
+    expect(requests).toEqual([{ path: missing, cache: "no-cache" }]);
+  });
+
+  it("supersedes a stalled read on reconnect", async () => {
+    held = [];
+    const frame = "/frames/watch.png?v=1";
+    const loading = cache.preloadImages([frame]);
+    files.set(frame, "100x200:frame");
+    const reconnected = cache.refreshCanvasImages([frame]);
+    held[1]();
+    await reconnected;
+    expect(cache.img(frame)).toBe("data:100x200:frame");
+    held[0]();
+    await loading;
+    expect(cache.didFail(frame)).toBe(false);
+  });
+
   it("defers rechecking hidden captures, including failed reads, until they are needed", async () => {
     const other = "/other.png";
     const missing = "/missing.png";
