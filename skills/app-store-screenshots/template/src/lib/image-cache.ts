@@ -98,6 +98,10 @@ function load(path: string, cacheMode?: RequestCache, onOfflinePreview?: () => v
   const task: Promise<boolean> = read.then((loaded) => {
     // A newer read or upload has taken over, so this result may be out of date.
     if (pending.get(path) !== task) return pending.get(path) ?? !failed.has(path);
+    if (offline && loaded) {
+      stale.add(path);
+      onOfflinePreview?.();
+    }
     pending.delete(path);
     if (loaded && cache.get(path) !== loaded.data) {
       cache.set(path, loaded.data);
@@ -107,10 +111,6 @@ function load(path: string, cacheMode?: RequestCache, onOfflinePreview?: () => v
     } else if (!loaded && !cache.has(path) && !failed.has(path)) {
       failed.add(path);
       changed();
-    }
-    if (offline && loaded) {
-      stale.add(path);
-      onOfflinePreview?.();
     }
     return !!loaded;
   });
