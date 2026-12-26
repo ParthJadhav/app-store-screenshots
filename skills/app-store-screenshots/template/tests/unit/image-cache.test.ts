@@ -48,42 +48,6 @@ const repaints = () => Number(renderToStaticMarkup(createElement(() => String(ca
 const SHOT = "/screenshots/apple/iphone/en/01.png";
 
 describe("refreshImages", () => {
-  it("publishes a batch once, including a missing image and an unchanged last read", async () => {
-    files.set(SHOT, "100x200:old");
-    await cache.preloadImages([SHOT]);
-    const before = repaints();
-    const others = Array.from({ length: 40 }, (_, i) => `/other-${i}.png`);
-    for (const path of others) files.set(path, "300x400:new");
-    expect(await cache.refreshImages([...others, "/missing.png", SHOT])).toEqual(["/missing.png"]);
-    expect(repaints()).toBe(before + 1);
-    expect(cache.img(others[0])).toBe("data:300x400:new");
-    expect(cache.didFail("/missing.png")).toBe(true);
-  });
-
-  it("shows ready images during a stalled batch and publishes direct edits immediately", async () => {
-    vi.useFakeTimers();
-    try {
-      held = [];
-      files.set(SHOT, "100x200:ready");
-      const before = repaints();
-      const loading = cache.preloadImages([SHOT, "/slow.png"]);
-      held[0]();
-      await vi.advanceTimersByTimeAsync(0);
-      expect(repaints()).toBe(before);
-      await vi.advanceTimersByTimeAsync(32);
-      expect(repaints()).toBe(before + 1);
-      expect(cache.img(SHOT)).toBe("data:100x200:ready");
-      cache.setImage(SHOT, "data:100x200:edit");
-      expect(repaints()).toBe(before + 2);
-      held[1]();
-      await loading;
-      expect(repaints()).toBe(before + 3);
-      expect(vi.getTimerCount()).toBe(0);
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
   it("replaces a capture that was overwritten under the same name, with its size", async () => {
     files.set(SHOT, "100x200:old");
     await cache.preloadImages([SHOT]);
@@ -177,5 +141,41 @@ describe("refreshImages", () => {
     expect(await read).toEqual([]);
     expect(cache.img(SHOT)).toBe("data:500x600:set");
     expect(cache.imgSize(SHOT)).toEqual({ w: 500, h: 600 });
+  });
+
+  it("publishes a batch once, including a missing image and an unchanged last read", async () => {
+    files.set(SHOT, "100x200:old");
+    await cache.preloadImages([SHOT]);
+    const before = repaints();
+    const others = Array.from({ length: 40 }, (_, i) => `/other-${i}.png`);
+    for (const path of others) files.set(path, "300x400:new");
+    expect(await cache.refreshImages([...others, "/missing.png", SHOT])).toEqual(["/missing.png"]);
+    expect(repaints()).toBe(before + 1);
+    expect(cache.img(others[0])).toBe("data:300x400:new");
+    expect(cache.didFail("/missing.png")).toBe(true);
+  });
+
+  it("shows ready images during a stalled batch and publishes direct edits immediately", async () => {
+    vi.useFakeTimers();
+    try {
+      held = [];
+      files.set(SHOT, "100x200:ready");
+      const before = repaints();
+      const loading = cache.preloadImages([SHOT, "/slow.png"]);
+      held[0]();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(repaints()).toBe(before);
+      await vi.advanceTimersByTimeAsync(32);
+      expect(repaints()).toBe(before + 1);
+      expect(cache.img(SHOT)).toBe("data:100x200:ready");
+      cache.setImage(SHOT, "data:100x200:edit");
+      expect(repaints()).toBe(before + 2);
+      held[1]();
+      await loading;
+      expect(repaints()).toBe(before + 3);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
