@@ -4,15 +4,20 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // What the server would return for each path; null is a 404. An image is "<w>x<h>:<content>".
 const files = new Map<string, string | null>();
+let etag: string | undefined;
+const validators: (string | null)[] = [];
 const requests: { path: string; cache?: RequestCache }[] = [];
 // Set to hold every response back until the test releases it, in any order.
 let held: (() => void)[] | null = null;
 
 vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => {
   requests.push({ path, cache: init?.cache });
+  const validator = new Headers(init?.headers).get("If-None-Match");
+  validators.push(validator);
+  if (etag && validator === etag) return new Response(null, { status: 304 });
   const body = files.get(path) ?? null;
   if (held) await new Promise<void>((release) => held!.push(release));
-  return new Response(body, { status: body === null ? 404 : 200 });
+  return new Response(body, { status: body === null ? 404 : 200, headers: etag ? { etag } : undefined });
 });
 vi.stubGlobal("FileReader", class {
   result = "";
@@ -36,6 +41,8 @@ vi.stubGlobal("Image", class {
 let cache: typeof import("@/lib/image-cache");
 beforeEach(async () => {
   files.clear();
+  etag = undefined;
+  validators.length = 0;
   requests.length = 0;
   held = null;
   vi.resetModules();
@@ -48,6 +55,49 @@ const repaints = () => Number(renderToStaticMarkup(createElement(() => String(ca
 const SHOT = "/screenshots/apple/iphone/en/01.png";
 
 describe("refreshImages", () => {
+  it("reuses validated bytes and size on a 304, then picks up a replacement", async () => {
+    files.set(SHOT, "100x200:old");
+    etag = 'W/"one"';
+    await cache.preloadImages([SHOT]);
+    const before = repaints();
+    expect(await cache.refreshImages([SHOT])).toEqual([]);
+    expect(repaints()).toBe(before);
+    expect(cache.img(SHOT)).toBe("data:100x200:old");
+    expect(cache.imgSize(SHOT)).toEqual({ w: 100, h: 200 });
+    etag = '"two"';
+    files.set(SHOT, "300x400:new");
+    expect(await cache.refreshImages([SHOT])).toEqual([]);
+    expect(await cache.refreshImages([SHOT])).toEqual([]);
+    expect(validators).toEqual([null, 'W/"one"', 'W/"one"', '"two"']);
+    expect(cache.img(SHOT)).toBe("data:300x400:new");
+    expect(cache.imgSize(SHOT)).toEqual({ w: 300, h: 400 });
+    expect(repaints()).toBe(before + 1);
+  });
+
+  it("never validates corrupt bytes or uses a stale tag after a local edit", async () => {
+    files.set(SHOT, "100x200:old");
+    etag = '"one"';
+    await cache.preloadImages([SHOT]);
+    etag = '"bad"';
+    files.set(SHOT, "corrupt");
+    expect(await cache.refreshImages([SHOT])).toEqual([SHOT]);
+    expect(await cache.refreshImages([SHOT])).toEqual([SHOT]);
+    cache.setImage(SHOT, "data:100x200:local", { w: 100, h: 200 });
+    expect(await cache.refreshImages([SHOT])).toEqual([SHOT]);
+    expect(validators).toEqual([null, '"one"', '"one"', null]);
+    expect(cache.img(SHOT)).toBe("data:100x200:local");
+  });
+
+  it("forgets a tag when a successful response stops providing it", async () => {
+    files.set(SHOT, "100x200:old");
+    etag = '"one"';
+    await cache.preloadImages([SHOT]);
+    etag = undefined;
+    await cache.refreshImages([SHOT]);
+    await cache.refreshImages([SHOT]);
+    expect(validators).toEqual([null, '"one"', null]);
+  });
+
   it("replaces a capture that was overwritten under the same name, with its size", async () => {
     files.set(SHOT, "100x200:old");
     await cache.preloadImages([SHOT]);
