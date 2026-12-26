@@ -49,7 +49,9 @@ const fixture = (extra = {}) => ({
     return { page, latest: () => latest };
   }
   let passed = 0;
+  const selected = require('./check-shard.cjs')(process.env.BUG_BASH_SHARD);
   async function check(name, run) {
+    if (!selected()) return;
     if (process.env.BUG_BASH_FILTER && !name.includes(process.env.BUG_BASH_FILTER)) return;
     await run();
     passed++;
@@ -142,6 +144,29 @@ const fixture = (extra = {}) => ({
       assert.equal(downloadCount, 1);
       await page.close();
     });
+    await check('shared copy reuses PNGs while translations get their own pixels and folders', async () => {
+      const { page } = await open(fixture({
+        locales: ['en', 'de', 'fr'],
+        slidesByDevice: { watchos: [slide('one', { headline: { en: 'Morning', de: 'Abend' } })] },
+      }));
+      await page.evaluate(() => {
+        const post = Worker.prototype.postMessage;
+        window.encodes = 0;
+        Worker.prototype.postMessage = function (data, ...args) {
+          if (data?.pixels) window.encodes++;
+          return post.call(this, data, ...args);
+        };
+      });
+      const downloaded = page.waitForEvent('download');
+      await page.getByRole('button', { name: 'Export bundle', exact: true }).click();
+      const zip = await require('jszip').loadAsync(await fs.readFile(await (await downloaded).path()), { checkCRC32: true });
+      assert.equal(zip.file(/\.png$/).length, 18);
+      assert.equal(await page.evaluate(() => window.encodes), 12);
+      const read = (locale) => zip.file(`ios/watchos/422x514/${locale}/01-no-device.png`).async('nodebuffer');
+      assert.deepEqual(await read('fr'), await read('en'));
+      assert.notDeepEqual(await read('de'), await read('en'));
+      await page.close();
+    });
     await check('cancel export during encoding, then retry without a stale download', async () => {
       const { page } = await open(fixture({ locales: ['en', 'de'] }));
       const start = page.getByRole('button', { name: 'Export bundle', exact: true });
@@ -166,7 +191,7 @@ const fixture = (extra = {}) => ({
       await start.click();
       const status = page.getByRole('status').filter({ hasText: 'Apple Watch · EN · Screen 2' });
       await status.waitFor();
-      assert.match(await status.innerText(), /2 \/ 4/);
+      assert.match(await status.innerText(), /2 \/ 2/); // Same copy and captures in both languages.
       await page.setViewportSize({ width: 320, height: 720 });
       await cancel.click();
       await page.getByText('Export cancelled', { exact: true }).waitFor();
@@ -631,29 +656,29 @@ const fixture = (extra = {}) => ({
         await probe.page.close();
       }
     });
-    await check('every device exports real images at its advertised sizes', async () => {
-      const JSZip = require('jszip');
-      const devices = [
-        'iphone',
-        'ipad',
-        'duo-outer',
-        'duo-outer-landscape',
-        'duo-inner',
-        'duo-inner-landscape',
-        'tvos',
-        'visionos',
-        'watchos',
-        'carplay',
-        'mac',
-        'android',
-        'android-7',
-        'android-10',
-        'feature-graphic',
-        'creative-universal',
-        'creative-header',
-        'creative-search',
-      ];
-      for (const device of devices) {
+    const JSZip = require('jszip');
+    const devices = [
+      'iphone',
+      'ipad',
+      'duo-outer',
+      'duo-outer-landscape',
+      'duo-inner',
+      'duo-inner-landscape',
+      'tvos',
+      'visionos',
+      'watchos',
+      'carplay',
+      'mac',
+      'android',
+      'android-7',
+      'android-10',
+      'feature-graphic',
+      'creative-universal',
+      'creative-header',
+      'creative-search',
+    ];
+    for (const device of devices) {
+      await check(`every device exports real images at its advertised sizes: ${device}`, async () => {
         const bootstrap = await open();
         const src = await bootstrap.page.evaluate(() => {
           const c = document.createElement('canvas');
@@ -731,8 +756,8 @@ const fixture = (extra = {}) => ({
         );
         assert.ok(pixels > 5, `${device}: screenshot missing from rendered PNG`);
         await page.close();
-      }
-    });
+      });
+    }
     await check('malformed generated project does not crash or autosave over disk', async () => {
       let writes = 0;
       const { page } = await open(fixture({ locales: 'en' }), async () => {
@@ -989,7 +1014,11 @@ const fixture = (extra = {}) => ({
             super();
             setTimeout(() => this.onerror?.(new ErrorEvent('error', { message: 'blocked' })), 200);
           }
-          postMessage() {}
+          postMessage(message, transfer) {
+            // Transfer ownership just like a real worker, then fail to load.
+            structuredClone(message, { transfer });
+            if (message.pixels.byteLength === 0) window.transferred = true;
+          }
           terminate() {}
         };
       });
@@ -1006,7 +1035,10 @@ const fixture = (extra = {}) => ({
       await page.getByRole('button', { name: 'Export bundle', exact: true }).click();
       const zip = await JSZip.loadAsync(await fs.readFile(await (await downloaded).path()));
       const pngs = Object.values(zip.files).filter((f) => f.name.endsWith('.png'));
+      assert.ok(await page.evaluate(() => window.transferred), 'the fallback must work after detachment');
       assert.equal(pngs.length, 12);
+      const stats = await require('sharp')(await pngs[0].async('nodebuffer')).stats();
+      assert.ok(stats.channels.some((channel) => channel.min < channel.max), 'fallback PNG is not blank');
       for (const png of pngs) assert.equal((await png.async('nodebuffer'))[25], 2);
       await context.close();
     });

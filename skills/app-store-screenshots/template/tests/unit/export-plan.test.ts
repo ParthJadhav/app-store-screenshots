@@ -146,3 +146,31 @@ describe("export names", () => {
     expect(bundleName(state, { kind: "all" }, exportPlan(state, { kind: "all" }), stamp)).toBe("my-app-all-devices-20261213-2300");
   });
 });
+
+describe("locale render groups", () => {
+  const renderGroups = (state: ProjectState) => exportPlan(state, { kind: "deck" })[0].groups;
+
+  it("matches explicit and fallback copy, even for nonadjacent languages", () => {
+    const state = project({ locales: ["en", "de", "fr", "es"] });
+    state.slidesByDevice.iphone[0].headline = { en: "First", de: "Erste", fr: "First" };
+    expect(renderGroups(state)).toEqual([["en", "fr", "es"], ["de"]]);
+  });
+
+  it("checks labels and overlays on connected neighbors as well as headlines", () => {
+    const state = project({ locales: ["en", "fr", "de"] });
+    const neighbor = state.slidesByDevice.iphone[2];
+    neighbor.label = { en: "One", fr: "Un" };
+    neighbor.textElements = [{
+      id: "note", text: { en: "Two", de: "Zwei" },
+      transform: { x: 0, y: 0, width: 100, height: 40 },
+    }];
+    expect(renderGroups(state)).toEqual([["en"], ["fr"], ["de"]]);
+  });
+
+  it.each(["screenshot", "screenshotSecondary"] as const)("keeps a localized %s separate", (key) => {
+    const state = project({ locales: ["en", "de"] });
+    state.slidesByDevice.iphone[1][key] = "/screenshots/{locale}/02.png";
+    expect(renderGroups(state)).toEqual([["en"], ["de"]]);
+    expect(renderGroups({ ...state, device: "watchos" })).toEqual([["en", "de"]]);
+  });
+});

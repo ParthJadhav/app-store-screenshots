@@ -9,7 +9,6 @@ permissions:
 concurrency:
   group: editor-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
-# Three independent jobs, so the wait is the slowest one rather than their sum.
 jobs:
   checks:
     name: types, lint, unit
@@ -29,17 +28,25 @@ jobs:
       - run: bun run typecheck
       - run: bun run lint
       - run: bun run test:unit
-  chrome:
-    name: chrome (${{ matrix.mode }})
+  # Tester Army shards individual tests. The two long browser harnesses
+  # each register as one test, so split their checks inside the harnesses.
+  chrome_dev:
+    name: chrome (dev, ${{ matrix.suite }} ${{ matrix.shard }})
     runs-on: ubuntu-latest
-    defaults:
+    defaults: &editor
       run:
         working-directory: skills/app-store-screenshots/template
+    env:
+      SCREENSHOTS_E2E_PRODUCTION: "0"
     strategy:
       fail-fast: false
       matrix:
-        mode: [dev, production]
-    steps:
+        suite: [regression]
+        shard: [1/5, 2/5, 3/5, 4/5, 5/5]
+        include:
+          - {suite: direct, shard: 1/2}
+          - {suite: direct, shard: 2/2}
+    steps: &chrome_steps
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -48,19 +55,56 @@ jobs:
         with:
           bun-version: 1.3.9
       - run: bun install --frozen-lockfile
-      - run: npx playwright install chrome --with-deps
-      - if: matrix.mode == 'production'
+      - name: Check the runner's Google Chrome, installing it if needed
+        run: |
+          node -e "require('playwright').chromium.launch({channel: 'chrome'}).then(async browser => {
+            console.log('Google Chrome', browser.version())
+            await browser.close()
+          })" || npx playwright install chrome --with-deps
+      - if: env.SCREENSHOTS_E2E_PRODUCTION == '1'
         run: bun run build
-      - run: bun run test:e2e
+      - if: matrix.suite == 'direct'
+        run: bun run test:e2e --exclude-tag browser-harness --shard ${{ matrix.shard }}
+      - if: matrix.suite == 'regression'
+        run: bun run test:e2e --tag browser-harness
         env:
-          SCREENSHOTS_E2E_PRODUCTION: ${{ matrix.mode == 'production' && '1' || '0' }}
+          BUG_BASH_SHARD: ${{ matrix.shard }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: editor-e2e-${{ matrix.mode }}
+          name: editor-e2e-${{ github.job }}-${{ strategy.job-index }}
           path: skills/app-store-screenshots/template/.e2e/
           include-hidden-files: true
           retention-days: 7
+  chrome_production:
+    name: chrome (production, ${{ matrix.suite }} ${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    defaults: *editor
+    env:
+      SCREENSHOTS_E2E_PRODUCTION: "1"
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [regression]
+        shard: [1/4, 2/4, 3/4, 4/4]
+        include:
+          - {suite: direct, shard: 1/1}
+    steps: *chrome_steps
+  # Preserve the original check names. A failed or skipped shard must fail its mode.
+  chrome_dev_result:
+    name: chrome (dev)
+    needs: chrome_dev
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.chrome_dev.result }}" = success
+  chrome_production_result:
+    name: chrome (production)
+    needs: chrome_production
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.chrome_production.result }}" = success
   browsers:
     name: webkit, firefox
     runs-on: ubuntu-latest
