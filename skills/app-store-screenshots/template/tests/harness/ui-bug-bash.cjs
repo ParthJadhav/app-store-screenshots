@@ -127,9 +127,12 @@ const fixture = (extra = {}) => ({
       const switched = page.waitForResponse((r) => r.url().endsWith('?capture=watch-de') && r.request().resourceType() === 'fetch');
       await page.getByRole('option', { name: /^DE\b/ }).click();
       await (await switched).finished();
-      const focused = page.waitForResponse('**/mockup.png?capture=watch-de');
+      const focused = page.waitForResponse((r) => r.url().endsWith('?capture=watch-de') && r.request().resourceType() === 'fetch');
       await page.evaluate(() => window.dispatchEvent(new Event('focus')));
       await (await focused).finished();
+      // Resource timing can trail the response event by a task.
+      await page.waitForFunction(() => performance.getEntriesByType('resource')
+        .filter((entry) => entry.initiatorType === 'fetch' && entry.name.endsWith('?capture=watch-de')).length >= 2);
       assert.deepEqual(await reads(), ['watch-en', 'watch-de', 'watch-de']);
       const download = page.waitForEvent('download');
       await page.getByRole('button', { name: 'Export bundle', exact: true }).click();

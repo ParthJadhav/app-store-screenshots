@@ -91,7 +91,8 @@ function load(path: string, cacheMode?: RequestCache, onOfflinePreview?: () => v
   stale.delete(path);
   let offline = false;
   const read = fetchAsDataUrl(path, cacheMode).catch(() => {
-    if (!onOfflinePreview || cacheMode || path.startsWith("data:")) return null;
+    // A reconnect or upload may already have superseded the failed read.
+    if (!onOfflinePreview || cacheMode || pending.get(path) !== task || path.startsWith("data:")) return null;
     offline = true;
     return cachedPreview(path);
   });
