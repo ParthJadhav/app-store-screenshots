@@ -5,11 +5,11 @@ import { useAppearance } from "@/lib/use-appearance";
 import { DEFAULT_SCREENSHOT_FONT_ID, IMPORTED_FONT_FAMILY, hasTheme, screenshotFontFamily, themeById } from "@/lib/constants";
 import { copySlide, openDevice, updateDeck, updateSlide as updateSlideIn, withLocale, withoutElement, withoutLocale, withElementTransform } from "@/lib/deck";
 import { newSlide } from "@/lib/defaults";
-import { DEVICES, canvasSize, deviceForOrientation, validOrientation } from "@/lib/devices";
+import { ALL_DEVICES, DEVICES, canvasSize, deviceForOrientation, validOrientation } from "@/lib/devices";
 import { ELEMENT_CLIPBOARD_TYPE, copyElement, duplicateElement, isCopyable, parseElement, pasteElement, placementBounds, restack, serializeElement, type CopiedElement } from "@/lib/element-edits";
-import { preloadPaths } from "@/lib/export-assets";
+import { deckAssetPaths, preloadPaths } from "@/lib/export-assets";
 import { setFrameAssets, type FrameFile, type MeasuredFrame } from "@/lib/frame-assets";
-import { preloadImages, refreshCanvasImages, useImageCache } from "@/lib/image-cache";
+import { didFail, preloadImages, refreshCanvasImages, useImageCache } from "@/lib/image-cache";
 import { getElementTransform, isFeatureGraphic } from "@/lib/layouts";
 import { localeName, pickText, writeLocalized } from "@/lib/locale";
 import { alignedToScreen, canLeaveScreen, nudgeStep, nudged, type PlacementBounds, type ScreenAlignment } from "@/lib/placement";
@@ -49,6 +49,7 @@ export function ScreenshotEditor() {
   const framesLoaded = useFrameAssets();
   // The inspector's previews and capture warnings read the image cache too.
   useImageCache();
+  const [loadingImages, setLoadingImages] = React.useState(false);
   const [reviewOpen, setReviewOpen] = React.useState(false);
   const [finderOpen, setFinderOpen] = React.useState(false);
   const [styleLabOpen, setStyleLabOpen] = React.useState(false);
@@ -566,6 +567,19 @@ export function ScreenshotEditor() {
       setState((p) => ({ ...p, orientation, device: deviceForOrientation(p.device, orientation) }), { history: false }),
     onReviewTranslations: () => setReviewOpen(true),
     onOpenStyleLab: () => setStyleLabOpen(true),
+    onLoadImages: async () => {
+      const project = latestState.current;
+      const paths = [...new Set(ALL_DEVICES.flatMap((device) => deckAssetPaths(project, device)))];
+      setLoadingImages(true);
+      const id = toast.loading("Loading all project images…");
+      try {
+        await preloadImages(paths, { retryFailed: true });
+        if (paths.some(didFail)) toast.error("Some images are missing. Check your connection and try again.", { id });
+        else toast.success("All project images loaded for this tab", { id });
+      } finally {
+        setLoadingImages(false);
+      }
+    },
     onExport: (scope: "deck" | "screen" | "all") => {
       const slideId = latestActiveSlideId.current;
       if (scope !== "screen") void exportDeck(latestState.current, { kind: scope });
@@ -603,6 +617,7 @@ export function ScreenshotEditor() {
       <Toaster position="bottom-center" richColors closeButton theme={dark ? "dark" : "light"} />
       <Toolbar
         {...toolbarActions}
+        loadingImages={loadingImages}
         appName={state.appName}
         themeId={state.themeId}
         connectedCanvas={state.connectedCanvas}

@@ -94,6 +94,25 @@ const fixture = (extra = {}) => ({
         img.src.startsWith('data:image/png') && img.naturalWidth === 1022));
       await page.close();
     });
+    await check('preloading all images allows an offline switch to an unopened language', async () => {
+      const hero = slide('First', { layout: 'hero', screenshot: '/mockup.png?offline={locale}' });
+      const { page } = await open(fixture({ slidesByDevice: { watchos: [hero] } }));
+      const load = async () => {
+        await page.getByRole('button', { name: 'More', exact: true }).click();
+        await page.getByRole('menuitem', { name: 'Load all images' }).click();
+      };
+      await page.route('**/mockup.png?offline=de', route => route.abort(), { times: 1 });
+      await load();
+      await page.getByText(/Some images are missing/).waitFor();
+      await load();
+      await page.getByText(/All project images loaded/).waitFor();
+      await page.context().setOffline(true);
+      await page.getByRole('combobox', { name: 'Locale', exact: true }).click();
+      await page.getByRole('option', { name: /^DE\b/ }).click();
+      await page.waitForFunction(() => [...document.querySelectorAll('main img')].some((img) =>
+        img.src.startsWith('data:image/png') && img.naturalWidth === 1022));
+      await page.close();
+    });
     await check('only the visible language preloads, and export still reads unopened languages', async () => {
       const hero = (id) => slide(id, { layout: 'hero', screenshot: `/mockup.png?capture=${id}-{locale}` });
       const { page } = await open(fixture({
