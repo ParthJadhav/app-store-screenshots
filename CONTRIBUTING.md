@@ -50,7 +50,9 @@ bun run test:e2e
 SCREENSHOTS_E2E_PRODUCTION=1 bun run test:e2e
 ```
 
-The Tester Army configuration launches a disposable template copy and uses installed Google Chrome. Every scaffold contains the same configuration, tests, legacy regression harnesses and CI workflow. Read [the flow matrix](skills/app-store-screenshots/template/docs/testing/e2e.md) for exact coverage and residual gaps.
+The Tester Army configuration launches a disposable template copy and uses installed Google Chrome. Every scaffold contains the configuration, tests, regression harnesses and its own CI workflow. Read [the flow matrix](skills/app-store-screenshots/template/docs/testing/e2e.md) for exact coverage and residual gaps.
+
+This repository runs Chrome shards on separate runners, each with its own copy. To replay a failed shard, use its fraction from the job name. For example, run `bun run test:e2e --exclude-tag browser-harness --shard 1/2` for a direct shard or `BUG_BASH_SHARD=1/5 bun run test:e2e --tag browser-harness` for a regression shard. For production, build first and set `SCREENSHOTS_E2E_PRODUCTION=1`. The commands above still run the full suite.
 
 The original `scripts/{bug-bash,ui-bug-bash,api-bug-bash}.cjs` commands remain compatibility entry points. Only run them against a disposable editor server; they write its project and upload assets. The API and export harnesses must run sequentially. Set `BUG_BASH_FILTER` for one browser check.
 

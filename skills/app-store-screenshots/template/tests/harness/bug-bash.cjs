@@ -49,7 +49,9 @@ const fixture = (extra = {}) => ({
     return { page, latest: () => latest };
   }
   let passed = 0;
+  const selected = require('./check-shard.cjs')(process.env.BUG_BASH_SHARD);
   async function check(name, run) {
+    if (!selected()) return;
     if (process.env.BUG_BASH_FILTER && !name.includes(process.env.BUG_BASH_FILTER)) return;
     await run();
     passed++;
@@ -654,29 +656,29 @@ const fixture = (extra = {}) => ({
         await probe.page.close();
       }
     });
-    await check('every device exports real images at its advertised sizes', async () => {
-      const JSZip = require('jszip');
-      const devices = [
-        'iphone',
-        'ipad',
-        'duo-outer',
-        'duo-outer-landscape',
-        'duo-inner',
-        'duo-inner-landscape',
-        'tvos',
-        'visionos',
-        'watchos',
-        'carplay',
-        'mac',
-        'android',
-        'android-7',
-        'android-10',
-        'feature-graphic',
-        'creative-universal',
-        'creative-header',
-        'creative-search',
-      ];
-      for (const device of devices) {
+    const JSZip = require('jszip');
+    const devices = [
+      'iphone',
+      'ipad',
+      'duo-outer',
+      'duo-outer-landscape',
+      'duo-inner',
+      'duo-inner-landscape',
+      'tvos',
+      'visionos',
+      'watchos',
+      'carplay',
+      'mac',
+      'android',
+      'android-7',
+      'android-10',
+      'feature-graphic',
+      'creative-universal',
+      'creative-header',
+      'creative-search',
+    ];
+    for (const device of devices) {
+      await check(`every device exports real images at its advertised sizes: ${device}`, async () => {
         const bootstrap = await open();
         const src = await bootstrap.page.evaluate(() => {
           const c = document.createElement('canvas');
@@ -754,8 +756,8 @@ const fixture = (extra = {}) => ({
         );
         assert.ok(pixels > 5, `${device}: screenshot missing from rendered PNG`);
         await page.close();
-      }
-    });
+      });
+    }
     await check('malformed generated project does not crash or autosave over disk', async () => {
       let writes = 0;
       const { page } = await open(fixture({ locales: 'en' }), async () => {
