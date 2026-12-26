@@ -1399,6 +1399,30 @@ const fixture = (extra = {}) => ({
       await sheet.waitFor({ state: 'hidden' });
       await page.close();
     });
+    await check('Style Lab keeps saved actions accessible while loading previews near the viewport', async () => {
+      const savedLooks = Array.from({ length: 40 }, (_, i) => ({
+        id: 'style-' + i, name: 'Style ' + i, scene: {}, layouts: ['hero'],
+      }));
+      const hero = slide('Hero', { layout: 'hero', screenshot: '/mockup.png' });
+      const { page } = await open(fixture({ savedLooks, slidesByDevice: { watchos: [hero] } }));
+      await page.getByRole('button', { name: /Style Lab/ }).click();
+      const list = page.getByTestId('style-lab-looks');
+      const last = list.getByRole('region', { name: 'Style 39', exact: true });
+      const apply = last.getByRole('button', { name: 'Apply saved look Style 39' });
+      await apply.waitFor({ state: 'attached' });
+      const height = await list.evaluate(el => el.scrollHeight);
+      assert.equal(await last.locator('img').count(), 0);
+      await apply.focus();
+      await last.locator('img').first().waitFor();
+      assert.equal(await list.evaluate(el => el.scrollHeight), height);
+      await list.evaluate(el => { el.scrollTop = 0; });
+      await last.locator('img').first().waitFor({ state: 'detached' });
+      await last.scrollIntoViewIfNeeded();
+      await last.locator('img').first().waitFor();
+      await apply.click();
+      await list.waitFor({ state: 'hidden' });
+      await page.close();
+    });
     await check('Style Lab shows every screen of a five-screen deck on a phone', async () => {
       const five = ['One', 'Two', 'Three', 'Four', 'Five'].map((id) => slide(id));
       const { page } = await open(
