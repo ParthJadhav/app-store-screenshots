@@ -1,4 +1,4 @@
-import { ALL_DEVICES, duoCompanion, isDuoDevice } from "./devices";
+import { duoCompanion, isDuoDevice } from "./devices";
 import { captureFits, duoGeometry, frameAssetPaths } from "./frame-assets";
 import { imgSize } from "./image-cache";
 import { elementRects, isFeatureGraphic } from "./layouts";
@@ -54,16 +54,9 @@ export function deckAssetPaths(state: ProjectState, device: Device, only?: numbe
   return [...paths];
 }
 
-/**
- * Images to load before the editor shows: the open deck with its frames, and
- * every other deck's images so switching decks and bulk export don't race
- * image loads. Other decks' bezels are large and load when opened.
- */
+/** Only the open canvas blocks startup. Export collects all its locales separately. */
 export function preloadPaths(state: ProjectState): string[] {
-  const paths = new Set(deckAssetPaths(state, state.device));
-  for (const device of ALL_DEVICES) for (const path of deckImages(state, device)) paths.add(path);
-  paths.delete("");
-  return [...paths].sort();
+  return deckAssetPaths({ ...state, locales: [state.locale] }, state.device).sort();
 }
 
 /** Screens of the open deck (all of them, or those at `only`) whose export will look wrong, by problem. */

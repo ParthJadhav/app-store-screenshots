@@ -7,10 +7,12 @@ const files = new Map<string, string | null>();
 const requests: { path: string; cache?: RequestCache }[] = [];
 // Set to hold every response back until the test releases it, in any order.
 let held: (() => void)[] | null = null;
+let unreachable = false;
 
 vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => {
   requests.push({ path, cache: init?.cache });
   const body = files.get(path) ?? null;
+  if (unreachable && init?.cache !== "only-if-cached") throw new TypeError("Failed to fetch");
   if (held) await new Promise<void>((release) => held!.push(release));
   return new Response(body, { status: body === null ? 404 : 200 });
 });
@@ -38,6 +40,7 @@ beforeEach(async () => {
   files.clear();
   requests.length = 0;
   held = null;
+  unreachable = false;
   vi.resetModules();
   cache = await import("@/lib/image-cache");
 });
@@ -46,6 +49,94 @@ beforeEach(async () => {
 const repaints = () => Number(renderToStaticMarkup(createElement(() => String(cache.useImageCache()))));
 
 const SHOT = "/screenshots/apple/iphone/en/01.png";
+
+describe("refreshCanvasImages", () => {
+  it("can preview a cached capture when the server drops without an offline event", async () => {
+    files.set(SHOT, "100x200:old");
+    unreachable = true;
+    const onOfflinePreview = vi.fn();
+    await cache.preloadImages([SHOT], { onOfflinePreview });
+    expect(cache.img(SHOT)).toBe("data:100x200:old");
+    expect(requests.map((r) => r.cache)).toEqual([undefined, "only-if-cached"]);
+    expect(onOfflinePreview).toHaveBeenCalledOnce();
+    expect(await cache.refreshImages([SHOT])).toEqual([SHOT]);
+    expect(requests.map((r) => r.cache)).toEqual([undefined, "only-if-cached", "no-cache"]);
+    unreachable = false;
+    files.set(SHOT, "300x400:new");
+    await cache.refreshCanvasImages([SHOT]);
+    expect(cache.img(SHOT)).toBe("data:300x400:new");
+  });
+
+  it("does not substitute cached previews for missing or corrupt files", async () => {
+    const onOfflinePreview = vi.fn();
+    files.set("/broken.png", "<html>");
+    await cache.preloadImages([SHOT, "/broken.png"], { onOfflinePreview });
+    expect(requests).toHaveLength(2);
+    expect(onOfflinePreview).not.toHaveBeenCalled();
+    expect(cache.didFail(SHOT)).toBe(true);
+    expect(cache.didFail("/broken.png")).toBe(true);
+  });
+
+  it("allows a cached offline preview but requires fresh captures for export", async () => {
+    files.set(SHOT, "100x200:old");
+    await cache.preloadImages([SHOT], { offlinePreview: true });
+    expect(requests).toEqual([{ path: SHOT, cache: "force-cache" }]);
+    files.set(SHOT, null);
+    expect(await cache.refreshImages([SHOT])).toEqual([SHOT]);
+    expect(requests.at(-1)).toEqual({ path: SHOT, cache: "no-cache" });
+    expect(cache.img(SHOT)).toBe("data:100x200:old");
+    files.set(SHOT, "300x400:new");
+    await cache.refreshCanvasImages([SHOT]);
+    expect(cache.img(SHOT)).toBe("data:300x400:new");
+  });
+
+  it("retries a hidden upload after reconnect without refetching good immutable files", async () => {
+    const missing = "/screenshots/uploaded/0123456789abcdef.png";
+    const frame = "/frames/watch.png?v=1";
+    files.set(frame, "100x200:frame");
+    await cache.preloadImages([missing, frame]);
+    files.set(missing, "100x200:upload");
+    requests.length = 0;
+    await cache.refreshCanvasImages([frame]);
+    expect(requests).toEqual([]);
+    await cache.preloadImages([missing, frame]);
+    expect(cache.img(missing)).toBe("data:100x200:upload");
+    expect(requests).toEqual([{ path: missing, cache: "no-cache" }]);
+  });
+
+  it("supersedes a stalled read on reconnect", async () => {
+    held = [];
+    const frame = "/frames/watch.png?v=1";
+    const loading = cache.preloadImages([frame]);
+    files.set(frame, "100x200:frame");
+    const reconnected = cache.refreshCanvasImages([frame]);
+    held[1]();
+    await reconnected;
+    expect(cache.img(frame)).toBe("data:100x200:frame");
+    held[0]();
+    await loading;
+    expect(cache.didFail(frame)).toBe(false);
+  });
+
+  it("defers rechecking hidden captures, including failed reads, until they are needed", async () => {
+    const other = "/other.png";
+    const missing = "/missing.png";
+    files.set(SHOT, "100x200:open");
+    files.set(other, "100x200:old");
+    await cache.preloadImages([SHOT, other, missing]);
+    files.set(other, "100x200:new");
+    files.set(missing, "100x200:found");
+    requests.length = 0;
+    await cache.refreshCanvasImages([SHOT]);
+    expect(requests).toEqual([{ path: SHOT, cache: "no-cache" }]);
+    expect(cache.img(other)).toBe("data:100x200:old");
+    await cache.preloadImages([other, missing]);
+    expect(cache.img(other)).toBe("data:100x200:new");
+    expect(cache.img(missing)).toBe("data:100x200:found");
+    await cache.preloadImages([other, missing]);
+    expect(requests).toHaveLength(3);
+  });
+});
 
 describe("refreshImages", () => {
   it("replaces a capture that was overwritten under the same name, with its size", async () => {

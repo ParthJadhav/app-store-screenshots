@@ -72,6 +72,75 @@ const fixture = (extra = {}) => ({
     }
   }
   try {
+    await check('a reconnect during startup retries the stalled capture', async () => {
+      const hero = slide('First', { layout: 'hero', screenshot: '/mockup.png?reconnect' });
+      const { page } = await open(fixture({ slidesByDevice: { watchos: [hero] } }), undefined, {
+        init: () => {
+          const fetch = window.fetch;
+          window.reads = 0;
+          window.fetch = (path, options) => {
+            if (path === '/mockup.png?reconnect' && ++window.reads === 1) {
+              return new Promise((_, reject) => setTimeout(() => {
+                window.dispatchEvent(new Event('online'));
+                reject(new TypeError('dropped'));
+              }, 50));
+            }
+            return fetch(path, options);
+          };
+        },
+      });
+      assert.equal(await page.evaluate(() => window.reads), 2);
+      await page.waitForFunction(() => [...document.querySelectorAll('main img')].some((img) =>
+        img.src.startsWith('data:image/png') && img.naturalWidth === 1022));
+      await page.close();
+    });
+    await check('preloading all images allows an offline switch to an unopened language', async () => {
+      const hero = slide('First', { layout: 'hero', screenshot: '/mockup.png?offline={locale}' });
+      const { page } = await open(fixture({ slidesByDevice: { watchos: [hero] } }));
+      const load = async () => {
+        await page.getByRole('button', { name: 'More', exact: true }).click();
+        await page.getByRole('menuitem', { name: 'Load all images' }).click();
+      };
+      await page.route('**/mockup.png?offline=de', route => route.abort(), { times: 1 });
+      await load();
+      await page.getByText(/Some images are missing/).waitFor();
+      await load();
+      await page.getByText(/All project images loaded/).waitFor();
+      await page.context().setOffline(true);
+      await page.getByRole('combobox', { name: 'Locale', exact: true }).click();
+      await page.getByRole('option', { name: /^DE\b/ }).click();
+      await page.waitForFunction(() => [...document.querySelectorAll('main img')].some((img) =>
+        img.src.startsWith('data:image/png') && img.naturalWidth === 1022));
+      await page.close();
+    });
+    await check('only the visible language preloads, and export still reads unopened languages', async () => {
+      const hero = (id) => slide(id, { layout: 'hero', screenshot: `/mockup.png?capture=${id}-{locale}` });
+      const { page } = await open(fixture({
+        locales: ['en', 'de', 'fr'],
+        slidesByDevice: { watchos: [hero('watch')], android: [hero('phone')] },
+      }));
+      const reads = () => page.evaluate(() => performance.getEntriesByType('resource')
+        .filter((entry) => entry.initiatorType === 'fetch' && entry.name.includes('?capture='))
+        .map((entry) => new URL(entry.name).searchParams.get('capture')));
+      assert.deepEqual(await reads(), ['watch-en']);
+      await page.getByRole('combobox', { name: 'Locale', exact: true }).click();
+      const switched = page.waitForResponse((r) => r.url().endsWith('?capture=watch-de') && r.request().resourceType() === 'fetch');
+      await page.getByRole('option', { name: /^DE\b/ }).click();
+      await (await switched).finished();
+      const focused = page.waitForResponse((r) => r.url().endsWith('?capture=watch-de') && r.request().resourceType() === 'fetch');
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+      await (await focused).finished();
+      // Resource timing can trail the response event by a task.
+      await page.waitForFunction(() => performance.getEntriesByType('resource')
+        .filter((entry) => entry.initiatorType === 'fetch' && entry.name.endsWith('?capture=watch-de')).length >= 2);
+      assert.deepEqual(await reads(), ['watch-en', 'watch-de', 'watch-de']);
+      const download = page.waitForEvent('download');
+      await page.getByRole('button', { name: 'Export bundle', exact: true }).click();
+      await download;
+      assert.ok((await reads()).includes('watch-fr'));
+      assert.ok(!(await reads()).some((id) => id.startsWith('phone-')));
+      await page.close();
+    });
     await check('Android keeps a tall iPhone capture intact and clear of two-line copy', async () => {
       const image = await require('sharp')({
         create: { width: 1206, height: 2622, channels: 3, background: '#2678ed' },

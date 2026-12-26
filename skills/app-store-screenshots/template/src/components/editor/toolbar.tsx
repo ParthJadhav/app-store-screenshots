@@ -65,6 +65,8 @@ type Props = {
   orientation: Orientation;
   setOrientation: (v: Orientation) => void;
   onExport: (scope: "deck" | "screen" | "all") => void;
+  loadingImages: boolean;
+  onLoadImages: () => void;
   onResetAll: () => void;
   onResetDevice: () => void;
   onUndo: () => void;
@@ -297,6 +299,10 @@ export const Toolbar = React.memo(function Toolbar(props: Props) {
                 Review translations…
               </DropdownMenuItem>
             )}
+            <DropdownMenuItem onSelect={props.onLoadImages} disabled={props.busy || props.loadingImages} className="gap-2">
+              <Download className="size-4" />
+              {props.loadingImages ? "Loading images…" : "Load all images"}
+            </DropdownMenuItem>
             {/* The narrowest phones have no room for the export button's own menu, so its choices move here. */}
             <div role="group" aria-label="Export" className="min-[361px]:hidden">
               <DropdownMenuSeparator />

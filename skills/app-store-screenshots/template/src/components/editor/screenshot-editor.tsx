@@ -5,11 +5,11 @@ import { useAppearance } from "@/lib/use-appearance";
 import { DEFAULT_SCREENSHOT_FONT_ID, IMPORTED_FONT_FAMILY, hasTheme, screenshotFontFamily, themeById } from "@/lib/constants";
 import { copySlide, openDevice, updateDeck, updateSlide as updateSlideIn, withLocale, withoutElement, withoutLocale, withElementTransform } from "@/lib/deck";
 import { newSlide } from "@/lib/defaults";
-import { DEVICES, canvasSize, deviceForOrientation, validOrientation } from "@/lib/devices";
+import { ALL_DEVICES, DEVICES, canvasSize, deviceForOrientation, validOrientation } from "@/lib/devices";
 import { ELEMENT_CLIPBOARD_TYPE, copyElement, duplicateElement, isCopyable, parseElement, pasteElement, placementBounds, restack, serializeElement, type CopiedElement } from "@/lib/element-edits";
-import { preloadPaths } from "@/lib/export-assets";
+import { deckAssetPaths, preloadPaths } from "@/lib/export-assets";
 import { setFrameAssets, type FrameFile, type MeasuredFrame } from "@/lib/frame-assets";
-import { preloadImages, refreshImages, useImageCache } from "@/lib/image-cache";
+import { didFail, preloadImages, refreshCanvasImages, useImageCache } from "@/lib/image-cache";
 import { getElementTransform, isFeatureGraphic } from "@/lib/layouts";
 import { localeName, pickText, writeLocalized } from "@/lib/locale";
 import { alignedToScreen, canLeaveScreen, nudgeStep, nudged, type PlacementBounds, type ScreenAlignment } from "@/lib/placement";
@@ -49,6 +49,7 @@ export function ScreenshotEditor() {
   const framesLoaded = useFrameAssets();
   // The inspector's previews and capture warnings read the image cache too.
   useImageCache();
+  const [loadingImages, setLoadingImages] = React.useState(false);
   const [reviewOpen, setReviewOpen] = React.useState(false);
   const [finderOpen, setFinderOpen] = React.useState(false);
   const [styleLabOpen, setStyleLabOpen] = React.useState(false);
@@ -102,15 +103,13 @@ export function ScreenshotEditor() {
     }
   }, [hydrated, state.themeId]);
 
-  // Every deck's images, walked only when a deck or its settings change rather
-  // than on each keystroke. `framesLoaded` is a dependency because the open
-  // deck's bezels are only known once the frames have been measured.
+  // The open deck's bezels are known only once the frames have been measured.
   const { assetPaths, assetSig } = React.useMemo(() => {
     const paths = framesLoaded ? preloadPaths(state) : [];
     // Inline captures can be megabytes long; a length and tail stand in for them.
     return { assetPaths: paths, assetSig: paths.map((p) => (p.startsWith("data:") ? `data:${p.length}:${p.slice(-48)}` : p)).join("|") };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only these fields decide which images a project draws
-  }, [framesLoaded, state.slidesByDevice, state.locales, state.device, state.orientation, state.appIcon]);
+  }, [framesLoaded, state.slidesByDevice, state.locale, state.device, state.orientation, state.appIcon]);
 
   React.useEffect(() => {
     // Wait for the bezel measurements, so the first paint already has the
@@ -118,8 +117,17 @@ export function ScreenshotEditor() {
     if (!hydrated || !framesLoaded) return;
     let cancelled = false;
     // Everything that draws images subscribes to the cache, so it repaints as they arrive.
-    preloadImages(assetPaths).finally(() => {
-      if (!cancelled) setReady(true);
+    const offlinePreview = navigator.onLine === false;
+    let usedFallback = false;
+    preloadImages(assetPaths, { offlinePreview, onOfflinePreview: () => { usedFallback = true; } }).finally(() => {
+      if (cancelled) return;
+      setReady(true);
+      if (usedFallback || (offlinePreview && !navigator.onLine && assetPaths.length)) {
+        toast.warning("Offline preview", {
+          id: "offline-preview",
+          description: "Cached images may be out of date. Reconnect to check for changes and load missing images.",
+        });
+      }
     });
     return () => { cancelled = true; };
     // assetPaths is derived from assetSig; depending on the string keeps the
@@ -129,22 +137,30 @@ export function ScreenshotEditor() {
 
   // Captures are often retaken under the same name while another app is in front.
   React.useEffect(() => {
-    if (!ready) return;
-    let refreshing = false;
-    const refresh = async () => {
-      if (refreshing || document.hidden || exportRunningRef.current) return;
-      refreshing = true;
-      await refreshImages(assetPaths);
-      refreshing = false;
+    if (!hydrated || !framesLoaded) return;
+    let refreshing: Promise<void> | undefined;
+    const refresh = (event: Event) => {
+      if (event.type === "online") toast.dismiss("offline-preview");
+      if (document.hidden || exportRunningRef.current) return;
+      // Reconnect can happen before startup finishes, or during a stalled
+      // focus refresh. Supersede those reads even if they haven't failed yet.
+      if (event.type !== "online" && (!ready || refreshing)) return;
+      const read = refreshCanvasImages(assetPaths);
+      refreshing = read;
+      void read.finally(() => {
+        if (refreshing === read) refreshing = undefined;
+      });
     };
     window.addEventListener("focus", refresh);
+    window.addEventListener("online", refresh);
     document.addEventListener("visibilitychange", refresh);
     return () => {
       window.removeEventListener("focus", refresh);
+      window.removeEventListener("online", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- assetSig stands in for assetPaths, as above
-  }, [ready, assetSig, exportRunningRef]);
+  }, [hydrated, framesLoaded, ready, assetSig, exportRunningRef]);
 
   React.useEffect(() => {
     if (saveError) {
@@ -561,6 +577,19 @@ export function ScreenshotEditor() {
       setState((p) => ({ ...p, orientation, device: deviceForOrientation(p.device, orientation) }), { history: false }),
     onReviewTranslations: () => setReviewOpen(true),
     onOpenStyleLab: () => setStyleLabOpen(true),
+    onLoadImages: async () => {
+      const project = latestState.current;
+      const paths = [...new Set(ALL_DEVICES.flatMap((device) => deckAssetPaths(project, device)))];
+      setLoadingImages(true);
+      const id = toast.loading("Loading all project images…");
+      try {
+        await preloadImages(paths, { retryFailed: true });
+        if (paths.some(didFail)) toast.error("Some images are missing. Check your connection and try again.", { id });
+        else toast.success("All project images loaded for this tab", { id });
+      } finally {
+        setLoadingImages(false);
+      }
+    },
     onExport: (scope: "deck" | "screen" | "all") => {
       const slideId = latestActiveSlideId.current;
       if (scope !== "screen") void exportDeck(latestState.current, { kind: scope });
@@ -598,6 +627,7 @@ export function ScreenshotEditor() {
       <Toaster position="bottom-center" richColors closeButton theme={dark ? "dark" : "light"} />
       <Toolbar
         {...toolbarActions}
+        loadingImages={loadingImages}
         appName={state.appName}
         themeId={state.themeId}
         connectedCanvas={state.connectedCanvas}
