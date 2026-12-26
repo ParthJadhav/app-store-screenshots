@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { projectRevision, readProjectFile } from "@/lib/project-file";
+import { pollProjectRevision } from "@/lib/project-file";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     return NextResponse.json(
-      { ok: true, revision: projectRevision(await readProjectFile()) },
+      { ok: true, revision: await pollProjectRevision() },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (e) {
