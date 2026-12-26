@@ -113,7 +113,7 @@ On a real capture the outer display's status and controls sit on a rail below th
 
 Any finish or band works as a replacement. Each file listed has a screen cutout exactly the size of that deck's capture, except the Mac. No MacBook screen is 16:10, so a 2880 × 1800 Mac capture fills the MacBook Air 15" screen from the top and loses about 3% at the bottom. A capture taken on that MacBook fits exactly.
 
-`/api/frames` measures each file's transparent screen cutout, and the editor draws the capture under the bezel. Cameras, corners and cutouts therefore come from Apple's artwork, and devices are placed using the bezel's real aspect ratio.
+`/api/frames` reuses the measured screen cutout when the file matches the bundled PNG byte for byte. It measures replacements automatically. The editor draws the capture under the bezel. Cameras, corners and cutouts therefore come from Apple's artwork, and devices are placed using the bezel's real aspect ratio.
 
 - Reload the editor after adding or replacing a file.
 - A file whose centre isn't transparent is reported in a toast and skipped.

@@ -2,7 +2,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { NextResponse } from "next/server";
 import { FRAME_FILES, type FrameFile, type MeasuredFrame } from "@/lib/frame-assets";
-import { measureFrame } from "@/lib/measure-frame";
+import { bundledFrame } from "@/lib/bundled-frame";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +23,13 @@ export async function GET() {
       const key = `${name}:${version}:${stat.size}`;
       let frame = cache.get(key);
       if (!frame) {
-        frame = await measureFrame(await fs.readFile(file), `/frames/${name}.png?v=${version}`);
+        const bytes = await fs.readFile(file);
+        const src = `/frames/${name}.png?v=${version}`;
+        frame = bundledFrame(name, bytes, src);
+        if (!frame) {
+          const { measureFrame } = await import("@/lib/measure-frame");
+          frame = await measureFrame(bytes, src);
+        }
         cache.set(key, frame);
       }
       frames[name] = frame;
