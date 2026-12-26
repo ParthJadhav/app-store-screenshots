@@ -118,10 +118,11 @@ export function ScreenshotEditor() {
     let cancelled = false;
     // Everything that draws images subscribes to the cache, so it repaints as they arrive.
     const offlinePreview = navigator.onLine === false;
-    preloadImages(assetPaths, { offlinePreview }).finally(() => {
+    let usedFallback = false;
+    preloadImages(assetPaths, { offlinePreview, onOfflinePreview: () => { usedFallback = true; } }).finally(() => {
       if (cancelled) return;
       setReady(true);
-      if (offlinePreview && !navigator.onLine && assetPaths.length) {
+      if (usedFallback || (offlinePreview && !navigator.onLine && assetPaths.length)) {
         toast.warning("Offline preview", {
           id: "offline-preview",
           description: "Cached images may be out of date. Reconnect to check for changes and load missing images.",

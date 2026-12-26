@@ -58,7 +58,10 @@ async function fetchAsDataUrl(path: string, cacheMode?: RequestCache): Promise<{
     image.src = data;
     await image.decode();
     return { data, w: image.naturalWidth, h: image.naturalHeight };
-  } catch {
+  } catch (error) {
+    // Only a transport failure can justify a stale preview. A 404 or a
+    // decode failure is a real problem with the file.
+    if (error instanceof TypeError || (error instanceof DOMException && error.name === "TimeoutError")) throw error;
     return null;
   }
 }
@@ -72,9 +75,27 @@ export function readAsDataUrl(blob: Blob): Promise<string> {
   });
 }
 
-function load(path: string, cacheMode?: RequestCache): Promise<boolean> {
+// The editor server can disappear while navigator.onLine is still true.
+// Never start a second network request or consult another origin here.
+async function cachedPreview(path: string) {
+  try {
+    const response = await fetch(path, { cache: "only-if-cached", mode: "same-origin" });
+    if (!response.ok) return null;
+    return await fetchAsDataUrl(await readAsDataUrl(await response.blob()));
+  } catch {
+    return null;
+  }
+}
+
+function load(path: string, cacheMode?: RequestCache, onOfflinePreview?: () => void): Promise<boolean> {
   stale.delete(path);
-  const task: Promise<boolean> = fetchAsDataUrl(path, cacheMode).then((loaded) => {
+  let offline = false;
+  const read = fetchAsDataUrl(path, cacheMode).catch(() => {
+    if (!onOfflinePreview || cacheMode || path.startsWith("data:")) return null;
+    offline = true;
+    return cachedPreview(path);
+  });
+  const task: Promise<boolean> = read.then((loaded) => {
     // A newer read or upload has taken over, so this result may be out of date.
     if (pending.get(path) !== task) return pending.get(path) ?? !failed.has(path);
     pending.delete(path);
@@ -87,6 +108,10 @@ function load(path: string, cacheMode?: RequestCache): Promise<boolean> {
       failed.add(path);
       changed();
     }
+    if (offline && loaded) {
+      stale.add(path);
+      onOfflinePreview?.();
+    }
     return !!loaded;
   });
   pending.set(path, task);
@@ -95,7 +120,7 @@ function load(path: string, cacheMode?: RequestCache): Promise<boolean> {
 
 export async function preloadImages(
   paths: string[],
-  options: { retryFailed?: boolean; offlinePreview?: boolean } = {},
+  options: { retryFailed?: boolean; offlinePreview?: boolean; onOfflinePreview?: () => void } = {},
 ): Promise<void> {
   // Previously viewed captures can survive a reload in the HTTP cache.
   // Restrict stale reads to offline previews. Export still revalidates files.
@@ -104,7 +129,7 @@ export async function preloadImages(
     paths
       .filter(Boolean)
       .filter((p) => stale.has(p) || (!cache.has(p) && (options.retryFailed || !failed.has(p))))
-      .map((p) => stale.has(p) ? load(p, "no-cache") : pending.get(p) ?? load(p, mode)),
+      .map((p) => stale.has(p) ? load(p, "no-cache") : pending.get(p) ?? load(p, mode, options.onOfflinePreview)),
   );
 }
 
