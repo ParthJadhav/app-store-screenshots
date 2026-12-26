@@ -207,7 +207,7 @@ export function StyleLab({
           </div>
         </div>
 
-        <div ref={listRef} className="min-h-0 flex-1 stack-3 overflow-y-auto bg-muted/30 px-3 py-4 sm:px-5" data-testid="style-lab-looks">
+        <div ref={listRef} className="min-h-0 flex-1 stack-3 overflow-y-auto bg-muted/30 px-3 py-4 sm:px-5" data-look-list data-testid="style-lab-looks">
           {slides.length === 0 ? (
             <p className="py-16 text-center text-sm text-muted-foreground">Add a screen to try looks on it.</p>
           ) : (
@@ -261,6 +261,7 @@ export function StyleLab({
                   {saved.map((look) => (
                     <LookRow
                       key={`saved-${look.id}`}
+                      saved
                       title={look.name}
                       look={look}
                       deck={deck}
@@ -363,6 +364,7 @@ function LookRow({
   locks,
   height,
   current,
+  saved,
   actions,
 }: {
   title: string;
@@ -371,10 +373,25 @@ function LookRow({
   locks: Locks;
   height: number;
   current?: boolean;
+  saved?: boolean;
   actions: React.ReactNode;
 }) {
+  // Keep the title and controls available to keyboard navigation. Only
+  // mount a saved deck's canvas near the scrollport, one row ahead.
+  const [nearby, setNearby] = React.useState(false);
+  const observe = React.useCallback((node: HTMLElement | null) => {
+    if (!node) return;
+    const observer = new IntersectionObserver(([entry]) => setNearby(entry.isIntersecting), {
+      root: node.closest("[data-look-list]"),
+      rootMargin: "400px 0px",
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  const defer = saved && typeof IntersectionObserver !== "undefined";
   return (
     <section
+      ref={defer ? observe : undefined}
       aria-label={title}
       className={cn("rounded-lg border bg-card p-3 shadow-xs", current && "border-dashed bg-card/60")}
     >
@@ -393,7 +410,7 @@ function LookRow({
         <div className="flex shrink-0 items-center gap-1">{actions}</div>
       </div>
       <ScrollStrip>
-        <LookPreview deck={deck} look={current ? undefined : look} locks={locks} height={height} />
+        <LookPreview deck={deck} look={current ? undefined : look} locks={locks} height={height} visible={!defer || nearby} />
       </ScrollStrip>
     </section>
   );
@@ -429,16 +446,16 @@ function ScrollStrip({ children }: { children: React.ReactNode }) {
  * afresh, and only the row that actually changed should be drawn again.
  */
 const LookPreview = React.memo(
-  function LookPreview({ deck, look, locks, height }: { deck: ProjectState; look?: Look; locks: Locks; height: number }) {
+  function LookPreview({ deck, look, locks, height, visible }: { deck: ProjectState; look?: Look; locks: Locks; height: number; visible: boolean }) {
     const project = React.useMemo(() => (look ? applyLook(deck, look, locks) : deck), [deck, look, locks]);
-    return <DeckPreview project={project} height={height} />;
+    return <DeckPreview project={project} height={height} visible={visible} />;
   },
   (a, b) =>
-    a.deck === b.deck && a.locks === b.locks && a.height === b.height && JSON.stringify(a.look) === JSON.stringify(b.look),
+    a.deck === b.deck && a.locks === b.locks && a.height === b.height && a.visible === b.visible && JSON.stringify(a.look) === JSON.stringify(b.look),
 );
 
 /** A whole deck, scaled to `height`, exactly as the export would render it. */
-function DeckPreview({ project, height }: { project: ProjectState; height: number }) {
+function DeckPreview({ project, height, visible = true }: { project: ProjectState; height: number; visible?: boolean }) {
   const slides = project.slidesByDevice[project.device] || [];
   const { cW, cH } = canvasSize(project.device, project.orientation);
   const scale = height / cH;
@@ -448,21 +465,23 @@ function DeckPreview({ project, height }: { project: ProjectState; height: numbe
       style={{ width: slides.length * cW * scale, height }}
       aria-hidden
     >
-      <Zoomed zoom={scale}>
-        <DeckCanvas
-          slides={slides}
-          device={project.device}
-          orientation={project.orientation}
-          theme={themeById(project.themeId)}
-          locale={project.locale}
-          appName={project.appName}
-          appIcon={project.appIcon}
-          fontFamily={screenshotFontFamily(project.fontId)}
-          connectedCanvas={project.connectedCanvas}
-          scene={project.scene}
-          hideEmpty
-        />
-      </Zoomed>
+      {visible && (
+        <Zoomed zoom={scale}>
+          <DeckCanvas
+            slides={slides}
+            device={project.device}
+            orientation={project.orientation}
+            theme={themeById(project.themeId)}
+            locale={project.locale}
+            appName={project.appName}
+            appIcon={project.appIcon}
+            fontFamily={screenshotFontFamily(project.fontId)}
+            connectedCanvas={project.connectedCanvas}
+            scene={project.scene}
+            hideEmpty
+          />
+        </Zoomed>
+      )}
     </div>
   );
 }
