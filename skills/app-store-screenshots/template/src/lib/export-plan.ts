@@ -38,6 +38,8 @@ export type DeckExport = {
   /** Positions, in the deck, of the screens to export. */
   indexes: number[];
   sizes: ExportSize[];
+  /** One set of render jobs per group of visually identical languages. */
+  groups: string[][];
 };
 
 /**
@@ -57,7 +59,9 @@ export function exportPlan(state: ProjectState, scope: ExportScope): DeckExport[
       scope.kind === "screen"
         ? [slides.findIndex((slide) => slide.id === scope.slideId)].filter((index) => index >= 0)
         : slides.map((_, index) => index);
-    if (indexes.length && sizes.length) plan.push({ project: { ...state, device, orientation }, indexes, sizes });
+    if (indexes.length && sizes.length) {
+      plan.push({ project: { ...state, device, orientation }, indexes, sizes, groups: renderGroups(slides, state.locales) });
+    }
   }
   return plan;
 }
@@ -68,11 +72,9 @@ export function exportPlan(state: ProjectState, scope: ExportScope): DeckExport[
  * A localized capture path always gets a separate render. For fixed paths
  * only the resolved copy varies, including text overlays and fallback text.
  */
-export function renderGroups(project: ProjectState): string[][] {
-  const { locales, device, slidesByDevice } = project;
-  const slides = slidesByDevice[device] || [];
+function renderGroups(slides: Slide[], locales: string[]): string[][] {
   if (locales.length < 2 || slides.some((slide) =>
-    slide.screenshot.includes("{locale}") || slide.screenshotSecondary?.includes("{locale}")
+    slide.screenshot?.includes("{locale}") || slide.screenshotSecondary?.includes("{locale}")
   )) return locales.map((locale) => [locale]);
 
   const fields = slides.flatMap((slide) => [

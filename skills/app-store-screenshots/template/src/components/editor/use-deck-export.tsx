@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { screenshotFontFamily, themeById } from "@/lib/constants";
 import { DEVICES, canvasSize } from "@/lib/devices";
 import { deckAssetPaths, screenshotIssues } from "@/lib/export-assets";
-import { bundleName, exportCount, exportFolder, exportPlan, renderGroups, screenFileName, type DeckExport, type ExportScope } from "@/lib/export-plan";
+import { bundleName, exportCount, exportFolder, exportPlan, screenFileName, type DeckExport, type ExportScope } from "@/lib/export-plan";
 import { didFail, preloadImages, refreshImages } from "@/lib/image-cache";
 import type { ProjectState } from "@/lib/types";
 import { downloadBlob } from "@/lib/utils";
@@ -180,8 +180,7 @@ async function bundle(
   const zip = new JSZip();
   const written: { path: string; data: Uint8Array }[] = [];
   const totalUnits = exportCount(plan, locales.length);
-  const decks = plan.map((deck) => ({ ...deck, groups: renderGroups(deck.project) }));
-  const totalRenders = decks.reduce((total, deck) => total + deck.indexes.length * deck.groups.length, 0);
+  const totalRenders = plan.reduce((total, deck) => total + deck.indexes.length * deck.groups.length, 0);
   let render = 0;
   let okCount = 0;
   let failed = 0;
@@ -193,7 +192,7 @@ async function bundle(
   // runs in workers, so a screen encodes while the next one renders; waiting
   // for the previous screen first keeps at most one screen's pixels queued.
   let encoding: Promise<void> = Promise.resolve();
-  for (const { project, indexes, sizes, groups } of decks) {
+  for (const { project, indexes, sizes, groups } of plan) {
     const slides = project.slidesByDevice[project.device] || [];
     const { cW, cH } = canvasSize(project.device, project.orientation);
     // Several decks: say which one a count or a failure belongs to.

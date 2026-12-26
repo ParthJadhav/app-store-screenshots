@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_PROJECT, starterDecks } from "@/lib/defaults";
 import { withLocale, withoutLocale } from "@/lib/deck";
 import { getExportSizes } from "@/lib/devices";
-import { bundleName, exportCount, exportFolder, exportPlan, renderGroups, screenFileName } from "@/lib/export-plan";
+import { bundleName, exportCount, exportFolder, exportPlan, screenFileName } from "@/lib/export-plan";
 import { normalizeProject } from "@/lib/project-schema";
 import type { Device, ProjectState, Slide } from "@/lib/types";
 
@@ -147,7 +147,9 @@ describe("export names", () => {
   });
 });
 
-describe("renderGroups", () => {
+describe("locale render groups", () => {
+  const renderGroups = (state: ProjectState) => exportPlan(state, { kind: "deck" })[0].groups;
+
   it("matches explicit and fallback copy, even for nonadjacent languages", () => {
     const state = project({ locales: ["en", "de", "fr", "es"] });
     state.slidesByDevice.iphone[0].headline = { en: "First", de: "Erste", fr: "First" };
