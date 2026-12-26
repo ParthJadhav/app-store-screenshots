@@ -95,13 +95,16 @@ function load(path: string, cacheMode?: RequestCache): Promise<boolean> {
 
 export async function preloadImages(
   paths: string[],
-  options: { retryFailed?: boolean } = {},
+  options: { retryFailed?: boolean; offlinePreview?: boolean } = {},
 ): Promise<void> {
+  // Previously viewed captures can survive a reload in the HTTP cache.
+  // Restrict stale reads to offline previews. Export still revalidates files.
+  const mode = options.offlinePreview ? "force-cache" : undefined;
   await Promise.all(
     paths
       .filter(Boolean)
       .filter((p) => stale.has(p) || (!cache.has(p) && (options.retryFailed || !failed.has(p))))
-      .map((p) => stale.has(p) ? load(p, "no-cache") : pending.get(p) ?? load(p)),
+      .map((p) => stale.has(p) ? load(p, "no-cache") : pending.get(p) ?? load(p, mode)),
   );
 }
 

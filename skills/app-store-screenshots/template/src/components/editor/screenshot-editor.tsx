@@ -117,8 +117,16 @@ export function ScreenshotEditor() {
     if (!hydrated || !framesLoaded) return;
     let cancelled = false;
     // Everything that draws images subscribes to the cache, so it repaints as they arrive.
-    preloadImages(assetPaths).finally(() => {
-      if (!cancelled) setReady(true);
+    const offlinePreview = navigator.onLine === false;
+    preloadImages(assetPaths, { offlinePreview }).finally(() => {
+      if (cancelled) return;
+      setReady(true);
+      if (offlinePreview && !navigator.onLine && assetPaths.length) {
+        toast.warning("Offline preview", {
+          id: "offline-preview",
+          description: "Cached images may be out of date. Reconnect to check for changes and load missing images.",
+        });
+      }
     });
     return () => { cancelled = true; };
     // assetPaths is derived from assetSig; depending on the string keeps the
@@ -131,6 +139,7 @@ export function ScreenshotEditor() {
     if (!hydrated || !framesLoaded) return;
     let refreshing: Promise<void> | undefined;
     const refresh = (event: Event) => {
+      if (event.type === "online") toast.dismiss("offline-preview");
       if (document.hidden || exportRunningRef.current) return;
       // Reconnect can happen before startup finishes, or during a stalled
       // focus refresh. Supersede those reads even if they haven't failed yet.

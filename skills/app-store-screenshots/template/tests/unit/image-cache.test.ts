@@ -48,6 +48,19 @@ const repaints = () => Number(renderToStaticMarkup(createElement(() => String(ca
 const SHOT = "/screenshots/apple/iphone/en/01.png";
 
 describe("refreshCanvasImages", () => {
+  it("allows a cached offline preview but requires fresh captures for export", async () => {
+    files.set(SHOT, "100x200:old");
+    await cache.preloadImages([SHOT], { offlinePreview: true });
+    expect(requests).toEqual([{ path: SHOT, cache: "force-cache" }]);
+    files.set(SHOT, null);
+    expect(await cache.refreshImages([SHOT])).toEqual([SHOT]);
+    expect(requests.at(-1)).toEqual({ path: SHOT, cache: "no-cache" });
+    expect(cache.img(SHOT)).toBe("data:100x200:old");
+    files.set(SHOT, "300x400:new");
+    await cache.refreshCanvasImages([SHOT]);
+    expect(cache.img(SHOT)).toBe("data:300x400:new");
+  });
+
   it("retries a hidden upload after reconnect without refetching good immutable files", async () => {
     const missing = "/screenshots/uploaded/0123456789abcdef.png";
     const frame = "/frames/watch.png?v=1";
