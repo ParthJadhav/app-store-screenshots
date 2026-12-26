@@ -86,6 +86,23 @@ describe("uploadImage", () => {
     expect(fetchMock).toHaveBeenCalledTimes(8);
   });
 
+  it("counts time spent resending large files toward the retry window", async () => {
+    fetchMock.mockImplementationOnce(dropped).mockImplementation(() =>
+      new Promise((resolve) => setTimeout(() => resolve(new Response("", { status: 503 })), 31_000))
+    );
+    const start = Date.now();
+    expect(await settle(uploadImage(DATA, always))).toBeInstanceOf(UploadUnreachableError);
+    expect(Date.now() - start).toBe(65_000);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("doesn't retry a rejected upload when the rejection body is lost", async () => {
+    const body = new ReadableStream({ start: (stream) => stream.error(new TypeError("network error")) });
+    fetchMock.mockResolvedValueOnce(new Response(body, { status: 413 }));
+    expect(await settle(uploadImage(DATA, always))).toEqual(new Error("Image upload was rejected"));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("stops retrying once the image is no longer wanted", async () => {
     fetchMock.mockImplementation(dropped);
     let wanted = true;

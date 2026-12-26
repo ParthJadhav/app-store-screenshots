@@ -4,6 +4,7 @@ const BASE_TIMEOUT_MS = 15_000;
 const SLOWEST_BYTES_PER_MS = 50;
 // A dropped connection gets a minute to come back. Uploads are named by their
 // content, so sending one again after a lost reply stores nothing twice.
+const RETRY_WINDOW_MS = 60_000;
 const RETRY_WAITS_MS = [1000, 2000, 4000, 8000, 15_000, 15_000, 15_000];
 
 /** The server couldn't be reached in time, so other uploads would fail too. */
@@ -30,14 +31,24 @@ function pause(ms: number): Promise<void> {
  */
 export async function uploadImage(dataUrl: string, current: () => boolean, onRetry?: () => void): Promise<string | undefined> {
   const body = JSON.stringify({ dataUrl });
+  let retryUntil: number | undefined;
+  const unreachable = () => new UploadUnreachableError("The editor's server can't be reached, so the image wasn't saved. Check your connection and try again.");
   for (let attempt = 0; current(); attempt++) {
+    // Include time spent sending retries, including after a suspended tab
+    // wakes up. A slow request already in flight can still finish.
+    if (retryUntil !== undefined && Date.now() > retryUntil) throw unreachable();
     const signal = AbortSignal.timeout(BASE_TIMEOUT_MS + Math.ceil(body.length / SLOWEST_BYTES_PER_MS));
     const reply = await fetch("/api/upload", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body,
       signal,
-    }).then(async (resp) => ({ status: resp.status, text: await resp.text() })).catch(() => null);
+    }).then(async (resp) => {
+      // A rejected upload stays rejected even if its error body was lost.
+      const text = await resp.text().catch(() => null);
+      if (text === null && resp.ok) return null;
+      return { status: resp.status, text: text ?? "" };
+    }).catch(() => null);
 
     if (reply?.status === 404) return dataUrl;
     // 502 to 504 come from a proxy or tunnel whose own connection dropped.
@@ -48,9 +59,11 @@ export async function uploadImage(dataUrl: string, current: () => boolean, onRet
       throw new Error(`The server couldn't save the image (${error || `HTTP ${reply.status}`})`);
     }
     if (signal.aborted) throw new UploadUnreachableError("The upload took too long, so the image wasn't saved. Check your connection and try again.");
-    if (attempt === RETRY_WAITS_MS.length) throw new UploadUnreachableError("The editor's server can't be reached, so the image wasn't saved. Check your connection and try again.");
+    retryUntil ??= Date.now() + RETRY_WINDOW_MS;
+    const remaining = retryUntil - Date.now();
+    if (attempt === RETRY_WAITS_MS.length || remaining <= 0) throw unreachable();
     if (attempt === 0) onRetry?.();
-    await pause(RETRY_WAITS_MS[attempt]);
+    await pause(Math.min(remaining, RETRY_WAITS_MS[attempt]));
   }
 }
 
