@@ -94,20 +94,46 @@ function intersects(a: DOMRect, b: DOMRect) {
   return a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom;
 }
 
-// Keep the frame geometry and replace only the image content.
-function blankImages(svg: string, mode: "blank" | "frames" | "images" | "bezels" = "blank") {
-  if (!svg.startsWith(SVG_PREFIX)) throw new Error("Could not verify images in the rendered slide.");
-  const markup = decodeURIComponent(svg.slice(SVG_PREFIX.length));
-  const blanked = markup.replace(/<img\b[^>]*>/g, (tag) => {
-    if (mode === "bezels" && tag.includes('data-export-check="full"')) return tag;
-    return tag.replace(/\ssrc="[^"]*"/, ` src="${BLANK_GIF}"`);
-  });
-  if (mode === "frames" || mode === "images") {
+// html-to-image encodes XMLSerializer output with encodeURIComponent. Work
+// directly on that string so the probes never decode and re-encode megabytes
+// of embedded captures. Escaped text in the XML cannot start an image tag.
+const IMG = encodeURIComponent("<img ");
+const TAG_END = encodeURIComponent(">");
+const SRC = encodeURIComponent(' src="');
+const QUOTE = encodeURIComponent('"');
+const BEZEL = encodeURIComponent(' data-export-check="full"');
+const SVG_END = encodeURIComponent("</svg>");
+
+export function imageProbes(svg: string) {
+  if (!svg.startsWith(SVG_PREFIX) || !svg.endsWith(SVG_END)) throw new Error("Could not verify images in the rendered slide.");
+  let blank = "";
+  let bezels = "";
+  let cursor = 0;
+  for (let start = svg.indexOf(IMG); start !== -1; start = svg.indexOf(IMG, cursor)) {
+    const end = svg.indexOf(TAG_END, start);
+    if (end === -1) throw new Error("Could not verify images in the rendered slide.");
+    const tag = svg.slice(start, end);
+    const src = tag.indexOf(SRC);
+    const before = svg.slice(cursor, start);
+    let empty = tag;
+    if (src !== -1) {
+      const value = src + SRC.length;
+      const close = tag.indexOf(QUOTE, value);
+      if (close === -1) throw new Error("Could not verify images in the rendered slide.");
+      empty = tag.slice(0, value) + encodeURIComponent(BLANK_GIF) + tag.slice(close);
+    }
+    blank += before + empty;
+    bezels += before + (empty.includes(BEZEL) ? tag : empty);
+    cursor = end;
+  }
+  blank += svg.slice(cursor);
+  bezels += svg.slice(cursor);
+  const highlight = (mode: "frames" | "images") => {
     const target = mode === "frames" ? "[data-export-frame]" : 'img:not([data-export-check="full"])';
     const style = `<style>${target}{background:linear-gradient(red,cyan)!important}</style>`;
-    return SVG_PREFIX + encodeURIComponent(blanked.replace(/<\/svg>$/, style + "</svg>"));
-  }
-  return SVG_PREFIX + encodeURIComponent(blanked);
+    return blank.slice(0, -SVG_END.length) + encodeURIComponent(style) + SVG_END;
+  };
+  return { blank, bezels, highlight };
 }
 
 function createContext(width: number, height: number, readBack = false) {
@@ -270,7 +296,8 @@ export async function renderSlide(
   document.addEventListener("visibilitychange", onVisibilityChange);
   try {
     if (boxes.length > 0) {
-      draw(await loadImage(blankImages(svg)));
+      const probes = imageProbes(svg);
+      draw(await loadImage(probes.blank));
       const blank = fingerprint(canvas, boxes, scratch);
       const baseline: (string | undefined)[] = [...blank];
       // An image's bounding box can reach this screen when none of its pixels do:
@@ -290,15 +317,14 @@ export async function renderSlide(
       for (const mode of ["frames", "images"] as const) {
         const probed = (b: Sample) => b.bezel === (mode === "frames");
         if (!boxes.some(probed)) continue;
-        draw(await loadImage(blankImages(svg, mode)));
+        draw(await loadImage(probes.highlight(mode)));
         const probe = fingerprint(canvas, boxes, scratch);
         boxes.forEach((b, i) => {
           if (probed(b) && probe[i] === blank[i] && filled[i] !== blank[i]) baseline[i] = undefined;
         });
       }
       if (boxes.some((b, i) => b.bezel && baseline[i] !== undefined) && boxes.some((b) => !b.bezel)) {
-        const frames = blankImages(svg, "bezels");
-        const painted = await settle(frames, baseline.map((fp, i) => boxes[i].bezel ? fp : undefined));
+        const painted = await settle(probes.bezels, baseline.map((fp, i) => boxes[i].bezel ? fp : undefined));
         boxes.forEach((b, i) => {
           if (!b.bezel && baseline[i] !== undefined) baseline[i] = painted[i];
         });
