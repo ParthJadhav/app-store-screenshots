@@ -78,8 +78,14 @@ export function copySlide(slide: Slide): Slide {
 
 /** Remove one visible layer. Keep the primary capture available for Add device. */
 export function withoutElement(slide: Slide, id: ElementId, device: Device, orientation: Orientation): Partial<Slide> {
-  if (isTextElementId(id)) return { textElements: slide.textElements?.filter(el => el.id !== textElementKey(id)) };
-  if (isImageElementId(id)) return { imageElements: slide.imageElements?.filter(el => el.id !== imageElementKey(id)) };
+  if (isTextElementId(id)) {
+    const textElements = slide.textElements?.filter(el => el.id !== textElementKey(id));
+    return { textElements: textElements?.length ? textElements : undefined };
+  }
+  if (isImageElementId(id)) {
+    const imageElements = slide.imageElements?.filter(el => el.id !== imageElementKey(id));
+    return { imageElements: imageElements?.length ? imageElements : undefined };
+  }
   const transforms = { ...slide.transforms };
   const layoutZ = { ...slide.layoutZ };
   delete layoutZ[id];

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PROJECT, starterDecks } from "@/lib/defaults";
-import { withLocale, withoutLocale } from "@/lib/deck";
+import { openDevice, updateSlide, withLocale, withoutElement, withoutLocale } from "@/lib/deck";
 import { getExportSizes } from "@/lib/devices";
 import { bundleName, exportCount, exportFolder, exportPlan, screenFileName } from "@/lib/export-plan";
 import { normalizeProject } from "@/lib/project-schema";
@@ -46,6 +46,20 @@ describe("exportPlan", () => {
     // A starter deck that has been through a save and reload is still a starter deck.
     const reloaded = JSON.parse(JSON.stringify({ ...state, device: "watchos" })) as ProjectState;
     expect(exportPlan(reloaded, { kind: "all" }).map((deck) => deck.project.device)).toEqual(["ipad", "watchos"]);
+  });
+
+  it.each(["text", "image"] as const)("all devices skips the starter iPhone deck after deleting its only %s overlay", (kind) => {
+    const android = [{ ...slide("ready"), screenshot: "/screenshots/android.png" }];
+    const state = project({ slidesByDevice: { ...DEFAULT_PROJECT.slidesByDevice, android } });
+    const { id } = state.slidesByDevice.iphone[0];
+    const overlay = { id: "one", transform: { x: 0, y: 0, width: 100, height: 40 } };
+    const added = updateSlide(state, id, () => kind === "text"
+      ? { textElements: [{ ...overlay, text: { en: "New" } }] }
+      : { imageElements: [{ ...overlay, src: "/logo.png" }] });
+    const devices = (p: ProjectState) => exportPlan(openDevice(p, "android"), { kind: "all" }).map((deck) => deck.project.device);
+    expect(devices(added)).toEqual(["iphone", "android"]);
+    const removed = updateSlide(added, id, (s) => withoutElement(s, `${kind}:one`, added.device, added.orientation));
+    expect(devices(removed)).toEqual(["android"]);
   });
 
   it("a starter deck saved in an earlier session, under that session's screen ids, is still untouched", () => {
