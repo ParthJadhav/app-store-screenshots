@@ -194,7 +194,8 @@ project/
 │   ├── preview-stage.tsx
 │   ├── slide-canvas.tsx
 │   ├── screenshot-picker.tsx
-│   └── device-frames.tsx
+│   ├── device-frames.tsx
+│   └── android-hardware.tsx
 └── src/lib/
     ├── constants.ts
     ├── defaults.ts
