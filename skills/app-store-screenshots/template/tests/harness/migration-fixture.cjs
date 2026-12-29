@@ -1,4 +1,4 @@
-// Migration recipe from the shipped skill; keep in sync with SKILL.md.
+// Migration recipe from the shipped skill; keep in sync with migration.md.
 const fs = require('fs');
 const path = require('path');
 const { isDeepStrictEqual } = require('util');

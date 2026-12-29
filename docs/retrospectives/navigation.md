@@ -65,7 +65,7 @@ Some verification improvements observed during review are still being developed 
 | Current device/theme/export definitions | Template `src/lib/constants.ts` |
 | Past fixes | `BUG_BASH.md`, explicitly dated historical evidence |
 
-Keep `SKILL.md` focused on routing and decisions. Move its long migration implementation to a co-shipped reference or executable recipe that the skill links directly. Preserve availability after installation/scaffolding. The newer verification setup observed during review extracts the live recipe from `SKILL.md`; standalone scaffolds use `tests/harness/migration-fixture.cjs`. **Those copies matched at review time.** If the recipe is extracted, update both consumers and make equality an automated check, or ship one shared implementation. This is a drift-prevention recommendation, not an existing mismatch.
+Keep `SKILL.md` focused on routing and decisions. Move its long migration implementation to a co-shipped reference or executable recipe that the skill links directly. Preserve availability after installation/scaffolding. The newer verification setup observed during review extracts the live recipe from `SKILL.md`; standalone scaffolds use `tests/harness/migration-fixture.cjs`. **Those copies matched at review time.** If the recipe is extracted, update both consumers and make equality an automated check, or ship one shared implementation. This is a drift-prevention recommendation, not an existing mismatch. Since this review, the recipe has moved to `skills/app-store-screenshots/migration.md`, and both consumers read it there.
 
 Add a PR checklist mapping changed behavior to affected docs: state/migration, export/sizes, editor controls, or tests. This is more useful than a generic “read README and SKILL” requirement.
 
@@ -101,7 +101,7 @@ All source paths in this table are relative to `skills/app-store-screenshots/tem
 | RGB PNG encoding / worker fallback | `src/lib/png-rgb.ts`, `png-encode.ts`, `png-worker.ts` | Distinguish rendering failures from encoding failures |
 | Upload validation / serving | `src/app/api/{upload,upload-font}/route.ts` | `request-body.ts`, `request-guard.ts`, `uploaded-assets.ts`, `asset-files.ts`, runtime serving routes |
 | Device sizes, frames, themes, font choices | `src/lib/devices.ts`, `frame-assets.ts`, `constants.ts`, `types.ts` | Starter JSON vs. reset/fallback `defaults.ts` |
-| Generation/migration behavior | Repo `skills/app-store-screenshots/SKILL.md` | Style index, `_QUALITY_BAR.md`, selected style, `copy-ideas.md` |
+| Generation/migration behavior | Repo `skills/app-store-screenshots/SKILL.md` | `migration.md` (older projects), style index, `_QUALITY_BAR.md`, selected style, `copy-ideas.md` |
 | Verification, after the new suite lands | `package.json`, `e2e.config.ts`, `docs/testing/e2e.md` | `tests/`, `tests/harness/`, `e2e-army/`; root scripts become wrappers |
 
 ## Suggested implementation order
