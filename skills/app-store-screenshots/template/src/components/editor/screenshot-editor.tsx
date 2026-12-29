@@ -6,13 +6,7 @@ import { DEFAULT_SCREENSHOT_FONT_ID, IMPORTED_FONT_FAMILY, hasTheme, screenshotF
 import { copySlide, openDevice, updateDeck, updateSlide as updateSlideIn, withLocale, withoutElement, withoutLocale, withElementTransform } from "@/lib/deck";
 import { newSlide } from "@/lib/defaults";
 import { DEVICES, canvasSize, deviceForOrientation, validOrientation } from "@/lib/devices";
-<<<<<<< HEAD
-import { ELEMENT_CLIPBOARD_TYPE, copyElement, duplicateElement, isCopyable, parseElement, pasteElement, placementBounds, presentElements, restack, serializeElement, type CopiedElement } from "@/lib/element-edits";
-||||||| 14b28c6
-import { ELEMENT_CLIPBOARD_TYPE, copyElement, duplicateElement, isCopyable, parseElement, pasteElement, placementBounds, restack, serializeElement, type CopiedElement } from "@/lib/element-edits";
-=======
-import { ELEMENT_CLIPBOARD_TYPE, clipboardImageFile, copyElement, duplicateElement, isCopyable, parseElement, pasteElement, placementBounds, restack, serializeElement, type CopiedElement } from "@/lib/element-edits";
->>>>>>> 98c4fd2e69760b8a3408d9685cf4ed559bfaa762
+import { ELEMENT_CLIPBOARD_TYPE, clipboardImageFile, copyElement, duplicateElement, isCopyable, parseElement, pasteElement, placementBounds, presentElements, restack, serializeElement, type CopiedElement } from "@/lib/element-edits";
 import { preloadPaths } from "@/lib/export-assets";
 import { setFrameAssets, type FrameFile, type MeasuredFrame } from "@/lib/frame-assets";
 import { img, preloadImages, refreshImages, useImageCache } from "@/lib/image-cache";
