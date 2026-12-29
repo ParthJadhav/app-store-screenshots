@@ -5,6 +5,7 @@ import { canvasSize } from "./devices";
 import { imageElementKey, isImageElementId, isTextElementId, textElementKey, toImageElementId, toTextElementId } from "./elements";
 import { elementRects, elementZ } from "./layouts";
 import { clampRect, type PlacementBounds } from "./placement";
+import { assetUrl, UPLOADED_ASSETS, UPLOAD_ERRORS } from "./uploaded-assets";
 import { isRecord } from "./utils";
 import type { BuiltInElementId, Device, ElementId, ElementTransform, ImageElement, Orientation, ProjectState, Slide, TextElement } from "./types";
 
@@ -22,7 +23,7 @@ export function placementBounds(state: ProjectState, index: number, allowOverflo
 /** An overlay lifted off a screen, with the canvas it was placed on so it can be fitted to another. */
 export type CopiedElement =
   | { kind: "text"; element: TextElement; canvas: Canvas }
-  | { kind: "image"; element: ImageElement; canvas: Canvas };
+  | { kind: "image"; element: ImageElement; canvas: Canvas; upload?: true };
 
 /** Clipboard format for a copied overlay. Other apps get the plain text beside it. */
 export const ELEMENT_CLIPBOARD_TYPE = "application/x-app-store-screenshots-element";
@@ -156,8 +157,28 @@ export function duplicateElement(slide: Slide, id: ElementId, device: Device, or
   return copied ? pasteElement(slide, copied, device, orientation, within) : null;
 }
 
-export function serializeElement(copied: CopiedElement): string {
+const imageHeader = /^data:(image\/(?:png|jpeg));base64,/;
+
+export function serializeElement(copied: CopiedElement, resolveImage?: (src: string) => string): string {
+  if (copied.kind === "image" && copied.element.src.startsWith(assetUrl("image", ""))) {
+    const src = resolveImage?.(copied.element.src);
+    if (!src || !imageHeader.test(src)) return "";
+    // Only project uploads need a new file on paste. Legacy inline images stay inline.
+    return JSON.stringify({ ...copied, upload: true, element: { ...copied.element, src } });
+  }
   return JSON.stringify(copied);
+}
+
+// Bound the clipboard payload before allocating decoded bytes. importImage
+// checks the exact file size and pixel count just as for a native file paste.
+export function clipboardImageFile(src: string): File {
+  const header = imageHeader.exec(src);
+  if (!header) throw new Error(UPLOAD_ERRORS.imageCorrupt);
+  const data = src.slice(header[0].length);
+  if (data.length > Math.ceil(UPLOADED_ASSETS.image.maxBytes / 3) * 4) throw new Error(UPLOAD_ERRORS.imageTooLarge);
+  if (!data || data.length % 4 || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) throw new Error(UPLOAD_ERRORS.imageCorrupt);
+  const bytes = Uint8Array.from(atob(data), char => char.charCodeAt(0));
+  return new File([bytes], "clipboard", { type: header[1] });
 }
 
 const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
@@ -208,7 +229,7 @@ export function parseElement(raw: string): CopiedElement | null {
       if (!isRecord(fade) || !oneOf("top", "bottom", "left", "right")(fade.edge) || !finite(fade.amount)) return null;
       cleanFade = { edge: fade.edge, amount: Math.max(1, Math.min(100, fade.amount)) };
     }
-    return { kind: "image", canvas, element: { id: "", src, transform, fit, fade: cleanFade } };
+    return { kind: "image", canvas, upload: data.upload === true ? true : undefined, element: { id: "", src, transform, fit, fade: cleanFade } };
   }
   return null;
 }

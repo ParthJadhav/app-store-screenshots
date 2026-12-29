@@ -43,8 +43,8 @@ const fixture = (extra = {}) => ({
   let passed = 0,
     failures = 0;
   // `init` runs in the page before the editor's own scripts.
-  async function open(state = fixture(), viewport = { width: 1600, height: 1000 }, { init, clock, saveDelay = 0, ...options } = {}) {
-    const page = await browser.newPage({ viewport, ...options });
+  async function open(state = fixture(), viewport = { width: 1600, height: 1000 }, { init, clock, saveDelay = 0, context, ...options } = {}) {
+    const page = context ? await context.newPage() : await browser.newPage({ viewport, ...options });
     if (clock) await page.clock.install();
     let latest = structuredClone(state);
     page.on('pageerror', (error) => errors.push(error.message));
@@ -1869,6 +1869,95 @@ const fixture = (extra = {}) => ({
       await pause(900);
       assert.equal(images().length, 0, 'a delayed paste must not land on another screen');
       await page.close();
+    });
+    await check('cut and paste preserves an inline PNG without base64 padding', async () => {
+      const src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII';
+      const logo = { id: 'logo', src, fit: 'cover', transform: rect };
+      const { page, latest } = await open(fixture({
+        slidesByDevice: { watchos: [slide('Logo', { imageElements: [logo] })] },
+      }), undefined, { permissions: ['clipboard-read', 'clipboard-write'] });
+      await page.locator('main .rnd-editable:has(img[src^="data:image/png"])').click();
+      await watchSave(page, deck => !deck[0].imageElements?.length, () => page.keyboard.press('ControlOrMeta+X'));
+      await watchSave(page, deck => deck[0].imageElements?.length === 1, () => page.keyboard.press('ControlOrMeta+V'));
+      assert.equal(latest().slidesByDevice.watchos[0].imageElements[0].src, src);
+      await page.close();
+    });
+    await check('a copied upload survives a failed paste, retry and export in another project', async () => {
+      const bytes = await require('sharp')({
+        create: { width: 80, height: 40, channels: 3, background: '#2678ed' },
+      }).png().toBuffer();
+      const src = '/screenshots/uploaded/0123456789abcdef.png';
+      const logo = { id: 'logo', src, fit: 'cover', transform: { ...rect, rotation: 30 } };
+      const context = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
+      await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+      const source = await context.newPage();
+      // Serve the editor shell on another origin with an independent project and upload store.
+      const origin = new URL(baseURL);
+      const net = require('node:net');
+      const proxy = net.createServer(client => {
+        const upstream = net.connect(Number(origin.port), origin.hostname);
+        client.on('error', () => upstream.destroy());
+        upstream.on('error', () => client.destroy());
+        client.pipe(upstream).pipe(client);
+      });
+      await new Promise(resolve => proxy.listen(0, '127.0.0.1', resolve));
+      proxy.unref();
+      source.on('close', () => proxy.close());
+      await source.route('**' + src, route => route.fulfill({ contentType: 'image/png', body: bytes }));
+      await source.route('**/api/project', route => route.fulfill({ json: { ok: true, state: fixture({
+        slidesByDevice: { watchos: [slide('Logo', { imageElements: [logo] })] },
+      }) } }));
+      await source.goto('http://127.0.0.1:' + proxy.address().port);
+      await source.locator('main .rnd-editable:has(img[src^="data:image/png"])').click();
+      await source.keyboard.press('ControlOrMeta+C');
+
+      assert.equal(await source.evaluate(() => navigator.clipboard.readText()), src);
+      const target = fixture({ locales: ['en'], slidesByDevice: { watchos: [slide('Target')] } });
+      const { page, latest } = await open(target, undefined, { context });
+      const paste = () => page.keyboard.press('ControlOrMeta+V');
+      const undo = page.getByRole('button', { name: 'Undo', exact: true });
+      let release;
+      const delayed = new Promise(resolve => { release = resolve; });
+      await page.route('**/api/upload', async route => {
+        await delayed;
+        await route.fulfill({ status: 500, json: { ok: false, error: 'ENOSPC' } });
+      }, { times: 1 });
+      const first = page.waitForRequest(request => request.method() === 'POST' && /\/api\/(upload|project)$/.test(request.url()));
+      await paste();
+      const request = await first;
+      assert.ok(request.url().endsWith('/api/upload'), 'paste must upload before saving a layer');
+      assert.equal(request.postDataJSON().dataUrl, 'data:image/png;base64,' + bytes.toString('base64'));
+      assert.ok(await undo.isDisabled());
+      release();
+      await page.getByText("The server couldn't save the image (ENOSPC)", { exact: true }).waitFor();
+      assert.ok(await undo.isDisabled());
+      assert.equal(latest().slidesByDevice.watchos[0].imageElements?.length ?? 0, 0);
+
+      // Keep the destination store in memory so writing public/ can't trigger a dev reload.
+      const path = '/screenshots/uploaded/fedcba9876543210.png';
+      let stored;
+      await page.route('**/api/upload', route => {
+        stored = Buffer.from(route.request().postDataJSON().dataUrl.split(',')[1], 'base64');
+        return route.fulfill({ json: { ok: true, path } });
+      });
+      await page.route('**' + path, route => route.fulfill({ contentType: 'image/png', body: stored }));
+      await watchSave(page, deck => !!deck[0].imageElements?.length, paste);
+      const [image] = latest().slidesByDevice.watchos[0].imageElements;
+      assert.deepEqual(stored, bytes);
+      assert.equal(image.src, path);
+      assert.notEqual(image.src, src);
+      assert.equal(image.fit, logo.fit);
+      assert.equal(image.transform.rotation, 30);
+      for (const key of ['x', 'y', 'width', 'height']) {
+        assert.ok(Math.abs(image.transform[key] - rect[key]) < 0.01, key);
+      }
+      await source.close();
+      await page.reload();
+      await page.locator('main .rnd-editable img[src^="data:image/png"]').waitFor();
+      const download = page.waitForEvent('download');
+      await page.getByRole('button', { name: 'Export bundle', exact: true }).click();
+      assert.equal(await (await download).failure(), null);
+      await context.close();
     });
     await check('an image or text element is duplicated in place and pasted onto another screen', async () => {
       const context = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
