@@ -173,9 +173,23 @@ describe("withElementTransform", () => {
 });
 
 describe("withoutElement", () => {
-  it("removes an added text element", () => {
-    const base = slide("a", { textElements: [{ id: "t1", text: {}, transform: { x: 0, y: 0, width: 1, height: 1 } }] });
-    expect(withoutElement(base, "text:t1", "iphone", "portrait")).toEqual({ textElements: [] });
+  const transform = { x: 0, y: 0, width: 1, height: 1 };
+  const text = { id: "t1", text: {}, transform };
+  const image = { id: "i1", src: "/logo.png", transform };
+
+  it("clears the field when removing the last text or image element", () => {
+    const base = slide("a", { textElements: [text], imageElements: [image] });
+    expect(withoutElement(base, "text:t1", "iphone", "portrait")).toStrictEqual({ textElements: undefined });
+    expect(withoutElement(base, "image:i1", "iphone", "portrait")).toStrictEqual({ imageElements: undefined });
+  });
+
+  it("keeps the other overlays when removing one of several elements", () => {
+    const base = slide("a", {
+      textElements: [text, { ...text, id: "t2" }],
+      imageElements: [image, { ...image, id: "i2" }],
+    });
+    expect(withoutElement(base, "text:t2", "iphone", "portrait")).toStrictEqual({ textElements: [text] });
+    expect(withoutElement(base, "image:i2", "iphone", "portrait")).toStrictEqual({ imageElements: [image] });
   });
 
   it("drops the magnifier along with its placement", () => {
