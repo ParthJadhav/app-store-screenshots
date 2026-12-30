@@ -303,16 +303,13 @@ export function useProject(revealScreen: (device: Device, id: string | null) => 
     if (!hydrated || !fileReady) return;
     let stopped = false;
     let checking = false;
-    // Leave failed or busy loads eligible for the next check.
-    let seen: string | null = null;
     const check = async () => {
       if (checking || document.hidden || unsaved.current || pendingSave.current) return;
       checking = true;
       try {
         const revision = await diskRevision();
-        if (stopped || !revision || revision === fileRevision.current || revision === seen) return;
-        const result = await loadDisk(false);
-        if (result === "loaded" || result === "same") seen = revision;
+        if (stopped || !revision || revision === fileRevision.current) return;
+        await loadDisk(false);
       } finally {
         checking = false;
       }
