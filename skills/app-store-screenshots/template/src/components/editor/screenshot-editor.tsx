@@ -6,7 +6,7 @@ import { DEFAULT_SCREENSHOT_FONT_ID, IMPORTED_FONT_FAMILY, hasTheme, screenshotF
 import { copySlide, openDevice, updateDeck, updateSlide as updateSlideIn, withLocale, withoutElement, withoutLocale, withElementTransform } from "@/lib/deck";
 import { newSlide } from "@/lib/defaults";
 import { DEVICES, canvasSize, deviceForOrientation, validOrientation } from "@/lib/devices";
-import { ELEMENT_CLIPBOARD_TYPE, copyElement, duplicateElement, isCopyable, parseElement, pasteElement, placementBounds, restack, serializeElement, type CopiedElement } from "@/lib/element-edits";
+import { ELEMENT_CLIPBOARD_TYPE, copyElement, duplicateElement, isCopyable, parseElement, pasteElement, placementBounds, presentElements, restack, serializeElement, type CopiedElement } from "@/lib/element-edits";
 import { preloadPaths } from "@/lib/export-assets";
 import { setFrameAssets, type FrameFile, type MeasuredFrame } from "@/lib/frame-assets";
 import { preloadImages, refreshImages, useImageCache } from "@/lib/image-cache";
@@ -76,7 +76,8 @@ export function ScreenshotEditor() {
 
   // Both corrections happen while rendering, so no frame ever paints a
   // selection that points at a screen or element that is no longer there.
-  if (selectedElement && (selectedElement.device !== state.device || selectedElement.slideId !== activeSlide?.id)) {
+  if (selectedElement && (selectedElement.device !== state.device || selectedElement.slideId !== activeSlide?.id ||
+      !presentElements(activeSlide, state.device, state.orientation).includes(selectedElement.elementId))) {
     setSelectedElement(null);
   }
   // Pin the default selection to its ID before reordering can change index 0.

@@ -303,7 +303,7 @@ export function useProject(revealScreen: (device: Device, id: string | null) => 
     if (!hydrated || !fileReady) return;
     let stopped = false;
     let checking = false;
-    // A revision already looked at, so a file that can't be loaded isn't refetched every tick.
+    // Leave failed or busy loads eligible for the next check.
     let seen: string | null = null;
     const check = async () => {
       if (checking || document.hidden || unsaved.current || pendingSave.current) return;
@@ -311,7 +311,8 @@ export function useProject(revealScreen: (device: Device, id: string | null) => 
       try {
         const revision = await diskRevision();
         if (stopped || !revision || revision === fileRevision.current || revision === seen) return;
-        if ((await loadDisk(false)) !== "busy") seen = revision;
+        const result = await loadDisk(false);
+        if (result === "loaded" || result === "same") seen = revision;
       } finally {
         checking = false;
       }

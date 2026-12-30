@@ -212,6 +212,60 @@ test('keyboard screen reorder keeps the selected screen and has a separate undo 
   await expect(screen.getByRole('button', /Screen 1 ·.*First/)).toBeVisible();
 });
 
+for (const kind of ['Text', 'Image']) {
+  for (const shortcut of ['ArrowDown', 'ControlOrMeta+d']) {
+    test(`${shortcut} acts on the screen after undoing a new ${kind} overlay`, async ({ app, browser, screen }) => {
+      await mock(browser); await app.open('/');
+      const selected = browser.locator('main .rnd-selected');
+      await screen.getByRole('button', kind, { exact: true }).tap();
+      await expect(selected).toHaveCount(1);
+      await browser.locator('button[aria-label="Undo"]').tap();
+      await expect(selected).toHaveCount(0);
+      await browser.keyboard.press(shortcut);
+      if (shortcut === 'ArrowDown') await expect(screen.getByRole('textbox', 'Headline')).toHaveValue('Second');
+      else await expect(screen.getByRole('button', /^Delete screen/)).toHaveCount(3);
+    });
+  }
+}
+
+test('a disk refresh without the selected overlay hands the arrow keys back to the screen', async ({ app, browser, screen }) => {
+  let state = fixture(); let etag = '"before"';
+  await browser.route('**/api/project', async route => {
+    if (route.request.method === 'POST') state = JSON.parse(route.request.postData!);
+    await route.fulfill({ json: { ok: true, state }, headers: { etag } });
+  });
+  await browser.route('**/api/project/revision', route => route.fulfill({ json: { ok: true, revision: etag } }));
+  const saved = browser.locator('[title^="Project saved"]');
+  await app.open('/'); await expect(saved).toBeVisible();
+  const save = browser.waitForResponse('**/api/project');
+  await screen.getByRole('button', 'Text', { exact: true }).tap();
+  await save;
+  await expect(saved).toBeVisible();
+  await expect(browser.locator('main .rnd-selected')).toHaveCount(1);
+  state = fixture(); etag = '"after"';
+  await expect(screen.getByText('Project updated from disk', { exact: true })).toBeVisible();
+  await expect(browser.locator('main .rnd-selected')).toHaveCount(0);
+  await browser.keyboard.press('ArrowDown');
+  await expect(screen.getByRole('textbox', 'Headline')).toHaveValue('Second');
+});
+
+test('undoing a nudge keeps the overlay selected for the next one', async ({ app, browser, screen }) => {
+  await mock(browser); await app.open('/');
+  const selected = browser.locator('main .rnd-selected');
+  const top = () => browser.evaluate(() => document.querySelector('main .rnd-selected')!.getBoundingClientRect().top);
+  await screen.getByRole('button', 'Text', { exact: true }).tap();
+  await expect(selected).toHaveCount(1);
+  const start = await top();
+  await browser.keyboard.press('ArrowDown');
+  await expect.poll(top).toBeGreaterThan(start);
+  await browser.locator('button[aria-label="Undo"]').tap();
+  await expect.poll(top).toBe(start);
+  await expect(selected).toHaveCount(1);
+  await browser.keyboard.press('ArrowDown');
+  await expect.poll(top).toBeGreaterThan(start);
+  await expect(screen.getByRole('textbox', 'Headline')).toHaveValue('First');
+});
+
 test('real API rejects invalid projects without changing disk', async ({ app }) => {
   const url = new URL('/api/project', app.baseUrl); const original = await fetch(url); const state = (await original.json()).state;
   for (const invalid of [null, {}, { ...state, schemaVersion: 999 }, { ...state, slidesByDevice: { unknown: [] } }]) {

@@ -1245,8 +1245,16 @@ const fixture = (extra = {}) => ({
         page.on('request', (request) => {
           if (request.method() === 'POST' && request.url().endsWith('/api/project')) writes++;
         });
+        // Let the revision check succeed, but fail the first fetch of the changed project.
+        let failedRead = false;
+        await page.route('**/api/project', (route) => {
+          if (route.request().method() !== 'GET' || failedRead) return route.continue();
+          failedRead = true;
+          return route.fulfill({ status: 503, json: { ok: false, error: 'Temporarily unavailable' } });
+        });
         assert.equal((await save(fixture({ appName: 'Edited by an agent' }))).status, 200);
         for (let i = 0; i < 40 && (await name.inputValue()) !== 'Edited by an agent'; i++) await pause(250);
+        assert.equal(failedRead, true);
         assert.equal(await name.inputValue(), 'Edited by an agent');
         await page.getByText('Project updated from disk', { exact: true }).first().waitFor();
         // Following the file is not an edit: nothing is written back, and nothing is unsaved.
