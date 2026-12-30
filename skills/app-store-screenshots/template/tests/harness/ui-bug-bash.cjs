@@ -1116,6 +1116,23 @@ const fixture = (extra = {}) => ({
       assert.equal(latest().slidesByDevice.watchos[0].headline.en, 'Width 1440');
       await page.close();
     });
+    await check('small windows keep the zoom bar clear of the screens and starter headlines whole', async () => {
+      const iphone = ['Sell one\nidea per slide.', 'Show two\nscreens at once.', 'Flip the contrast\nfor visual rhythm.']
+        .map((headline) => slide('Starter', { headline: { en: headline } }));
+      const { page } = await open(fixture({ device: 'iphone', slidesByDevice: { iphone } }));
+      for (const [width, height] of [[820, 1000], [1024, 768], [1440, 900]]) {
+        await page.setViewportSize({ width, height });
+        await pause(300);
+        const screens = await page.locator('[data-editor-canvas]').boundingBox();
+        const bar = await page.getByRole('button', { name: 'Zoom out', exact: true }).locator('..').boundingBox();
+        const gap = bar.y - (screens.y + screens.height);
+        assert.ok(gap >= 7, `zoom bar is ${gap}px below the screens at ${width}px`);
+        const cut = await page.locator('[data-slide-id] .line-clamp-2').evaluateAll((lines) =>
+          lines.filter((el) => el.scrollHeight > el.clientHeight + 8).map((el) => el.textContent));
+        assert.deepEqual(cut, [], `headlines cut at ${width}px`);
+      }
+      await page.close();
+    });
     await check('find screens by number and localized copy, keeping the last screen on each device', async () => {
       const { page } = await open(fixture({
         locale: 'de',

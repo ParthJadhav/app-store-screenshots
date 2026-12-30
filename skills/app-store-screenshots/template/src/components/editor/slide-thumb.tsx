@@ -95,7 +95,7 @@ export const SlideThumb = React.memo(function SlideThumb({
       style={style}
       data-slide-id={slide.id}
       className={cn(
-        "group relative flex shrink-0 items-stretch gap-2 max-lg:w-60 rounded-lg border bg-card p-1.5 transition-all hover:border-foreground/30 hover:bg-accent",
+        "group relative flex shrink-0 items-stretch gap-2 max-lg:w-64 rounded-lg border bg-card p-1.5 transition-all hover:border-foreground/30 hover:bg-accent",
         active && "border-selection bg-selection/5 ring-1 ring-selection dark:bg-selection/15",
       )}
     >

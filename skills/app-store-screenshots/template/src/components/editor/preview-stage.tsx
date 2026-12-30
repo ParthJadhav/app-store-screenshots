@@ -81,8 +81,8 @@ export function PreviewStage({
   // every pixel of the short stage should go to the screens themselves.
   const [stage, setStage] = React.useState({ width: 0, height: 0 });
   const pad = stage.width < 640 ? 16 : 48;
-  // Keeps the screens clear of the zoom bar, except on a short phone stage.
-  const padBottom = pad === 16 && stage.height < 480 ? 16 : 48;
+  // The zoom bar takes up to 48 px; the rest is a gap between it and the screens. A short phone stage has no room.
+  const padBottom = pad === 16 && stage.height < 480 ? 16 : 56;
   const { cW, cH } = canvasSize(device, orientation);
   const totalW = Math.max(1, slides.length) * cW;
   const availableWidth = Math.max(1, stage.width - pad * 2);
