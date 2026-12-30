@@ -166,7 +166,8 @@ export const SlideThumb = React.memo(function SlideThumb({
             <span className="sr-only">Screen </span>
             {`${index + 1} · ${layoutLabel(slide.layout, device)}`}
           </span>
-          <span className={cn("text-sm font-medium leading-tight", compact ? "truncate" : "line-clamp-2 break-words")}>
+          {/* The strip's tighter lines keep a card with a label no taller than its two buttons. */}
+          <span className={cn("line-clamp-2 break-words text-sm font-medium", compact ? "leading-[1.2]" : "leading-tight")}>
             {headline || (
               <em className="font-normal text-muted-foreground">Untitled</em>
             )}

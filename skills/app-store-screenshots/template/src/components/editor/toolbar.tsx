@@ -82,18 +82,33 @@ type Props = {
   setAppearance: (next: Appearance) => void;
 };
 
+// Between a phone and the width where everything fits in one row, the deck's
+// looks take a second row, so the device stays beside its platform. The device,
+// orientation and locale menus each make the single row longer.
+const TOOLBAR_ROWS = {
+  short: {
+    looks: "contents md:max-[1200px]:order-last md:max-[1200px]:flex md:max-[1200px]:w-full md:max-[1200px]:flex-wrap md:max-[1200px]:items-center md:max-[1200px]:gap-1.5",
+    separator: "min-[1200px]:block",
+  },
+  shortWithLocales: {
+    looks: "contents md:max-[1280px]:order-last md:max-[1280px]:flex md:max-[1280px]:w-full md:max-[1280px]:flex-wrap md:max-[1280px]:items-center md:max-[1280px]:gap-1.5",
+    separator: "min-[1280px]:block",
+  },
+  medium: {
+    looks: "contents md:max-[1360px]:order-last md:max-[1360px]:flex md:max-[1360px]:w-full md:max-[1360px]:flex-wrap md:max-[1360px]:items-center md:max-[1360px]:gap-1.5",
+    separator: "min-[1360px]:block",
+  },
+  long: {
+    looks: "contents md:max-[1760px]:order-last md:max-[1760px]:flex md:max-[1760px]:w-full md:max-[1760px]:flex-wrap md:max-[1760px]:items-center md:max-[1760px]:gap-1.5",
+    separator: "min-[1760px]:block",
+  },
+};
+
 // Memoised with its two long menus: Radix renders a closed Select's items too,
 // so without this every keystroke on the canvas re-rendered each theme and font.
 export const Toolbar = React.memo(function Toolbar(props: Props) {
   const platform = platformOf(props.device);
   const hasLandscape = supportsLandscape(props.device);
-  // Between a phone and the width where everything fits in one row, the deck's
-  // looks take a second row, so the device stays beside its platform. The
-  // orientation and locale menus make the single row longer.
-  const longRow = hasLandscape || props.locales.length > 1;
-  const looksRow = longRow
-    ? "contents md:max-[1760px]:order-last md:max-[1760px]:flex md:max-[1760px]:w-full md:max-[1760px]:flex-wrap md:max-[1760px]:items-center md:max-[1760px]:gap-1.5"
-    : "contents md:max-[1360px]:order-last md:max-[1360px]:flex md:max-[1360px]:w-full md:max-[1360px]:flex-wrap md:max-[1360px]:items-center md:max-[1360px]:gap-1.5";
   const [toolsOpen, setToolsOpen] = React.useState(false);
   const [resetOpen, setResetOpen] = React.useState(false);
   const [languagesOpen, setLanguagesOpen] = React.useState(false);
@@ -109,6 +124,11 @@ export const Toolbar = React.memo(function Toolbar(props: Props) {
   // Paired orientations share one picker entry; the Orientation menu switches.
   const pickerDevice = deviceForOrientation(props.device, "portrait");
   const platformDevices = devicesOf(platform).filter((d) => deviceForOrientation(d, "portrait") === d);
+  const hasPicker = platformDevices.length > 1;
+  const hasLocales = props.locales.length > 1;
+  const rows = TOOLBAR_ROWS[
+    !hasPicker ? (hasLocales ? "shortWithLocales" : "short") : hasLandscape || hasLocales ? "long" : "medium"
+  ];
   const orientation = orientationOf(props.device, props.orientation);
   const activeTheme = themeById(props.themeId);
 
@@ -133,9 +153,9 @@ export const Toolbar = React.memo(function Toolbar(props: Props) {
         <SlidersHorizontal /> <span className="max-[360px]:sr-only">Tools</span>
       </Button>
       <div id="project-tools" className={`${toolsOpen ? "flex" : "hidden"} order-last w-full flex-wrap items-center gap-1.5 border-t pt-2 md:contents`}>
-        <span aria-hidden className={`mx-1 hidden h-5 w-px bg-border ${longRow ? "min-[1760px]:block" : "min-[1360px]:block"}`} />
+        <span aria-hidden className={`mx-1 hidden h-5 w-px bg-border ${rows.separator}`} />
 
-        <div className={looksRow}>
+        <div className={rows.looks}>
           <Button
             type="button"
             variant={props.connectedCanvas ? "secondary" : "outline"}
@@ -199,7 +219,7 @@ export const Toolbar = React.memo(function Toolbar(props: Props) {
           </TabsList>
         </Tabs>
 
-        {platformDevices.length > 1 && (
+        {hasPicker && (
           <Select
             value={pickerDevice}
             onValueChange={(v) => {
@@ -236,7 +256,7 @@ export const Toolbar = React.memo(function Toolbar(props: Props) {
           </Select>
         )}
 
-        {props.locales.length > 1 && (
+        {hasLocales && (
           <LocaleSelect
             locale={props.locale}
             locales={props.locales}

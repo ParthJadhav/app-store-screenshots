@@ -4,9 +4,11 @@ import { describe, expect, it } from "vitest";
 import { Inspector } from "@/components/editor/inspector";
 import { ScreenshotPicker } from "@/components/editor/screenshot-picker";
 import { Sidebar } from "@/components/editor/sidebar";
+import { SlideThumb } from "@/components/editor/slide-thumb";
+import { Toolbar } from "@/components/editor/toolbar";
 import { THEMES } from "@/lib/constants";
 import { toTextElementId } from "@/lib/elements";
-import type { Slide } from "@/lib/types";
+import type { Device, Slide } from "@/lib/types";
 
 const noop = () => {};
 const theme = Object.values(THEMES)[0];
@@ -59,6 +61,17 @@ describe("Screens list", () => {
     expect(words(row)).toMatch(/Screen 1 · Two devicesSell one idea per slide\.FEATURE$/);
   });
 
+  it.each([false, true])("gives the headline two lines (horizontal strip: %s)", (compact) => {
+    const one = slide();
+    const html = renderToStaticMarkup(createElement(SlideThumb, {
+      slide: one, slides: [one], index: 0, active: true, compact, device: "iphone", orientation: "portrait", theme, locale: "en",
+      connectedCanvas: false, preview: false, onSelect: noop, onDelete: noop, onDuplicate: noop,
+    }));
+    const headline = /<span class="([^"]*)">Sell one idea per slide\.<\/span>/.exec(html)![1].split(" ");
+    expect(headline).toContain("line-clamp-2");
+    expect(headline).not.toContain("truncate");
+  });
+
   it("calls a blank headline Untitled", () => {
     expect(list([slide({ headline: { en: " \n " } })])).toContain("Untitled");
   });
@@ -71,5 +84,31 @@ describe("screenshot picker", () => {
     expect(words(picker(""))).toBe("Drop an imagePick");
     expect(picker("/screenshots/en/long/home.png")).toContain('title="/screenshots/en/long/home.png"');
     expect(picker("data:image/png;base64,AAAA")).not.toContain('title="data:');
+  });
+});
+
+describe("toolbar", () => {
+  /** The window width from which every control shares one row. */
+  const oneRowFrom = (device: Device, locales = ["en"]) => {
+    const html = renderToStaticMarkup(createElement(Toolbar, {
+      appName: "My App", setAppName: noop, themeId: theme.id, setThemeId: noop, connectedCanvas: true, setConnectedCanvas: noop,
+      scene: undefined, setScene: noop, onOpenStyleLab: noop, fontId: "template-default", setFontId: noop, setImportedFont: noop,
+      locale: "en", setLocale: noop, locales, onReviewTranslations: noop, onAddLocale: noop, onRemoveLocale: noop,
+      device, setDevice: noop, orientation: "portrait", setOrientation: noop, onExport: noop, onResetAll: noop, onResetDevice: noop,
+      onUndo: noop, onRedo: noop, canUndo: false, canRedo: false, savedAt: null, saveError: null, conflict: false,
+      onResolveConflict: noop, busy: false, appearance: "system", setAppearance: noop,
+    }));
+    return Number(/md:max-\[(\d+)px\]:order-last/.exec(html)![1]);
+  };
+
+  it("stays on one row at 1280 px when there is no device picker", () => {
+    expect(oneRowFrom("mac")).toBeLessThanOrEqual(1280);
+    expect(oneRowFrom("mac", ["en", "de"])).toBeLessThanOrEqual(1280);
+  });
+
+  it("splits sooner when a device picker, languages or orientation need the room", () => {
+    expect(oneRowFrom("iphone")).toBeGreaterThan(oneRowFrom("mac"));
+    expect(oneRowFrom("iphone", ["en", "de"])).toBeGreaterThan(oneRowFrom("iphone"));
+    expect(oneRowFrom("android-7")).toBeGreaterThan(oneRowFrom("android"));
   });
 });
