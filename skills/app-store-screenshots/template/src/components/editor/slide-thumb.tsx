@@ -68,7 +68,7 @@ export const SlideThumb = React.memo(function SlideThumb({
   onDelete,
   onDuplicate,
 }: Props) {
-  const headline = pickText(slide.headline, locale);
+  const headline = pickText(slide.headline, locale).replace(/\s*\n\s*/g, " ").trim();
   const label = pickText(slide.label, locale);
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: slide.id,
@@ -78,6 +78,9 @@ export const SlideThumb = React.memo(function SlideThumb({
   const thumbWidth = compact ? 36 : 60;
   const aspect = cW / cH;
   const tileH = Math.max(34, Math.min(120, Math.round(thumbWidth / aspect)));
+  // A second headline line must fit beside what already sets the row's height: the thumbnail
+  // or the two buttons. A labelled row with a landscape thumbnail has room for one.
+  const twoLines = compact || !label || tileH >= 66;
   const scale = thumbWidth / cW;
   const start = connectedCanvas ? Math.max(0, index - 1) : index;
   const visibleSlides = connectedCanvas ? slides.slice(start, Math.min(slides.length, index + 2)) : [slide];
@@ -95,8 +98,8 @@ export const SlideThumb = React.memo(function SlideThumb({
       style={style}
       data-slide-id={slide.id}
       className={cn(
-        "group relative flex shrink-0 items-stretch gap-2 max-lg:w-60 rounded-lg border bg-card p-1.5 transition-all hover:border-foreground/30 hover:bg-accent",
-        active && "border-blue-500 bg-blue-50/50 ring-1 ring-blue-500 dark:bg-blue-950/30",
+        "group relative flex shrink-0 items-stretch gap-2 max-lg:w-64 rounded-lg border bg-card p-1.5 transition-all hover:border-foreground/30 hover:bg-accent",
+        active && "border-selection bg-selection/5 ring-1 ring-selection dark:bg-selection/15",
       )}
     >
       <button
@@ -163,10 +166,11 @@ export const SlideThumb = React.memo(function SlideThumb({
         </div>
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-xs font-medium text-muted-foreground">
-            {`Screen ${index + 1} · ${layoutLabel(slide.layout, device)}`}
+            <span className="sr-only">Screen </span>
+            {`${index + 1} · ${layoutLabel(slide.layout, device)}`}
           </span>
-          <span className="truncate text-sm font-medium leading-tight">
-            {headline.split("\n")[0] || (
+          <span className={cn("text-sm font-medium leading-[1.2]", twoLines ? "line-clamp-2 break-words" : "truncate")}>
+            {headline || (
               <em className="font-normal text-muted-foreground">Untitled</em>
             )}
           </span>

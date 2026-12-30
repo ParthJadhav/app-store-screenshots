@@ -17,7 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { DEVICES, deviceForOrientation, duoCompanion, isCreative, isDuoDevice, orientationOf } from "@/lib/devices";
 import { captureFits, duoGeometry } from "@/lib/frame-assets";
-import { elementRects, selectableLayouts, isFeatureGraphic as isBanner, layoutHint, layoutLabel, showsDevice } from "@/lib/layouts";
+import { elementRects, selectableLayouts, isFeatureGraphic as isBanner, layoutLabel, showsDevice } from "@/lib/layouts";
 import { COPY_IDEA_SLOTS } from "@/lib/copy-ideas";
 import { imgSize } from "@/lib/image-cache";
 import { pickText, resolveScreenshot, writeLocalized } from "@/lib/locale";
@@ -48,6 +48,8 @@ type Props = {
   onDuplicateElement: (id: ElementId) => void;
   /** Inside the phone sheet, whose handle already carries the title. */
   embedded?: boolean;
+  /** Which language the text fields edit, when the project has more than one. */
+  localeNote?: string;
 };
 
 export function Inspector({
@@ -66,6 +68,7 @@ export function Inspector({
   onAlignElement,
   onDuplicateElement,
   embedded,
+  localeNote,
 }: Props) {
   const isFeatureGraphic = isBanner(slide, device);
   const drawn = elementRects(slide, device, orientation);
@@ -98,17 +101,16 @@ export function Inspector({
 
   return (
     <div className="flex h-full flex-col">
-      <div className={cn("border-b", embedded ? "px-3 pb-2" : "p-3")}>
-        {!embedded && (
-          <div className="flex items-baseline justify-between gap-2">
+      {embedded ? (
+        <div className="border-b" />
+      ) : (
+        <div className="border-b p-3">
+          <div className="flex h-8 items-center justify-between gap-2">
             <h2 className="text-sm font-semibold">Screen settings</h2>
-            <span className="text-xs uppercase tracking-wide text-muted-foreground">
-              editing · {locale.toUpperCase()}
-            </span>
+            {localeNote && <span className="text-xs uppercase tracking-wide text-muted-foreground">{localeNote}</span>}
           </div>
-        )}
-        <p className="text-xs text-muted-foreground">{layoutHint(slide.layout, device)}</p>
-      </div>
+        </div>
+      )}
 
       <div className="flex-1 stack-4 overflow-y-auto p-3">
         <div className="stack-1.5">
@@ -152,39 +154,6 @@ export function Inspector({
           </p>
         )}
 
-        <BackgroundControls slide={isFeatureGraphic ? { ...slide, inverted: slide.inverted ?? true } : slide} theme={theme} onChange={onChange} />
-
-        {!isFeatureGraphic && (
-          <div className="stack-1.5">
-            <Label className="text-xs">Label</Label>
-            <Input
-              aria-label="Label"
-              value={localeLabel}
-              onChange={(e) => setLocaleField("label", e.target.value)}
-              placeholder={labelPlaceholder}
-            />
-          </div>
-        )}
-
-        <div className="stack-1.5">
-          <div className="flex items-baseline justify-between">
-            <Label className="text-xs">{isFeatureGraphic ? "Tagline" : "Headline"}</Label>
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground">newline = break</span>
-              <CopyIdeasMenu onPick={(formula) => setLocaleField("headline", formula)} />
-            </div>
-          </div>
-          <Textarea
-            aria-label={isFeatureGraphic ? "Tagline" : "Headline"}
-            value={localeHeadline}
-            onChange={(e) => setLocaleField("headline", e.target.value)}
-            rows={3}
-            placeholder={headlinePlaceholder}
-          />
-        </div>
-
-        <TypographySection slide={slide} isFeatureGraphic={isFeatureGraphic} onChange={onChange} />
-
         {drawn.device && (
           <div className="stack-1.5">
             <div className="flex items-center justify-between">
@@ -192,7 +161,6 @@ export function Inspector({
               {removeButton("device", drawn.deviceSecondary ? "Remove front device" : "Remove device")}
             </div>
             <ScreenshotPicker
-              label="Primary"
               value={slide.screenshot}
               locale={locale}
               onChange={(v) => onChange({ screenshot: v })}
@@ -208,7 +176,6 @@ export function Inspector({
               {removeButton("deviceSecondary", "Remove back device")}
             </div>
             <ScreenshotPicker
-              label={companion ? DEVICES[companion].label : "Secondary (back layer)"}
               value={slide.screenshotSecondary || ""}
               locale={locale}
               onChange={(v) => onChange({ screenshotSecondary: v })}
@@ -236,6 +203,36 @@ export function Inspector({
             {drawn.device || drawn.deviceSecondary ? (companion ? "Add other display" : "Add second device") : "Add device"}
           </Button>
         )}
+
+        <BackgroundControls slide={isFeatureGraphic ? { ...slide, inverted: slide.inverted ?? true } : slide} theme={theme} onChange={onChange} />
+
+        {!isFeatureGraphic && (
+          <div className="stack-1.5">
+            <Label className="text-xs">Label</Label>
+            <Input
+              aria-label="Label"
+              value={localeLabel}
+              onChange={(e) => setLocaleField("label", e.target.value)}
+              placeholder={labelPlaceholder}
+            />
+          </div>
+        )}
+
+        <div className="stack-1.5">
+          <div className="flex items-center justify-between">
+            <Label className="text-xs">{isFeatureGraphic ? "Tagline" : "Headline"}</Label>
+            <CopyIdeasMenu onPick={(formula) => setLocaleField("headline", formula)} />
+          </div>
+          <Textarea
+            aria-label={isFeatureGraphic ? "Tagline" : "Headline"}
+            value={localeHeadline}
+            onChange={(e) => setLocaleField("headline", e.target.value)}
+            rows={3}
+            placeholder={headlinePlaceholder}
+          />
+        </div>
+
+        <TypographySection slide={slide} isFeatureGraphic={isFeatureGraphic} onChange={onChange} />
 
         <CalloutControls
           slide={slide}

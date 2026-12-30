@@ -82,6 +82,28 @@ type Props = {
   setAppearance: (next: Appearance) => void;
 };
 
+// Between a phone and the width where everything fits in one row, the deck's
+// looks take a second row, so the device stays beside its platform. The device,
+// orientation and locale menus each make the single row longer.
+const TOOLBAR_ROWS = {
+  short: {
+    looks: "contents md:max-[1200px]:order-last md:max-[1200px]:flex md:max-[1200px]:w-full md:max-[1200px]:flex-wrap md:max-[1200px]:items-center md:max-[1200px]:gap-1.5",
+    separator: "min-[1200px]:block",
+  },
+  shortWithLocales: {
+    looks: "contents md:max-[1280px]:order-last md:max-[1280px]:flex md:max-[1280px]:w-full md:max-[1280px]:flex-wrap md:max-[1280px]:items-center md:max-[1280px]:gap-1.5",
+    separator: "min-[1280px]:block",
+  },
+  medium: {
+    looks: "contents md:max-[1360px]:order-last md:max-[1360px]:flex md:max-[1360px]:w-full md:max-[1360px]:flex-wrap md:max-[1360px]:items-center md:max-[1360px]:gap-1.5",
+    separator: "min-[1360px]:block",
+  },
+  long: {
+    looks: "contents md:max-[1760px]:order-last md:max-[1760px]:flex md:max-[1760px]:w-full md:max-[1760px]:flex-wrap md:max-[1760px]:items-center md:max-[1760px]:gap-1.5",
+    separator: "min-[1760px]:block",
+  },
+};
+
 // Memoised with its two long menus: Radix renders a closed Select's items too,
 // so without this every keystroke on the canvas re-rendered each theme and font.
 export const Toolbar = React.memo(function Toolbar(props: Props) {
@@ -102,6 +124,11 @@ export const Toolbar = React.memo(function Toolbar(props: Props) {
   // Paired orientations share one picker entry; the Orientation menu switches.
   const pickerDevice = deviceForOrientation(props.device, "portrait");
   const platformDevices = devicesOf(platform).filter((d) => deviceForOrientation(d, "portrait") === d);
+  const hasPicker = platformDevices.length > 1;
+  const hasLocales = props.locales.length > 1;
+  const rows = TOOLBAR_ROWS[
+    !hasPicker ? (hasLocales ? "shortWithLocales" : "short") : hasLandscape || hasLocales ? "long" : "medium"
+  ];
   const orientation = orientationOf(props.device, props.orientation);
   const activeTheme = themeById(props.themeId);
 
@@ -126,50 +153,52 @@ export const Toolbar = React.memo(function Toolbar(props: Props) {
         <SlidersHorizontal /> <span className="max-[360px]:sr-only">Tools</span>
       </Button>
       <div id="project-tools" className={`${toolsOpen ? "flex" : "hidden"} order-last w-full flex-wrap items-center gap-1.5 border-t pt-2 md:contents`}>
-        <span aria-hidden className="mx-1 hidden h-5 w-px bg-border md:block" />
+        <span aria-hidden className={`mx-1 hidden h-5 w-px bg-border ${rows.separator}`} />
 
-        <Button
-          type="button"
-          variant={props.connectedCanvas ? "secondary" : "outline"}
-          size="sm"
-          className="h-8 gap-1.5 px-2 text-xs"
-          onClick={() => props.setConnectedCanvas(!props.connectedCanvas)}
-          aria-pressed={props.connectedCanvas}
-          title={
-            props.connectedCanvas
-              ? "Connected canvas enabled"
-              : "Isolated screens; turn on to let elements cross screen edges"
-          }
-          disabled={props.busy}
-        >
-          <UnfoldHorizontal className="h-3.5 w-3.5" />
-          {props.connectedCanvas ? "Connected" : "Isolated"}
-        </Button>
+        <div className={rows.looks}>
+          <Button
+            type="button"
+            variant={props.connectedCanvas ? "secondary" : "outline"}
+            size="sm"
+            className="h-8 gap-1.5 px-2 text-xs"
+            onClick={() => props.setConnectedCanvas(!props.connectedCanvas)}
+            aria-pressed={props.connectedCanvas}
+            title={
+              props.connectedCanvas
+                ? "Connected canvas enabled"
+                : "Isolated screens; turn on to let elements cross screen edges"
+            }
+            disabled={props.busy}
+          >
+            <UnfoldHorizontal className="h-3.5 w-3.5" />
+            {props.connectedCanvas ? "Connected" : "Isolated"}
+          </Button>
 
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="h-8 gap-1.5 px-2 text-xs"
-          onClick={props.onOpenStyleLab}
-          disabled={props.busy}
-          title="Style Lab: try complete looks for this deck side by side"
-        >
-          <FlaskConical className="h-3.5 w-3.5" />
-          Style Lab
-        </Button>
-        <ScenePlayground scene={props.scene} theme={activeTheme} disabled={props.busy} straightDevices={staysStraight(props.device)} onChange={props.setScene} />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-8 gap-1.5 px-2 text-xs"
+            onClick={props.onOpenStyleLab}
+            disabled={props.busy}
+            title="Style Lab: try complete looks for this deck side by side"
+          >
+            <FlaskConical className="h-3.5 w-3.5" />
+            Style Lab
+          </Button>
+          <ScenePlayground scene={props.scene} theme={activeTheme} disabled={props.busy} straightDevices={staysStraight(props.device)} onChange={props.setScene} />
 
-        <ThemeSelect theme={activeTheme} onChange={props.setThemeId} disabled={props.busy} />
-        <FontSelect
-          fontId={props.fontId}
-          importedFont={props.importedFont}
-          onChange={props.setFontId}
-          onImported={props.setImportedFont}
-          importing={importingFont}
-          onImportingChange={setImportingFont}
-          disabled={props.busy}
-        />
+          <ThemeSelect theme={activeTheme} onChange={props.setThemeId} disabled={props.busy} />
+          <FontSelect
+            fontId={props.fontId}
+            importedFont={props.importedFont}
+            onChange={props.setFontId}
+            onImported={props.setImportedFont}
+            importing={importingFont}
+            onImportingChange={setImportingFont}
+            disabled={props.busy}
+          />
+        </div>
 
         <span aria-hidden className="mx-1 hidden h-5 w-px bg-border md:block" />
 
@@ -190,7 +219,7 @@ export const Toolbar = React.memo(function Toolbar(props: Props) {
           </TabsList>
         </Tabs>
 
-        {platformDevices.length > 1 && (
+        {hasPicker && (
           <Select
             value={pickerDevice}
             onValueChange={(v) => {
@@ -227,7 +256,7 @@ export const Toolbar = React.memo(function Toolbar(props: Props) {
           </Select>
         )}
 
-        {props.locales.length > 1 && (
+        {hasLocales && (
           <LocaleSelect
             locale={props.locale}
             locales={props.locales}

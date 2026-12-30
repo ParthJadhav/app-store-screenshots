@@ -237,14 +237,12 @@ export function ElementTransformControls({
             </Button>
           </div>
         </div>
-        <p className="text-xs text-muted-foreground">
-          {activeId
-            ? "Align, rotate or reorder the selected element."
-            : "Select an element on the canvas to align, rotate or reorder it."}
-        </p>
+        {!activeId && (
+          <p className="text-xs text-muted-foreground">Select an element on the canvas to align, rotate or reorder it.</p>
+        )}
       </div>
 
-      {activeId ? (
+      {activeId && (
         <ActiveElementPanel
           key={activeId}
           activeId={activeId}
@@ -280,10 +278,6 @@ export function ElementTransformControls({
             if (activeImageElement) deleteImageElement(activeImageElement);
           }}
         />
-      ) : (
-        <div className="rounded border border-dashed bg-background/40 p-4 text-center text-xs text-muted-foreground">
-          No element selected
-        </div>
       )}
     </div>
   );
