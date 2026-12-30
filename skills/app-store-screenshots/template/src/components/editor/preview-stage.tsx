@@ -4,7 +4,6 @@ import { Columns3, Maximize2, ZoomIn, ZoomOut } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { DEVICES, canvasSize, centredCrop, creativeSpec, isCreative } from "@/lib/devices";
-import { layoutLabel } from "@/lib/layouts";
 import type {
   Device,
   ElementId,
@@ -82,10 +81,12 @@ export function PreviewStage({
   // every pixel of the short stage should go to the screens themselves.
   const [stage, setStage] = React.useState({ width: 0, height: 0 });
   const pad = stage.width < 640 ? 16 : 48;
+  // Keeps the screens clear of the zoom bar, except on a short phone stage.
+  const padBottom = pad === 16 && stage.height < 480 ? 16 : 48;
   const { cW, cH } = canvasSize(device, orientation);
   const totalW = Math.max(1, slides.length) * cW;
   const availableWidth = Math.max(1, stage.width - pad * 2);
-  const fitScale = Math.max(0.01, Math.min(availableWidth / cW, (stage.height - pad * 2) / cH));
+  const fitScale = Math.max(0.01, Math.min(availableWidth / cW, (stage.height - pad - padBottom) / cH));
   // Keep fitting when the inspector resizes the stage or screens are added.
   // Manual zoom can always reach the whole strip, even on a long deck.
   const deckZoom = Math.min(1, availableWidth / (totalW * fitScale));
@@ -262,7 +263,7 @@ export function PreviewStage({
       ref={containerRef}
       className="relative h-full w-full overflow-hidden bg-[radial-gradient(70%_70%_at_50%_35%,hsl(var(--background))_0%,hsl(var(--muted))_100%)]"
     >
-      <div ref={scrollerRef} className="flex h-full w-full overflow-auto" style={{ padding: pad }}>
+      <div ref={scrollerRef} className="flex h-full w-full overflow-auto" style={{ padding: pad, paddingBottom: padBottom }}>
         <div
           ref={canvasRef}
           data-editor-canvas
@@ -334,29 +335,8 @@ export function PreviewStage({
         </div>
       </div>
 
-      <div className="pointer-events-none absolute left-4 top-4 flex items-center gap-1.5 rounded-md bg-background/80 px-2 py-1 text-xs text-muted-foreground shadow-xs backdrop-blur-sm">
-        <span className="font-medium text-foreground">{DEVICES[device].label}</span>
-        {activeSlide && (
-          <>
-            <span aria-hidden>·</span>
-            <span>Screen {activeIndex + 1}</span>
-            <span aria-hidden>·</span>
-            <span>{layoutLabel(activeSlide.layout, device)}</span>
-          </>
-        )}
-        {orientation === "landscape" && (
-          <>
-            <span aria-hidden>·</span>
-            <span>landscape</span>
-          </>
-        )}
-        {!connectedCanvas && (
-          <>
-            <span aria-hidden>·</span>
-            <span>isolated</span>
-          </>
-        )}
-      </div>
+      {/* On screen, the toolbar and the Screens list already say this. */}
+      {activeSlide && <p className="sr-only">{`${DEVICES[device].label} · Screen ${activeIndex + 1}`}</p>}
 
       {isCreative(device) && creativeSpec(device).crops.length > 0 && activeSlide && (
         <PlacementPreviews
@@ -374,7 +354,7 @@ export function PreviewStage({
         />
       )}
 
-      <div className="absolute bottom-4 right-4 flex items-center gap-1.5 rounded-md bg-background/85 px-1.5 py-1 text-xs tabular-nums text-muted-foreground shadow-xs backdrop-blur-sm">
+      <div className="absolute bottom-2 right-2 flex items-center gap-1.5 rounded-md bg-background/85 px-1.5 py-1 text-xs tabular-nums text-muted-foreground shadow-xs backdrop-blur-sm lg:bottom-4 lg:right-4">
         <span className="px-1 max-sm:hidden">{slides.length}× {cW}×{cH}</span>
         <span aria-hidden className="text-border max-sm:hidden">|</span>
         <Button

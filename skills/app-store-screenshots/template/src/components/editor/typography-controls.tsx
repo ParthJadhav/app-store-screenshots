@@ -33,19 +33,14 @@ export function TypographySection({
 
   return (
     <div className="stack-3 rounded-md border bg-muted/30 p-3">
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <Label className="text-xs font-semibold">Text size</Label>
-          <p className="text-xs text-muted-foreground">
-            Relative to the layout default.
-          </p>
-        </div>
+      <div className="flex items-center justify-between gap-2">
+        <Label className="block text-xs font-semibold">Text size</Label>
         {customized && (
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            className="touch-target h-6 shrink-0 gap-1 px-1.5 text-xs text-muted-foreground"
+            className="touch-target -my-1.5 h-6 shrink-0 gap-1 px-1.5 text-xs text-muted-foreground"
             onClick={() => onChange({ typography: undefined })}
             title="Reset all text sizes to 100%"
           >

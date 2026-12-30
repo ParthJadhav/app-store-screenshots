@@ -172,11 +172,9 @@ export function Sidebar({
         </div>
       )}
       <div className="flex items-center justify-between gap-2 py-2 pl-3 lg:border-b lg:p-3">
-        <div>
+        <div className="flex items-baseline gap-2">
           <h2 className="text-sm font-semibold">Screens</h2>
-          <p className="text-xs text-muted-foreground">
-            {slides.length} screen{slides.length === 1 ? "" : "s"}<span className="hidden min-[420px]:inline"> · drag to reorder</span>
-          </p>
+          <span className="text-xs tabular-nums text-muted-foreground">{slides.length}</span>
         </div>
         {finder}
       </div>

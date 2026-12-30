@@ -87,6 +87,13 @@ type Props = {
 export const Toolbar = React.memo(function Toolbar(props: Props) {
   const platform = platformOf(props.device);
   const hasLandscape = supportsLandscape(props.device);
+  // Between a phone and the width where everything fits in one row, the deck's
+  // looks take a second row, so the device stays beside its platform. The
+  // orientation and locale menus make the single row longer.
+  const longRow = hasLandscape || props.locales.length > 1;
+  const looksRow = longRow
+    ? "contents md:max-[1760px]:order-last md:max-[1760px]:flex md:max-[1760px]:w-full md:max-[1760px]:flex-wrap md:max-[1760px]:items-center md:max-[1760px]:gap-1.5"
+    : "contents md:max-[1360px]:order-last md:max-[1360px]:flex md:max-[1360px]:w-full md:max-[1360px]:flex-wrap md:max-[1360px]:items-center md:max-[1360px]:gap-1.5";
   const [toolsOpen, setToolsOpen] = React.useState(false);
   const [resetOpen, setResetOpen] = React.useState(false);
   const [languagesOpen, setLanguagesOpen] = React.useState(false);
@@ -126,50 +133,52 @@ export const Toolbar = React.memo(function Toolbar(props: Props) {
         <SlidersHorizontal /> <span className="max-[360px]:sr-only">Tools</span>
       </Button>
       <div id="project-tools" className={`${toolsOpen ? "flex" : "hidden"} order-last w-full flex-wrap items-center gap-1.5 border-t pt-2 md:contents`}>
-        <span aria-hidden className="mx-1 hidden h-5 w-px bg-border md:block" />
+        <span aria-hidden className={`mx-1 hidden h-5 w-px bg-border ${longRow ? "min-[1760px]:block" : "min-[1360px]:block"}`} />
 
-        <Button
-          type="button"
-          variant={props.connectedCanvas ? "secondary" : "outline"}
-          size="sm"
-          className="h-8 gap-1.5 px-2 text-xs"
-          onClick={() => props.setConnectedCanvas(!props.connectedCanvas)}
-          aria-pressed={props.connectedCanvas}
-          title={
-            props.connectedCanvas
-              ? "Connected canvas enabled"
-              : "Isolated screens; turn on to let elements cross screen edges"
-          }
-          disabled={props.busy}
-        >
-          <UnfoldHorizontal className="h-3.5 w-3.5" />
-          {props.connectedCanvas ? "Connected" : "Isolated"}
-        </Button>
+        <div className={looksRow}>
+          <Button
+            type="button"
+            variant={props.connectedCanvas ? "secondary" : "outline"}
+            size="sm"
+            className="h-8 gap-1.5 px-2 text-xs"
+            onClick={() => props.setConnectedCanvas(!props.connectedCanvas)}
+            aria-pressed={props.connectedCanvas}
+            title={
+              props.connectedCanvas
+                ? "Connected canvas enabled"
+                : "Isolated screens; turn on to let elements cross screen edges"
+            }
+            disabled={props.busy}
+          >
+            <UnfoldHorizontal className="h-3.5 w-3.5" />
+            {props.connectedCanvas ? "Connected" : "Isolated"}
+          </Button>
 
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="h-8 gap-1.5 px-2 text-xs"
-          onClick={props.onOpenStyleLab}
-          disabled={props.busy}
-          title="Style Lab: try complete looks for this deck side by side"
-        >
-          <FlaskConical className="h-3.5 w-3.5" />
-          Style Lab
-        </Button>
-        <ScenePlayground scene={props.scene} theme={activeTheme} disabled={props.busy} straightDevices={staysStraight(props.device)} onChange={props.setScene} />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-8 gap-1.5 px-2 text-xs"
+            onClick={props.onOpenStyleLab}
+            disabled={props.busy}
+            title="Style Lab: try complete looks for this deck side by side"
+          >
+            <FlaskConical className="h-3.5 w-3.5" />
+            Style Lab
+          </Button>
+          <ScenePlayground scene={props.scene} theme={activeTheme} disabled={props.busy} straightDevices={staysStraight(props.device)} onChange={props.setScene} />
 
-        <ThemeSelect theme={activeTheme} onChange={props.setThemeId} disabled={props.busy} />
-        <FontSelect
-          fontId={props.fontId}
-          importedFont={props.importedFont}
-          onChange={props.setFontId}
-          onImported={props.setImportedFont}
-          importing={importingFont}
-          onImportingChange={setImportingFont}
-          disabled={props.busy}
-        />
+          <ThemeSelect theme={activeTheme} onChange={props.setThemeId} disabled={props.busy} />
+          <FontSelect
+            fontId={props.fontId}
+            importedFont={props.importedFont}
+            onChange={props.setFontId}
+            onImported={props.setImportedFont}
+            importing={importingFont}
+            onImportingChange={setImportingFont}
+            disabled={props.busy}
+          />
+        </div>
 
         <span aria-hidden className="mx-1 hidden h-5 w-px bg-border md:block" />
 

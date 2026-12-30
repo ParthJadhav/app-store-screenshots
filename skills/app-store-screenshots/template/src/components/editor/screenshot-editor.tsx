@@ -70,6 +70,7 @@ export function ScreenshotEditor() {
     latestActiveSlideId.current = activeSlide?.id ?? null;
   }, [activeSlide]);
   const theme = themeById(state.themeId);
+  const localeNote = state.locales.length > 1 ? `editing · ${state.locale.toUpperCase()}` : undefined;
   const fontId = state.fontId || DEFAULT_SCREENSHOT_FONT_ID;
   const fontFamily = screenshotFontFamily(fontId);
   useImportedFontFace(state.importedFont);
@@ -724,7 +725,7 @@ export function ScreenshotEditor() {
           )}
         </main>
 
-        <InspectorPanel sheet={phone} label="Screen settings" meta={`editing · ${state.locale.toUpperCase()}`}>
+        <InspectorPanel sheet={phone} label="Screen settings" meta={localeNote}>
           {activeSlide ? (
             <Inspector
               key={`${state.device}:${activeSlide.id}`}
@@ -734,6 +735,7 @@ export function ScreenshotEditor() {
               theme={theme}
               locale={state.locale}
               embedded={phone}
+              localeNote={localeNote}
               appIcon={state.appIcon}
               onAppIconChange={(appIcon) => setState((p) => ({ ...p, appIcon }))}
               selectedElementId={

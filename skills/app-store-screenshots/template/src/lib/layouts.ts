@@ -3,19 +3,19 @@ import { imageElementKey, isImageElementId, isTextElementId, textElementKey } fr
 import { duoGeometry, frameLayout } from "./frame-assets";
 import type { BuiltInElementId, Device, ElementId, ElementTransform, Orientation, Slide, SlideLayout } from "./types";
 
-// Layouts the editor renders, with their name and a short description. Vary
-// them across a deck for visual rhythm. Elements are drawn in slide-canvas.tsx;
-// their default placements are below.
+// Layouts the editor renders, with their name. Vary them across a deck for
+// visual rhythm. Elements are drawn in slide-canvas.tsx; their default
+// placements are below.
 // `device`: the layout places a device. `restyle`: Style Lab may give it to a
 // screen of a portrait deck.
-const LAYOUTS: Record<SlideLayout, { label: string; hint: string; device: boolean; restyle: boolean }> = {
-  hero: { label: "Hero", hint: "Headline above, device at bottom", device: true, restyle: true },
-  "device-bottom": { label: "Device bottom", hint: "Headline top, device anchored below", device: true, restyle: true },
-  "device-top": { label: "Device top", hint: "Flipped — device on top", device: true, restyle: true },
-  "two-devices": { label: "Two devices", hint: "Layered back + front phones", device: true, restyle: true },
-  "no-device": { label: "No device", hint: "Big standalone headline", device: false, restyle: false },
-  "split-landscape": { label: "Split (landscape)", hint: "Caption left, device right", device: true, restyle: false },
-  "feature-graphic": { label: "Feature graphic", hint: "1024×500 Play Store banner", device: false, restyle: false },
+const LAYOUTS: Record<SlideLayout, { label: string; device: boolean; restyle: boolean }> = {
+  hero: { label: "Hero", device: true, restyle: true },
+  "device-bottom": { label: "Device bottom", device: true, restyle: true },
+  "device-top": { label: "Device top", device: true, restyle: true },
+  "two-devices": { label: "Two devices", device: true, restyle: true },
+  "no-device": { label: "No device", device: false, restyle: false },
+  "split-landscape": { label: "Split (landscape)", device: true, restyle: false },
+  "feature-graphic": { label: "Feature graphic", device: false, restyle: false },
 };
 
 const ALL_LAYOUTS = Object.keys(LAYOUTS) as SlideLayout[];
@@ -35,7 +35,7 @@ export function isLayout(value: unknown): value is SlideLayout {
 }
 
 // On iPhone Duo the second device is the same phone in its other state.
-const DUO_PAIR = { label: "Folded + open", hint: "The same phone closed and opened, side by side" };
+const DUO_PAIR_LABEL = "Folded + open";
 
 /** Layouts offered for a screen on `device`: the Play banner has its own, every other deck has the rest. */
 export function selectableLayouts(device: Device): SlideLayout[] {
@@ -44,12 +44,7 @@ export function selectableLayouts(device: Device): SlideLayout[] {
 
 /** Layout name for a device's deck. */
 export function layoutLabel(layout: SlideLayout, device: Device): string {
-  return layout === "two-devices" && isDuoDevice(device) ? DUO_PAIR.label : LAYOUTS[layout].label;
-}
-
-/** Layout description for a device's deck. */
-export function layoutHint(layout: SlideLayout, device: Device): string {
-  return layout === "two-devices" && isDuoDevice(device) ? DUO_PAIR.hint : LAYOUTS[layout].hint;
+  return layout === "two-devices" && isDuoDevice(device) ? DUO_PAIR_LABEL : LAYOUTS[layout].label;
 }
 
 export type Rect = { x: number; y: number; width: number; height: number };

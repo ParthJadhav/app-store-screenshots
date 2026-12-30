@@ -29,6 +29,8 @@
   --color-popover-foreground: hsl(var(--popover-foreground));
   --color-card: hsl(var(--card));
   --color-card-foreground: hsl(var(--card-foreground));
+  /* The blue of the canvas outline, number badge and layer handles. */
+  --color-selection: rgb(91 124 250);
 
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
@@ -149,6 +151,11 @@
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
+  }
+  /* Native controls in the same ink as the main buttons. */
+  input[type="range"],
+  input[type="checkbox"] {
+    accent-color: hsl(var(--primary));
   }
   /* Sliders are a few pixels tall. The strip that responds grows above and
      below the track: to 24px, and to a finger's width on touch screens. The

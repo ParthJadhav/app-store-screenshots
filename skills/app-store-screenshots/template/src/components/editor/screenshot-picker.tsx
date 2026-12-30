@@ -9,7 +9,8 @@ import { uploadImage } from "@/lib/upload-image";
 import { UPLOADED_ASSETS, UPLOAD_ERRORS } from "@/lib/uploaded-assets";
 
 type Props = {
-  label: string;
+  /** Only when the heading above the picker does not already say it. */
+  label?: string;
   value: string;
   locale?: string;
   onChange: (v: string) => void;
@@ -77,7 +78,7 @@ export function ScreenshotPicker({ label, value, locale, onChange }: Props) {
   const valueLabel = uploading
     ? "saving…"
     : !hasValue
-      ? "drop image, or click Pick"
+      ? "Drop an image"
       : isData
         ? "uploaded image (not on disk)"
         : value.replace(/^.*\/(?=[^/]+\/[^/]+$)/, "…/");
@@ -116,8 +117,8 @@ export function ScreenshotPicker({ label, value, locale, onChange }: Props) {
           )}
         </div>
         <div className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-xs font-medium">{label}</span>
-          <span className="truncate text-xs text-muted-foreground">
+          {label && <span className="truncate text-xs font-medium">{label}</span>}
+          <span className="truncate text-xs text-muted-foreground" title={hasValue && !isData ? value : undefined}>
             {dragging ? "Drop to upload" : valueLabel}
           </span>
         </div>

@@ -91,7 +91,7 @@ export function ActiveElementPanel({
   const rotation = transform?.rotation ?? 0;
   const label = elementLabel(activeId);
   return (
-    <div className="stack-2 rounded border bg-background/60 p-2.5">
+    <div className="stack-3 border-t pt-3">
       <div className="flex items-center justify-between">
         <span className="flex items-center gap-1 text-xs font-medium">
           {textElement && <Type className="h-3.5 w-3.5" />}
@@ -211,7 +211,7 @@ function ImageElementPanel({
 }) {
   return (
     <div className="stack-2">
-      <ScreenshotPicker label="Image" value={element.src} onChange={onSourceChange} />
+      <ScreenshotPicker value={element.src} onChange={onSourceChange} />
       <div className="grid grid-cols-2 gap-2">
         <div className="stack-1">
           <Label className="text-xs text-muted-foreground">Fit</Label>
@@ -313,7 +313,7 @@ function TextElementPanel({
   }
 
   return (
-    <div className="stack-2 rounded border bg-muted/30 p-2">
+    <div className="stack-2">
       <div className="stack-1">
         <Label className="text-xs text-muted-foreground">Text</Label>
         <Textarea
