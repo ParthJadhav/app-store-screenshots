@@ -763,6 +763,7 @@ The user can also change the list themselves under **More → Languages…** in 
 The editor stores headlines and labels per-locale on each slide — switch to a locale and type to fill it in; unfilled locales fall back to `en` at preview time. Screenshots are a single string per slide; put `{locale}` anywhere in the path and the editor substitutes the active locale at render and export (e.g. `/screenshots/apple/iphone/{locale}/01.png`).
 
 - Don't literally translate — rewrite for the target market.
+- Match the app's form of address. Before writing captions in a language, read the app's own strings for it (`Localizable.xcstrings` or `.strings`) and use the same register (tu/vous, du/Sie, tú/usted). A formal caption above a screenshot of informal UI reads as a mismatch, and fixing it costs a second export. If a subagent writes the copy, put the register in its brief.
 - Re-check line breaks per locale; German/French/Portuguese often need shorter claims.
 - For RTL (`ar`, `he`, `fa`, `ur`), canvas text picks its direction from its own content (`dir="auto"`), so punctuation lands on the correct side and left-set captions align to the right edge. Layouts, devices and overlays are not mirrored — let the user verify each slide looks intentional.
 
