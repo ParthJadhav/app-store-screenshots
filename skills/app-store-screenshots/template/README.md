@@ -21,7 +21,7 @@ bun dev       # http://localhost:3000
 - **Image overlays, fonts, backgrounds and undo** — PNG/JPG overlay elements you can duplicate, copy and paste between screens, a live screenshot font menu (with font import), per-screen custom backgrounds, and toolbar Undo/Redo. See [Editor controls](#editor-controls).
 - **Languages** — add and remove the project's languages from the toolbar's **More** menu; each has its own copy and its own export folder. See [Languages](#languages).
 - **Light and dark editor** — the editor follows the system appearance, or stays light or dark (toolbar **More** menu). This never changes the screenshots.
-- **Device frames** (`src/components/editor/device-frames.tsx`) — iPhone (PNG mockup), iPhone Duo outer and inner displays (a drawn frame), iPad, Apple TV, Apple Watch, CarPlay head unit, Mac window, Android phone, Android tablet (portrait + landscape), feature graphic. Apple's own bezels in `public/frames/` (bundled) replace the built-in iPhone, iPad, Apple Watch, Apple TV, Mac and iPhone Duo frames (see Real bezels).
+- **Device frames** (`src/components/editor/device-frames.tsx`) — iPhone (PNG mockup), iPhone Duo outer and inner displays (a drawn frame), iPad, Apple TV, Apple Watch, CarPlay head unit, Mac window, Android phone and tablet (portrait + landscape; metal rim, buttons and camera drawn in `android-hardware.tsx`), feature graphic. Apple's own bezels in `public/frames/` (bundled) replace the built-in iPhone, iPad, Apple Watch, Apple TV, Mac and iPhone Duo frames (see Real bezels).
 - **Auto-save (git-trackable)** — every change is persisted within ~600ms to **`app-store-screenshots.json`** at the project root (via `/api/project`) **and** mirrored to `localStorage` as an instant-paint cache. Commit `app-store-screenshots.json` and you can `git clone` to another machine and resume exactly where you left off.
 - **Multi-device decks** — iOS (iPhone, iPad, iPhone Duo outer/inner in portrait and landscape, Apple TV, Apple Watch, CarPlay, App Store creative assets), Mac, and Android decks live side by side; switching the platform tab keeps each tab's last device.
 - **One-click export** — bulk PNG export at any required App Store / Play Store resolution using `html-to-image`; each PNG is rendered from the current connected or isolated deck mode. The arrow beside **Export bundle** exports just the selected screen, or every device you've worked on in one zip.
@@ -223,6 +223,7 @@ The toolbar arrows, `⌘Z` / `Ctrl+Z` and `⇧⌘Z` / `Ctrl+Shift+Z` (or `Ctrl+Y
 | `src/lib/defaults.ts` | Fallback/reset state used when no project file or local cache exists |
 | `src/components/editor/slide-canvas.tsx` | Draws each layout's elements and the connected canvas |
 | `src/components/editor/device-frames.tsx` | Tweak device chrome (bezel radii, camera dots) |
+| `src/components/editor/android-hardware.tsx` | Measures, metal and camera of the Android phone and tablet frames |
 | `src/app/layout.tsx` | Swap the font (`next/font/google`) |
 
 ## Notes

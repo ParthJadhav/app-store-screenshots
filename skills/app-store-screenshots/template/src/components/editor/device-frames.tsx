@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { ANDROID_HARDWARE, AndroidHardware, type AndroidHardwareKind } from "@/components/editor/android-hardware";
 import { type DuoDevice } from "@/lib/devices";
 import { FRAME_ASPECT, MAC_TITLE_BAR, MOCKUP_SRC, PHONE_SCREEN, bezelGeometry, captureFits, fillsFromTop } from "@/lib/frame-assets";
 import type { Device, Orientation } from "@/lib/types";
@@ -68,47 +69,27 @@ function Capture({ src, style, hideEmpty }: FrameProps) {
   );
 }
 
-function AndroidPhone({ src, style, hideEmpty }: FrameProps) {
-  const resolved = img(src);
-  return (
-    <div style={{ position: "relative", aspectRatio: FRAME_ASPECT.android, ...style }}>
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          borderRadius: "8% / 4%",
-          background: "linear-gradient(160deg, #2a2a2e 0%, #18181b 100%)",
-          boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.08), 0 8px 40px rgba(0,0,0,0.55)",
-          position: "relative",
-          overflow: "hidden",
-        }}
-      >
-        <div
-          style={{
-            position: "absolute",
-            top: "1.5%",
-            left: "50%",
-            transform: "translateX(-50%)",
-            width: "3%",
-            height: "1.4%",
-            borderRadius: "50%",
-            background: "#0d0d0f",
-            border: "1px solid rgba(255,255,255,0.06)",
-            zIndex: 20,
-          }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            left: "3.5%",
-            top: "2%",
-            width: "93%",
-            height: "96%",
-            borderRadius: "5.5% / 2.6%",
-            overflow: "hidden",
-            background: "#000",
-          }}
-        >
+const percent = (part: number, whole: number) => `${(part / whole) * 100}%`;
+
+// The capture sits under the drawn hardware (android-hardware.tsx), whole and
+// centred, because many Android decks reuse captures from a taller phone.
+function androidFrame(kind: AndroidHardwareKind, shadow: string): FrameComponent {
+  const { w, h, screen, body, round } = ANDROID_HARDWARE[kind];
+  const place = (box: typeof body, radius: number): React.CSSProperties => ({
+    position: "absolute",
+    left: percent(box.x, w),
+    top: percent(box.y, h),
+    width: percent(box.w, w),
+    height: percent(box.h, h),
+    borderRadius: `${percent(radius, box.w)} / ${percent(radius, box.h)}`,
+  });
+  return function AndroidFrame({ src, style, hideEmpty }: FrameProps) {
+    const resolved = img(src);
+    return (
+      <div style={{ position: "relative", aspectRatio: `${w} / ${h}`, ...style }}>
+        <div style={{ ...place(body, round + screen.x - body.x), background: "#060607", boxShadow: shadow }} />
+        {/* Less rounded than the hole in the glass, so no gap shows at the corners. */}
+        <div style={{ ...place(screen, round * 0.8), overflow: "hidden", background: "#000" }}>
           {resolved ? (
             <img
               src={resolved}
@@ -120,122 +101,15 @@ function AndroidPhone({ src, style, hideEmpty }: FrameProps) {
             <EmptySlot />
           )}
         </div>
+        <AndroidHardware kind={kind} />
       </div>
-    </div>
-  );
+    );
+  };
 }
 
-function AndroidTabletP({ src, style, hideEmpty }: FrameProps) {
-  const resolved = img(src);
-  return (
-    <div style={{ position: "relative", aspectRatio: FRAME_ASPECT.tabletPortrait, ...style }}>
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          borderRadius: "4.5% / 2.8%",
-          background: "linear-gradient(160deg, #2a2a2e 0%, #18181b 100%)",
-          boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.08), 0 8px 48px rgba(0,0,0,0.6)",
-          position: "relative",
-          overflow: "hidden",
-        }}
-      >
-        <div
-          style={{
-            position: "absolute",
-            top: "1.2%",
-            left: "50%",
-            transform: "translateX(-50%)",
-            width: "1.4%",
-            height: "0.88%",
-            borderRadius: "50%",
-            background: "#0d0d0f",
-            zIndex: 20,
-          }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            left: "3.5%",
-            top: "2.2%",
-            width: "93%",
-            height: "95.6%",
-            borderRadius: "2.5% / 1.6%",
-            overflow: "hidden",
-            background: "#000",
-          }}
-        >
-          {resolved ? (
-            <img
-              src={resolved}
-              alt=""
-              style={{ display: "block", width: "100%", height: "100%", objectFit: "contain", objectPosition: "center" }}
-              draggable={false}
-            />
-          ) : hideEmpty ? null : (
-            <EmptySlot />
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function AndroidTabletL({ src, style, hideEmpty }: FrameProps) {
-  const resolved = img(src);
-  return (
-    <div style={{ position: "relative", aspectRatio: FRAME_ASPECT.tabletLandscape, ...style }}>
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          borderRadius: "2.8% / 4.5%",
-          background: "linear-gradient(160deg, #2a2a2e 0%, #18181b 100%)",
-          boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.08), 0 8px 48px rgba(0,0,0,0.6)",
-          position: "relative",
-          overflow: "hidden",
-        }}
-      >
-        <div
-          style={{
-            position: "absolute",
-            left: "1.2%",
-            top: "50%",
-            transform: "translateY(-50%)",
-            width: "0.88%",
-            height: "1.4%",
-            borderRadius: "50%",
-            background: "#0d0d0f",
-            zIndex: 20,
-          }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            left: "2.2%",
-            top: "3.5%",
-            width: "95.6%",
-            height: "93%",
-            borderRadius: "1.6% / 2.5%",
-            overflow: "hidden",
-            background: "#000",
-          }}
-        >
-          {resolved ? (
-            <img
-              src={resolved}
-              alt=""
-              style={{ display: "block", width: "100%", height: "100%", objectFit: "contain", objectPosition: "center" }}
-              draggable={false}
-            />
-          ) : hideEmpty ? null : (
-            <EmptySlot />
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
+const AndroidPhone = androidFrame("phone", "0 8px 40px rgba(0,0,0,0.55)");
+const AndroidTabletP = androidFrame("tabletPortrait", "0 8px 48px rgba(0,0,0,0.6)");
+const AndroidTabletL = androidFrame("tabletLandscape", "0 8px 48px rgba(0,0,0,0.6)");
 
 // Mac window: title bar + a content area that is exactly 16:10, the Mac App
 // Store's own aspect, so a full-screen or 16:10 capture fills it uncropped.
