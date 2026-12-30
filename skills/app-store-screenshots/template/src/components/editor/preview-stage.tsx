@@ -266,7 +266,8 @@ export function PreviewStage({
       ref={containerRef}
       className="relative h-full w-full overflow-hidden bg-[radial-gradient(70%_70%_at_50%_35%,hsl(var(--background))_0%,hsl(var(--muted))_100%)]"
     >
-      <div ref={scrollerRef} className="flex h-full w-full overflow-auto" style={{ padding: pad, paddingBottom: padBottom }}>
+      {/* One value: beside a separate paddingBottom, React would drop the bottom when only `pad` changes. */}
+      <div ref={scrollerRef} className="flex h-full w-full overflow-auto" style={{ padding: `${pad}px ${pad}px ${padBottom}px` }}>
         <div
           ref={canvasRef}
           data-editor-canvas
