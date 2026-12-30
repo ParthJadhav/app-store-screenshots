@@ -1133,6 +1133,32 @@ const fixture = (extra = {}) => ({
       }
       await page.close();
     });
+    await check('a put-away phone sheet leaves the whole canvas height to the screens', async () => {
+      const { page } = await open(fixture({ device: 'iphone', slidesByDevice: { iphone: [slide('Phone')] } }));
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.getByRole('button', { name: /^Screen settings: hide/ }).click();
+      await pause(400);
+      const stage = await page.locator('main').boundingBox();
+      const screens = await page.locator('[data-editor-canvas]').boundingBox();
+      const spare = stage.height - screens.height;
+      assert.ok(stage.height > 480 && spare <= 33, `${spare}px of a ${stage.height}px stage is unused`);
+      await page.close();
+    });
+    await check('headline length never changes the height of a row in the Screens list', async () => {
+      const long = 'A very long headline that cannot fit on two lines of a narrow list '.repeat(4);
+      const slides = ['Short', long, 'עברית '.repeat(40), ''].flatMap((text, i) =>
+        [{ en: 'LABEL' }, { en: '' }].map((label, j) => slide(`row-${i}-${j}`, { label, headline: { en: text } })));
+      for (const device of ['iphone', 'ipad', 'mac', 'watchos']) {
+        const { page } = await open(fixture({ device, slidesByDevice: { [device]: slides } }));
+        for (const width of [390, 1024, 1440]) {
+          await page.setViewportSize({ width, height: 900 });
+          await pause(200);
+          const heights = await page.locator('[data-slide-id]').evaluateAll((rows) => rows.map((row) => row.offsetHeight));
+          assert.equal(new Set(heights).size, 1, `${device} rows at ${width}px: ${heights}`);
+        }
+        await page.close();
+      }
+    });
     await check('find screens by number and localized copy, keeping the last screen on each device', async () => {
       const { page } = await open(fixture({
         locale: 'de',

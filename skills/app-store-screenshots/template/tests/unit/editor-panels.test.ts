@@ -61,15 +61,25 @@ describe("Screens list", () => {
     expect(words(row)).toMatch(/Screen 1 · Two devicesSell one idea per slide\.FEATURE$/);
   });
 
-  it.each([false, true])("gives the headline two lines (horizontal strip: %s)", (compact) => {
-    const one = slide();
+  const headlineLines = (device: Device, compact: boolean, patch: Partial<Slide> = {}) => {
+    const one = slide(patch);
     const html = renderToStaticMarkup(createElement(SlideThumb, {
-      slide: one, slides: [one], index: 0, active: true, compact, device: "iphone", orientation: "portrait", theme, locale: "en",
+      slide: one, slides: [one], index: 0, active: true, compact, device, orientation: "portrait", theme, locale: "en",
       connectedCanvas: false, preview: false, onSelect: noop, onDelete: noop, onDuplicate: noop,
     }));
-    const headline = /<span class="([^"]*)">Sell one idea per slide\.<\/span>/.exec(html)![1].split(" ");
-    expect(headline).toContain("line-clamp-2");
-    expect(headline).not.toContain("truncate");
+    const classes = /<span class="([^"]*)">Sell one idea per slide\.<\/span>/.exec(html)![1].split(" ");
+    return classes.includes("truncate") ? 1 : classes.includes("line-clamp-2") ? 2 : 0;
+  };
+
+  it("gives the headline two lines, in the list and in the horizontal strip", () => {
+    expect(headlineLines("iphone", false)).toBe(2);
+    expect(headlineLines("iphone", true)).toBe(2);
+    expect(headlineLines("mac", true)).toBe(2);
+  });
+
+  it("keeps rows with a landscape thumbnail from growing: one line beside a label, two without", () => {
+    expect(headlineLines("mac", false)).toBe(1);
+    expect(headlineLines("mac", false, { label: { en: "" } })).toBe(2);
   });
 
   it("calls a blank headline Untitled", () => {

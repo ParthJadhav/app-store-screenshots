@@ -14,6 +14,7 @@ import type {
   Slide,
   Theme,
 } from "@/lib/types";
+import { usePhoneLayout } from "@/lib/use-media-query";
 import { DeckCanvas, SlideCanvas } from "./slide-canvas";
 import { useCanvasPan } from "./use-canvas-pan";
 import { Zoomed } from "./zoomed";
@@ -81,8 +82,10 @@ export function PreviewStage({
   // every pixel of the short stage should go to the screens themselves.
   const [stage, setStage] = React.useState({ width: 0, height: 0 });
   const pad = stage.width < 640 ? 16 : 48;
-  // The zoom bar takes up to 48 px; the rest is a gap between it and the screens. A short phone stage has no room.
-  const padBottom = pad === 16 && stage.height < 480 ? 16 : 56;
+  // The zoom bar takes up to 48 px; the rest is a gap between it and the screens. Phones and
+  // short stages have no room to spare: they keep an even padding, so the screens don't shrink.
+  const phone = usePhoneLayout();
+  const padBottom = phone || (pad === 16 && stage.height < 480) ? pad : 56;
   const { cW, cH } = canvasSize(device, orientation);
   const totalW = Math.max(1, slides.length) * cW;
   const availableWidth = Math.max(1, stage.width - pad * 2);

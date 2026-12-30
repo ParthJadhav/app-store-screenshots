@@ -78,6 +78,9 @@ export const SlideThumb = React.memo(function SlideThumb({
   const thumbWidth = compact ? 36 : 60;
   const aspect = cW / cH;
   const tileH = Math.max(34, Math.min(120, Math.round(thumbWidth / aspect)));
+  // A second headline line must fit beside what already sets the row's height: the thumbnail
+  // or the two buttons. A labelled row with a landscape thumbnail has room for one.
+  const twoLines = compact || !label || tileH >= 66;
   const scale = thumbWidth / cW;
   const start = connectedCanvas ? Math.max(0, index - 1) : index;
   const visibleSlides = connectedCanvas ? slides.slice(start, Math.min(slides.length, index + 2)) : [slide];
@@ -166,8 +169,7 @@ export const SlideThumb = React.memo(function SlideThumb({
             <span className="sr-only">Screen </span>
             {`${index + 1} · ${layoutLabel(slide.layout, device)}`}
           </span>
-          {/* The strip's tighter lines keep a card with a label no taller than its two buttons. */}
-          <span className={cn("line-clamp-2 break-words text-sm font-medium", compact ? "leading-[1.2]" : "leading-tight")}>
+          <span className={cn("text-sm font-medium leading-[1.2]", twoLines ? "line-clamp-2 break-words" : "truncate")}>
             {headline || (
               <em className="font-normal text-muted-foreground">Untitled</em>
             )}
