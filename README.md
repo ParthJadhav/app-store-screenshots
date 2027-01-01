@@ -35,7 +35,7 @@ Example screenshots generated with this skill were accepted for [Bloom Coffee Sh
 - Keeps older projects safe with isolated-screen export mode until you opt into connected crops
 - Saves every deck to `app-store-screenshots.json`, so the project is git-trackable and resumable
 - Uploads picked screenshots into `public/screenshots/uploaded/<hash>.png`
-- Supports iPhone, iPhone Duo (outer and inner displays, portrait and landscape), iPad, Apple Vision Pro, Apple TV, Apple Watch, CarPlay, Mac, Android phone, Android tablet, and Play Store feature graphic decks
+- Supports iPhone, iPhone Duo (outer and inner displays, portrait and landscape), iPad, Apple Vision Pro, Apple TV, Apple Watch, CarPlay, Mac, Android phone, Android tablet, Android foldable, and Play Store feature graphic decks
 - Makes App Store creative assets for the product page header and search results (one universal 5244 x 2950 asset, or separate header and search assets)
 - Exports exact PNG bundles for all required App Store, Mac App Store, and Google Play sizes
 - Supports locales, RTL-aware copy/layout guidance, reusable themes, and in-place project migration
@@ -56,7 +56,7 @@ Example screenshots generated with this skill were accepted for [Bloom Coffee Sh
 - **Scene Playground** - restyle every screen at once: backdrops (gradient, solid, aurora, spotlight, grid, dots, ruled) that can flow across the whole strip, decorations, device shadow, glow and 3D tilt, and headline weight, case and alignment.
 - **Magnifier** - add a loupe to any screen that zooms into one detail of its screenshot; aim it on a thumbnail, set the zoom and shape, and drag it anywhere.
 - **Platform switcher** - iOS, Mac, and Android tabs keep every deck side by side while sharing the same editor workflow.
-- **Device selector** - iPhone, iPad, iPhone Duo outer and inner, Apple Vision Pro, Apple TV, Apple Watch, CarPlay, and App Store creative assets under iOS; Android phone, Android tablets, and the feature graphic under Android. The Mac tab is a single 16:10 Mac deck.
+- **Device selector** - iPhone, iPad, iPhone Duo outer and inner, Apple Vision Pro, Apple TV, Apple Watch, CarPlay, and App Store creative assets under iOS; Android phone, Android tablets, Android foldables, and the feature graphic under Android. The Mac tab is a single 16:10 Mac deck.
 - **Autosave** - writes to disk through `/api/project`, mirrors to `localStorage`, and detects newer disk revisions before overwriting work from another tab or agent. An idle editor reloads when the project file changes on disk, so agent edits appear live; if you have unsaved work you choose which version to keep. Failed saves can be retried; unsaved edits trigger a warning before leaving.
 - **Export bundle** - downloads a zip organized by platform, device, resolution, and locale. The arrow beside it exports just the selected screen, or every device you've worked on in one zip. Track progress by device, language and screen, or cancel to resume editing.
 - **Languages** - add and remove the project's languages under **More → Languages…**; each language has its own copy and export folder.
@@ -275,6 +275,9 @@ Mac has its own **Mac** tab because App Store Connect lists macOS as a separate 
 | 7" tablet landscape | 1920 x 1200 |
 | 10" tablet portrait | 1600 x 2560 |
 | 10" tablet landscape | 2560 x 1600 |
+| Foldable outer portrait | 1600 x 2560 |
+| Foldable 4:3 inner landscape | 2880 x 2160 |
+| Foldable 1:1 inner | 2160 x 2160 |
 | Feature graphic | 1024 x 500 |
 
 Screenshots are designed at the largest size for each device and scaled down for smaller exports. Every export waits until each screenshot has actually painted (Safari/WebKit decodes them asynchronously) and warns instead of silently writing a blank device. Android, iPad, Apple Vision Pro, Apple TV, Apple Watch, CarPlay and Mac frames are CSS-rendered, iPhone uses the included `mockup.png` bezel, and Apple devices use Apple's bundled bezels. Every PNG is opaque 24-bit RGB with no alpha channel.

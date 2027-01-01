@@ -5,6 +5,7 @@ export type ExportSize = { label: string; w: number; h: number };
 type Box = { x: number; y: number; w: number; h: number };
 
 export type DuoDevice = Extract<Device, `duo-${string}`>;
+export type FoldDevice = Extract<Device, `fold-${string}`>;
 export type CreativeDevice = Extract<Device, `creative-${string}`>;
 
 type DeviceSpec = {
@@ -20,6 +21,7 @@ type DeviceSpec = {
   orientations?: Record<Orientation, Device>;
   /** iPhone Duo: which display this is, and the display drawn beside it in "Folded + open". */
   duo?: { display: "outer" | "inner"; companion: DuoDevice };
+  fold?: { display: "outer" | "inner"; screen: number };
   creative?: { safe: Box; crops: { label: string; aspect: number }[] };
   /** Layout a newly added screen starts with. */
   newSlideLayout: SlideLayout;
@@ -189,6 +191,24 @@ export const DEVICES: Record<Device, DeviceSpec> = {
     landscape: { canvas: { w: 2560, h: 1600 }, exportSizes: [{ label: '10" Landscape', w: 2560, h: 1600 }] },
     newSlideLayout: "device-bottom", rearrangeable: true, contained: false,
   },
+  "fold-outer": {
+    label: "Android Foldable outer", platform: "android", canvas: { w: 1600, h: 2560 },
+    exportSizes: [{ label: "Outer portrait", w: 1600, h: 2560 }],
+    fold: { display: "outer", screen: 9 / 20 },
+    newSlideLayout: "device-bottom", rearrangeable: true, contained: false,
+  },
+  "fold-inner": {
+    label: "Android Foldable 4:3 inner", platform: "android", canvas: { w: 2880, h: 2160 },
+    exportSizes: [{ label: "Inner landscape", w: 2880, h: 2160 }],
+    fold: { display: "inner", screen: 4 / 3 },
+    newSlideLayout: "hero", rearrangeable: false, contained: true,
+  },
+  "fold-square": {
+    label: "Android Foldable 1:1 inner", platform: "android", canvas: { w: 2160, h: 2160 },
+    exportSizes: [{ label: "Inner square", w: 2160, h: 2160 }],
+    fold: { display: "inner", screen: 1 },
+    newSlideLayout: "hero", rearrangeable: false, contained: true,
+  },
   "feature-graphic": {
     label: "Feature Graphic", platform: "android", canvas: { w: 1024, h: 500 },
     exportSizes: [{ label: "Feature Graphic", w: 1024, h: 500 }],
@@ -218,6 +238,14 @@ export function platformOf(device: Device): Platform {
 
 export function isDuoDevice(device: Device): device is DuoDevice {
   return !!DEVICES[device].duo;
+}
+
+export function isFoldDevice(device: Device): device is FoldDevice {
+  return !!DEVICES[device].fold;
+}
+
+export function foldSpec(device: FoldDevice) {
+  return DEVICES[device].fold!;
 }
 
 export function isCreative(device: Device): device is CreativeDevice {

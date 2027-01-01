@@ -222,6 +222,15 @@ export const DEFAULT_PROJECT: ProjectState = {
     mac: macStarter(),
     "android-7": tabletStarter("7"),
     "android-10": tabletStarter("10"),
+    "fold-outer": makeStarterSlides(),
+    "fold-inner": [
+      { id: nid(), layout: "hero", label: en("UNFOLD IT"), headline: en("Two panes, one glance."), screenshot: "" },
+      { id: nid(), layout: "split-landscape", label: en("FEATURE 01"), headline: en("One idea\nper screen."), screenshot: "" },
+    ],
+    "fold-square": [
+      { id: nid(), layout: "hero", label: en("UNFOLD IT"), headline: en("Made for the open screen."), screenshot: "" },
+      { id: nid(), layout: "device-bottom", label: en("FEATURE 01"), headline: en("One idea per screen."), screenshot: "" },
+    ],
     "feature-graphic": fgStarter(),
     "duo-outer": duoOuterStarter(),
     "duo-outer-landscape": duoOuterLandscapeStarter(),
